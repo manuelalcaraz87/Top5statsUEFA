@@ -170,6 +170,13 @@ const LIVE_PHASES: Record<string, LivePhase> = {
   PENALTY_SHOOTOUT: 'penalties',
 };
 
+// football-data.org statuses that mean the match is not being played (it stays 'upcoming').
+const STOPPED_PHASES: Record<string, LivePhase> = {
+  POSTPONED: 'postponed',
+  SUSPENDED: 'suspended',
+  CANCELLED: 'cancelled',
+};
+
 export interface NormalizedMatch {
   id: number;
   homeTeam: string;
@@ -192,6 +199,8 @@ export interface NormalizedMatch {
   utcDate: string;
   /** Round number within the competition (null for knockout games). */
   matchday: number | null;
+  /** When football-data.org last changed this record (ISO time); null when it sends none. */
+  lastUpdated: string | null;
 }
 
 export interface NormalizedStanding {
@@ -267,9 +276,9 @@ function parseForm(form: string | null | undefined): ('W' | 'D' | 'L')[] {
 
 function normalizeMatch(m: Record<string, unknown>): NormalizedMatch {
   const statusRaw = m.status as string;
-  const livePhase: LivePhase | null = LIVE_PHASES[statusRaw] ?? null;
+  const livePhase: LivePhase | null = LIVE_PHASES[statusRaw] ?? STOPPED_PHASES[statusRaw] ?? null;
   const status: NormalizedMatch['status'] =
-    livePhase ? 'live'
+    LIVE_PHASES[statusRaw] ? 'live'
     : statusRaw === 'FINISHED' || statusRaw === 'AWARDED' ? 'finished'
     : 'upcoming';
 
@@ -301,6 +310,7 @@ function normalizeMatch(m: Record<string, unknown>): NormalizedMatch {
     leagueId: leagueInfo.id,
     utcDate: m.utcDate as string,
     matchday: (m.matchday as number | null) ?? null,
+    lastUpdated: typeof m.lastUpdated === 'string' ? m.lastUpdated : null,
   };
 }
 
@@ -321,6 +331,72 @@ async function fetchMatchday(code: string, matchday: number): Promise<Normalized
   return (data.matches ?? []).map(normalizeMatch).filter(m => m.matchday === matchday);
 }
 
+// football-data.org's free plan allows at most 10 days in one date range.
+const HOME_DAYS_BEFORE = 2;
+const HOME_DAYS_AFTER = 7;
+
+const isoDay = (daysFromToday: number) =>
+  new Date(Date.now() + daysFromToday * 86_400_000).toISOString().slice(0, 10);
+
+// ── The date-range answer, shared by every page ─────────────────────────────
+// One request lists every match of all six competitions from 2 days ago to 7
+// days ahead. The home page builds its rounds from it, and every page uses it
+// to check the matchday lists: a matchday list can be stale (one match still
+// "TIMED" hours after full time) while this list already has the result.
+// Every page shares one copy, kept for 30 seconds, so a league page costs at
+// most one extra football-data.org request per 30 seconds (2 a minute), and
+// none while the home page's copy is fresh.
+const RANGE_TTL_MS = 30_000;
+let rangeCache: { matches: NormalizedMatch[]; at: number } | null = null;
+let rangeInFlight: Promise<NormalizedMatch[]> | null = null;
+
+async function fetchRangeMatches(): Promise<NormalizedMatch[]> {
+  if (rangeCache && Date.now() - rangeCache.at < RANGE_TTL_MS) return rangeCache.matches;
+  if (!rangeInFlight) {
+    rangeInFlight = get<{ matches: Record<string, unknown>[] }>('matches', {
+      competitions: Object.values(LEAGUE_CODES).join(','),
+      dateFrom: isoDay(-HOME_DAYS_BEFORE),
+      dateTo: isoDay(HOME_DAYS_AFTER),
+    })
+      .then(data => {
+        const matches = (data.matches ?? []).map(normalizeMatch);
+        rangeCache = { matches, at: Date.now() };
+        return matches;
+      })
+      .finally(() => { rangeInFlight = null; });
+  }
+  return rangeInFlight;
+}
+
+const STATUS_ORDER: Record<NormalizedMatch['status'], number> = { upcoming: 0, live: 1, finished: 2 };
+const stamp = (m: NormalizedMatch) => (m.lastUpdated ? new Date(m.lastUpdated).getTime() || 0 : 0);
+
+/**
+ * Each match of a matchday list, replaced by the date-range list's record for
+ * the same id when that record is more advanced (finished beats live beats
+ * upcoming) or, at the same stage, was updated later. A record that would move
+ * a match back to an earlier stage is never used.
+ */
+function withFresherRecords(matches: NormalizedMatch[], range: NormalizedMatch[]): NormalizedMatch[] {
+  const byId = new Map(range.map(m => [m.id, m]));
+  return matches.map(m => {
+    const other = byId.get(m.id);
+    if (!other) return m;
+    const a = STATUS_ORDER[m.status];
+    const b = STATUS_ORDER[other.status];
+    return b > a || (b === a && stamp(other) > stamp(m)) ? other : m;
+  });
+}
+
+/** The range list, or null when it cannot be had (the matchday list is then used as it is). */
+async function rangeOrNull(): Promise<NormalizedMatch[] | null> {
+  try {
+    return await fetchRangeMatches();
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The current round of one competition: every match of a single matchday.
  * Uses the competition's "current matchday" from football-data.org. If that
@@ -335,9 +411,18 @@ async function fetchCurrentRound(leagueId: string): Promise<NormalizedMatch[]> {
   for (const matchday of [currentMatchday, currentMatchday + 1]) {
     const matches = await fetchMatchday(code, matchday);
     const stillRelevant = matches.some(m => m.status !== 'finished' || isToday(m.utcDate));
-    if (stillRelevant) return matches;
+    if (stillRelevant) {
+      const range = await rangeOrNull();
+      return range ? withFresherRecords(matches, range) : matches;
+    }
   }
   return [];
+}
+
+/** Matches plus the competitions whose request failed (the caller keeps what it already had for those). */
+export interface MatchesResult {
+  matches: NormalizedMatch[];
+  failedLeagueIds: string[];
 }
 
 /**
@@ -345,9 +430,9 @@ async function fetchCurrentRound(leagueId: string): Promise<NormalizedMatch[]> {
  * own). Each competition's matches all come from one matchday. This needs the
  * competition's standings (for its current matchday), so it is used only on a
  * league or Champions League page, never on the home page.
- * Throws if any of them fail, so callers don't mistake an error for "no matches".
+ * Throws if all of them fail, so callers don't mistake an error for "no matches".
  */
-export async function fetchCurrentMatchdays(leagueIds: string[]): Promise<NormalizedMatch[]> {
+export async function fetchCurrentMatchdays(leagueIds: string[]): Promise<MatchesResult> {
   const results = await Promise.allSettled(leagueIds.map(fetchCurrentRound));
   const failed = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
   if (failed.length === results.length) {
@@ -355,46 +440,42 @@ export async function fetchCurrentMatchdays(leagueIds: string[]): Promise<Normal
     throw failed[0]?.reason ?? new Error('Failed to fetch matches');
   }
   failed.forEach(r => console.warn('[matches] one competition failed:', r.reason));
-  return results.flatMap(r => (r.status === 'fulfilled' ? r.value : []));
+  return {
+    matches: results.flatMap(r => (r.status === 'fulfilled' ? r.value : [])),
+    failedLeagueIds: leagueIds.filter((_, i) => results[i].status === 'rejected'),
+  };
 }
 
-// football-data.org's free plan allows at most 10 days in one date range.
-const HOME_DAYS_BEFORE = 2;
-const HOME_DAYS_AFTER = 7;
-
-const isoDay = (daysFromToday: number) =>
-  new Date(Date.now() + daysFromToday * 86_400_000).toISOString().slice(0, 10);
-
 /**
- * The home page's matches for all six competitions. One request lists every
- * match from 2 days ago to 7 days ahead; from it we find, per competition, the
- * round to show (the earliest one that still has a match that is live, to come,
- * or finished today, as on the league pages). That window can cut a round in
- * half, so each competition's round is then fetched in full (the same request
- * its own page makes), so the home page shows exactly the same matches.
+ * The home page's matches for all six competitions. The shared date-range list
+ * (2 days ago to 7 days ahead) gives, per competition, the round to show (the
+ * earliest one that still has a match that is live, to come, or finished
+ * today, as on the league pages). That window can cut a round in half, so each
+ * competition's round is then fetched in full (the same request its own page
+ * makes), so the home page shows exactly the same matches. Each match then
+ * takes the date-range record when it is fresher (see withFresherRecords).
  */
-export async function fetchHomeMatches(): Promise<NormalizedMatch[]> {
-  const data = await get<{ matches: Record<string, unknown>[] }>('matches', {
-    competitions: Object.values(LEAGUE_CODES).join(','),
-    dateFrom: isoDay(-HOME_DAYS_BEFORE),
-    dateTo: isoDay(HOME_DAYS_AFTER),
-  });
-  const all = (data.matches ?? []).map(normalizeMatch);
+export async function fetchHomeMatches(): Promise<MatchesResult> {
+  const all = await fetchRangeMatches();
 
   const rounds = Object.keys(LEAGUE_CODES).flatMap(leagueId => {
     const firstRelevant = all
       .filter(m => m.leagueId === leagueId && m.matchday != null)
       .filter(m => m.status !== 'finished' || isToday(m.utcDate))
       .sort((a, b) => new Date(a.utcDate).getTime() - new Date(b.utcDate).getTime())[0];
-    return firstRelevant ? [{ code: LEAGUE_CODES[leagueId], matchday: firstRelevant.matchday as number }] : [];
+    return firstRelevant ? [{ leagueId, code: LEAGUE_CODES[leagueId], matchday: firstRelevant.matchday as number }] : [];
   });
 
   const results = await Promise.allSettled(rounds.map(r => fetchMatchday(r.code, r.matchday)));
   const failed = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
   if (rounds.length > 0 && failed.length === rounds.length) throw failed[0].reason;
-  // A round that could not be fetched in full is left out rather than shown half-empty.
+  // A round that could not be fetched in full is left out rather than shown half-empty
+  // (the caller keeps the earlier cards for it).
   failed.forEach(r => console.warn('[matches] one competition failed:', r.reason));
-  return results.flatMap(r => (r.status === 'fulfilled' ? r.value : []));
+  return {
+    matches: withFresherRecords(results.flatMap(r => (r.status === 'fulfilled' ? r.value : [])), all),
+    failedLeagueIds: rounds.filter((_, i) => results[i].status === 'rejected').map(r => r.leagueId),
+  };
 }
 
 export interface StandingsResult {
