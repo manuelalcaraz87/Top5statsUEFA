@@ -1,9 +1,4 @@
-/* Floodlight theme fonts, served from the installed packages (nothing is loaded from outside addresses). */
-@import '@fontsource/barlow-condensed/600.css';
-@import '@fontsource/barlow-condensed/700.css';
-@import '@fontsource/inter/400.css';
-@import '@fontsource/inter/500.css';
-@import '@fontsource/inter/600.css';
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap");
 
 /* Inter is the default font for the whole site. */
 html,
@@ -18,4 +13,8 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.03em;
   font-variant-numeric: tabular-nums;
+}
+
+.font-mono-data {
+  font-family: "DM Mono", monospace;
 }
