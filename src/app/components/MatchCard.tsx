@@ -29,6 +29,11 @@ export function formatKickoff(utcDate: string, now = new Date()): string {
   return `${day} ${time}`;
 }
 
+/** Just the kick-off time in the visitor's time zone, e.g. "20:00". */
+function formatKickoffTime(utcDate: string): string {
+  return new Date(utcDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
 /**
  * The text after "Live": the provider's minute ("67'" or "45+2'"), or a
  * minute worked out from the kick-off time when the provider sends none.
@@ -97,7 +102,7 @@ export function StatusLine({ match }: { match: NormalizedMatch }) {
   // Kick-off was more than 2 minutes ago but no source has said anything yet.
   const kickedOff = new Date(match.utcDate).getTime() < Date.now() - 2 * 60_000;
   if (kickedOff) {
-    return <span className="block truncate text-[11px] text-gray-400">Kick-off {formatKickoff(match.utcDate)}, waiting for update</span>;
+    return <span className="block truncate text-[11px] text-gray-400">{formatKickoffTime(match.utcDate)} · awaiting score</span>;
   }
   return <span className="text-[11px] text-gray-400">{formatKickoff(match.utcDate)}</span>;
 }

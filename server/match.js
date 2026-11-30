@@ -1,5 +1,6 @@
 // Match details from API-Football (v3):
 //   GET /api/fixtures-on?competition=<PL|PD|SA|BL1|FL1|CL>&date=YYYY-MM-DD
+//     (each fixture: id, kickoff, home, away, phase, homeGoals, awayGoals)
 //   GET /api/match/<id>
 //
 // Only plain text and numbers are passed on. Anything else in the upstream
@@ -27,6 +28,10 @@ const MATCH_TTL_FINISHED_RECENT_MS = 10 * MINUTE_MS; // first 3 hours after fini
 const MATCH_TTL_FINISHED_LATER_MS = 24 * HOUR_MS;
 const FINISHED_RECENT_MS = 3 * HOUR_MS;
 const FAILURE_MEMORY_MS = MINUTE_MS;           // after a failed upstream call, leave it alone this long
+
+// Phases that will not change again. A past date is kept for 6 hours only when
+// every fixture on it is in one of these; otherwise a result could be missed.
+const SETTLED_PHASES = new Set(['finished', 'postponed', 'cancelled']);
 
 const COMPETITION_CODES = new Set(LEAGUES.values());
 
@@ -91,6 +96,8 @@ async function loadFixtures(code, date) {
       home: plainText(fixture.teams?.home?.name),
       away: plainText(fixture.teams?.away?.name),
       phase: phaseOf(fixture.fixture?.status?.short),
+      homeGoals: plainNumber(fixture.goals?.home),
+      awayGoals: plainNumber(fixture.goals?.away),
     });
   }
   return fixtures.sort((a, b) => (a.kickoff || '').localeCompare(b.kickoff || ''));
@@ -104,8 +111,9 @@ export async function handleFixturesOn(req, res) {
   }
 
   const key = `${competition}|${date}`;
-  const ttl = date < todayUtc() ? FIXTURES_TTL_PAST_MS : FIXTURES_TTL_TODAY_MS;
   const cached = fixturesCache.get(key);
+  const allSettled = cached?.answer?.fixtures?.every(f => SETTLED_PHASES.has(f.phase)) ?? false;
+  const ttl = date < todayUtc() && allSettled ? FIXTURES_TTL_PAST_MS : FIXTURES_TTL_TODAY_MS;
   if (cached && Date.now() - cached.at < ttl) return res.json(cached.answer);
   if (recentlyFailed(`fixtures:${key}`)) return res.json(fallbackAnswer(cached));
 
