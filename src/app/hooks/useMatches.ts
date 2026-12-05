@@ -174,11 +174,11 @@ function buildCards(key: string, data: NormalizedMatch[]): { cards: NormalizedMa
   return { cards: settle(withResults(live.cards, live.paired)), paired: live.paired };
 }
 
-/** True when any match is live, or an unfinished match is inside the window around kick-off. */
+/** True when any match is live, or an unfinished match is inside the window around kick-off. A time still to be confirmed has no window. */
 function inMatchWindow(data: NormalizedMatch[], now: number): boolean {
   return data.some(m => {
     if (m.status === 'live') return true;
-    if (m.status === 'finished') return false;
+    if (m.status === 'finished' || m.timeTbc) return false;
     const kickoff = new Date(m.utcDate).getTime();
     return kickoff <= now + WINDOW_AHEAD_MS && kickoff >= now - WINDOW_BEHIND_MS;
   });
@@ -188,7 +188,7 @@ function inMatchWindow(data: NormalizedMatch[], now: number): boolean {
 function msUntilWindowOpens(data: NormalizedMatch[], now: number): number | null {
   let opensAt: number | null = null;
   for (const m of data) {
-    if (m.status !== 'upcoming') continue;
+    if (m.status !== 'upcoming' || m.timeTbc) continue;
     const opens = new Date(m.utcDate).getTime() - WINDOW_AHEAD_MS;
     if (opens > now && (opensAt === null || opens < opensAt)) opensAt = opens;
   }

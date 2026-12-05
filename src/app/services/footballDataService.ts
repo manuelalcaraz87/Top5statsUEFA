@@ -348,10 +348,15 @@ const isCalledOff = (m: NormalizedMatch) => m.status === 'upcoming' && m.livePha
  * was within 2 days, the time to kick-off when still to come. Null when it
  * does not count (finished longer ago, or postponed, suspended or cancelled).
  * A match past kick-off that the list still calls "upcoming" is treated as played.
+ * One whose time is to be confirmed never is: it is still to come, and once its
+ * provisional day is over it ranks behind every match with a nearer claim.
  */
 function distanceFromNow(m: NormalizedMatch, now: number): number | null {
   if (m.status === 'live') return 0;
   if (isCalledOff(m)) return null;
+  if (m.status === 'upcoming' && m.timeTbc) {
+    return now < kickoffMs(m) + DAY_MS ? Math.max(kickoffMs(m) - now, 0) : Number.MAX_SAFE_INTEGER;
+  }
   if (m.status === 'upcoming' && kickoffMs(m) > now) return kickoffMs(m) - now;
   const since = sinceFullTime(m, now);
   return since <= RECENT_MS ? Math.max(since, 0) : null;
