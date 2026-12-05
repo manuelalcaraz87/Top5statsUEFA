@@ -22,7 +22,7 @@ export function WherePanel({ entries, category }: { entries: Top5Entry[]; catego
   const scored = entries.map((e, i) => ({ e, rank: i + 1 })).filter(x => x.e.top5Score !== null);
   if (scored.length === 0) return null;
   const description =
-    `Scale from 0 to 100. 50 is an average ${category.noun}. ` +
+    `Scale from 0 to 100. 50 is last season's typical ${category.noun}. ` +
     scored.map(x => `Number ${x.rank}, ${x.e.name}: ${formatScore(x.e.top5Score)}`).join('. ') + '.';
   return (
     <Panel title={`Where the top ${entries.length} sit`}>
@@ -32,7 +32,7 @@ export function WherePanel({ entries, category }: { entries: Top5Entry[]; catego
             className="absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] text-gray-300"
             aria-hidden="true"
           >
-            Average 50
+            Typical 50
           </span>
           <span
             className="absolute -bottom-1.5 -top-1.5 left-1/2 w-0.5 -translate-x-1/2"
@@ -61,7 +61,7 @@ export function WherePanel({ entries, category }: { entries: Top5Entry[]; catego
       </div>
       <p className="mt-2 text-sm text-gray-300">
         Each dot is one of the top {entries.length}: {scored.map(x => formatScore(x.e.top5Score)).join(', ')}.
-        The grey mark is an average {category.noun}.
+        The grey mark is 50, last season&apos;s typical {category.noun}.
       </p>
     </Panel>
   );
@@ -130,7 +130,7 @@ export function WhyPanel({ entry, rank, category }: { entry: Top5Entry; rank: nu
       )}
       {ingredients.length > 0 && (
         <p className="mt-3 text-sm text-gray-300">
-          Each bar runs from 0 to 100. The grey mark is 50, an average {category.noun} on that measure.
+          Each bar runs from 0 to 100. The grey mark is 50, last season&apos;s typical {category.noun} on that measure.
           {hasAdjustment ? ' The Champions League adjustment is added after the bars are weighted.' : ''}
         </p>
       )}
