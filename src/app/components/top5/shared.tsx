@@ -128,6 +128,11 @@ const PLAYER_SENTENCES_COMPETITION = [
 const CLUB_SENTENCE =
   "We rank every club on league results, goal difference and recent form, adjusted for league strength and opponents, with five average matches added so nobody is judged on two or three results. Last season's typical club scores 50 and last season's best 90. Champions League results then add up to 3 points or take away up to 1.5.";
 
+const CLUB_SENTENCE_LEAGUE =
+  "We rank every club on league results, goal difference and recent form, adjusted for opponents, with five average matches added so nobody is judged on two or three results. Last season's typical club scores 50 and last season's best 90. Only matches in this competition count.";
+const CLUB_SENTENCE_CHAMPIONS_LEAGUE =
+  "We rank every club on its Champions League results and goal difference, adjusted for opponents. Last season's typical Champions League club scores 50 and last season's best 90. Only Champions League matches count.";
+
 const OPPONENTS_TEXT: Record<CategoryId, string> = {
   clubs:
     "We rate every opponent by the points it wins per game. This label shows whether this club's opponents so far were among the toughest, the middle or the gentlest third.",
@@ -172,12 +177,11 @@ export function HowCalculated({ id, inCompetition, leagueId }: { id: CategoryId;
   const ingredients = liveIngredients(scores, id, leagueId);
   let sentences = homeSentences;
   if (id === 'clubs') {
-    sentences = [
-      ...homeSentences,
-      inCompetition
-        ? "Scores here use this competition's matches only."
-        : 'Scores here combine league and Champions League matches.',
-    ];
+    if (inCompetition) {
+      sentences = [leagueId === 'ucl' ? CLUB_SENTENCE_CHAMPIONS_LEAGUE : CLUB_SENTENCE_LEAGUE];
+    } else {
+      sentences = [...homeSentences, 'Scores here combine league and Champions League matches.'];
+    }
   } else if (inCompetition) {
     sentences = PLAYER_SENTENCES_COMPETITION;
   } else {
