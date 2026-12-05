@@ -1,0 +1,2 @@
+# The saved schedule is frozen: keep its bytes exactly as committed.
+*.json -text
