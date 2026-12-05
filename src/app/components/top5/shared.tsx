@@ -114,18 +114,24 @@ export function OpponentsInfo() {
 }
 
 const PLAYER_INTRO =
-  'We score every player on what he does per 90 minutes, counting actions against tougher opponents and in tougher leagues for more. A player with few minutes is pulled toward average until he has played more.';
+  'We score every player on what he does per 90 minutes, counting actions against tougher opponents and in tougher leagues for more.';
+const FEW_MINUTES = 'A player with few minutes is pulled toward average until he has played more.';
 const PLAYER_SENTENCES = [
-  `${PLAYER_INTRO} 50 is an average player in that role and 98 is the best in Europe right now.`,
+  `${PLAYER_INTRO} Last season's typical player in that role scores 50 and last season's best 90, so a score changes only when he plays. ${FEW_MINUTES}`,
   "Players need at least half of their team's minutes to be ranked.",
 ];
 const PLAYER_SENTENCES_COMPETITION = [
-  `${PLAYER_INTRO} 50 is an average player in this competition and 98 is its best right now. Only matches in this competition count.`,
+  `${PLAYER_INTRO} Last season's typical player scores 50 and last season's best 90. Only matches in this competition count. ${FEW_MINUTES}`,
   "Players need at least half of their team's minutes to be ranked.",
 ];
 
 const CLUB_SENTENCE =
-  'We rank every club on league results, goal difference and recent form, adjusted for league strength and opponents. Champions League results then add up to 3 points or take away up to 1.5.';
+  "We rank every club on league results, goal difference and recent form, adjusted for league strength and opponents, with five average matches added so nobody is judged on two or three results. Last season's typical club scores 50 and last season's best 90. Champions League results then add up to 3 points or take away up to 1.5.";
+
+const CLUB_SENTENCE_LEAGUE =
+  "We rank every club on league results, goal difference and recent form, adjusted for opponents, with five average matches added so nobody is judged on two or three results. Last season's typical club scores 50 and last season's best 90. Only matches in this competition count.";
+const CLUB_SENTENCE_CHAMPIONS_LEAGUE =
+  "We rank every club on its Champions League results and goal difference, adjusted for opponents. Last season's typical Champions League club scores 50 and last season's best 90. Only Champions League matches count.";
 
 const OPPONENTS_TEXT: Record<CategoryId, string> = {
   clubs:
@@ -171,12 +177,11 @@ export function HowCalculated({ id, inCompetition, leagueId }: { id: CategoryId;
   const ingredients = liveIngredients(scores, id, leagueId);
   let sentences = homeSentences;
   if (id === 'clubs') {
-    sentences = [
-      ...homeSentences,
-      inCompetition
-        ? "Scores here use this competition's matches only."
-        : 'Scores here combine league and Champions League matches.',
-    ];
+    if (inCompetition) {
+      sentences = [leagueId === 'ucl' ? CLUB_SENTENCE_CHAMPIONS_LEAGUE : CLUB_SENTENCE_LEAGUE];
+    } else {
+      sentences = [...homeSentences, 'Scores here combine league and Champions League matches.'];
+    }
   } else if (inCompetition) {
     sentences = PLAYER_SENTENCES_COMPETITION;
   } else {
