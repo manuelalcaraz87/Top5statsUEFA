@@ -104,6 +104,7 @@ const resultsKey = (card: NormalizedMatch) => `${card.leagueCode}|${card.utcDate
 /** True when this card should have its result looked up: long past kick-off, not finished, nothing else reporting on it. */
 export function needsResultLookup(card: NormalizedMatch, now = Date.now()): boolean {
   if (card.status === 'finished') return false;
+  if (card.status === 'upcoming' && card.timeTbc) return false; // no real kick-off to be late for
   if (card.livePhase === 'postponed' || card.livePhase === 'cancelled' || card.livePhase === 'suspended') return false;
   const kickoff = new Date(card.utcDate).getTime();
   if (Number.isNaN(kickoff)) return false;
