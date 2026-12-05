@@ -197,7 +197,7 @@ export interface NormalizedMatch {
   leagueColor: string;
   leagueId: string;
   utcDate: string;
-  /** Round number within the competition (null for knockout games). */
+  /** Round number within the competition (null for knockout games). On an extra card added to another round's row, that row's number. */
   matchday: number | null;
   /** When football-data.org last changed this record (ISO time); null when it sends none. */
   lastUpdated: string | null;
@@ -314,7 +314,128 @@ function normalizeMatch(m: Record<string, unknown>): NormalizedMatch {
   };
 }
 
+// ── Which round to show (the five leagues) ───────────────────────────────────
+// Decided from match dates only, never from football-data.org's "current
+// matchday", which jumps ahead when a few matches of a later round are played
+// early. The home page and the league pages both use pickRound.
+
+const DAY_MS = 86_400_000;
+/** A match is a stray when fewer than half of its round is played within this long of it. */
+const STRAY_NEAR_MS = 4 * DAY_MS;
+/** How long a finished match still counts. */
+const RECENT_MS = 2 * DAY_MS;
+/** A stray joins the row this long before kick-off. */
+const STRAY_SOON_MS = DAY_MS;
+/** football-data.org gives no full-time time, so it is taken as this long after kick-off. */
+const MATCH_LENGTH_MS = 2 * 60 * 60_000;
+
+const kickoffMs = (m: NormalizedMatch) => new Date(m.utcDate).getTime();
+/** Milliseconds since full time (negative before it). */
+const sinceFullTime = (m: NormalizedMatch, now: number) => now - (kickoffMs(m) + MATCH_LENGTH_MS);
+const isCalledOff = (m: NormalizedMatch) => m.status === 'upcoming' && m.livePhase != null;
+
+/**
+ * How near a match is to now: 0 when live, the time since full time when that
+ * was within 2 days, the time to kick-off when still to come. Null when it
+ * does not count (finished longer ago, or postponed, suspended or cancelled).
+ * A match past kick-off that the list still calls "upcoming" is treated as played.
+ */
+function distanceFromNow(m: NormalizedMatch, now: number): number | null {
+  if (m.status === 'live') return 0;
+  if (isCalledOff(m)) return null;
+  if (m.status === 'upcoming' && kickoffMs(m) > now) return kickoffMs(m) - now;
+  const since = sinceFullTime(m, now);
+  return since <= RECENT_MS ? Math.max(since, 0) : null;
+}
+
+/** True when a stray match belongs in the row now: live, kicking off within 24 hours, or finished within 2 days. */
+function strayIsDue(m: NormalizedMatch, now: number): boolean {
+  return m.status === 'live' || (kickoffMs(m) - now <= STRAY_SOON_MS && sinceFullTime(m, now) <= RECENT_MS);
+}
+
+/**
+ * The cards to show for one league, from its whole season's matches: every
+ * match of one round, plus any stray from another round that is due, in
+ * kick-off order.
+ *
+ * Strays are ignored when choosing the round. A round with a live match wins.
+ * Otherwise it is the round of the nearest match that finished within 2 days or
+ * is still to come, so in a long break it is the next round.
+ */
+function pickRound(season: NormalizedMatch[], now: number): NormalizedMatch[] {
+  const rounds = new Map<number, NormalizedMatch[]>();
+  for (const m of season) {
+    if (m.matchday == null) continue;
+    const round = rounds.get(m.matchday);
+    if (round) round.push(m);
+    else rounds.set(m.matchday, [m]);
+  }
+
+  const strays = new Set<NormalizedMatch>();
+  for (const round of rounds.values()) {
+    for (const m of round) {
+      const near = round.filter(o => Math.abs(kickoffMs(o) - kickoffMs(m)) <= STRAY_NEAR_MS).length;
+      if (near < round.length / 2) strays.add(m);
+    }
+  }
+
+  const candidates = [...rounds.values()].flat()
+    .filter(m => !strays.has(m))
+    .flatMap(m => {
+      const distance = distanceFromNow(m, now);
+      return distance === null ? [] : [{ m, distance, live: m.status === 'live' }];
+    })
+    .sort((a, b) => Number(b.live) - Number(a.live) || a.distance - b.distance || kickoffMs(b.m) - kickoffMs(a.m));
+  const shown = candidates[0]?.m.matchday ?? null;
+
+  const row = shown === null ? [] : rounds.get(shown) ?? [];
+  const extras = [...strays]
+    .filter(m => m.matchday !== shown && strayIsDue(m, now))
+    // The row's heading reads the round number off its first card, so an extra card carries the row's.
+    .map(m => ({ ...m, matchday: shown }));
+  return [...row, ...extras].sort((a, b) => kickoffMs(a) - kickoffMs(b));
+}
+
+// ── Whole-season lists ───────────────────────────────────────────────────────
+// Telling a stray apart needs every date of its round, so each league's whole
+// season is fetched in one request. Every page shares one copy for 5 minutes
+// (as long as the server keeps its own); the date-range list keeps recent and
+// live matches fresh in between.
+const SEASON_TTL_MS = 5 * 60_000;
+const seasonCache = new Map<string, { matches: NormalizedMatch[]; at: number }>();
+const seasonInFlight = new Map<string, Promise<NormalizedMatch[]>>();
+
+function fetchSeason(code: string): Promise<NormalizedMatch[]> {
+  const cached = seasonCache.get(code);
+  if (cached && Date.now() - cached.at < SEASON_TTL_MS) return Promise.resolve(cached.matches);
+  let pending = seasonInFlight.get(code);
+  if (!pending) {
+    pending = get<{ matches: Record<string, unknown>[] }>(
+      `competitions/${code}/matches`,
+      { season: CURRENT_SEASON.toString() },
+    )
+      .then(data => {
+        const matches = (data.matches ?? []).map(normalizeMatch);
+        seasonCache.set(code, { matches, at: Date.now() });
+        return matches;
+      })
+      .finally(() => { seasonInFlight.delete(code); });
+    seasonInFlight.set(code, pending);
+  }
+  return pending;
+}
+
+/** One league's cards: its season list, brought up to date from the date-range list, then pickRound. */
+async function fetchLeagueRound(leagueId: string, range: Promise<NormalizedMatch[] | null>): Promise<NormalizedMatch[]> {
+  const [season, fresher] = await Promise.all([fetchSeason(LEAGUE_CODES[leagueId]), range]);
+  return pickRound(fresher ? withFresherRecords(season, fresher) : season, Date.now());
+}
+
 // ── Public API ──────────────────────────────────────────────────────────
+
+// The Champions League has no usable round numbers in its knockout stage, so it
+// does not use pickRound: it keeps the two functions below and "current matchday".
+const CHAMPIONS_LEAGUE = 'ucl';
 
 function isToday(utcDate: string): boolean {
   const d = new Date(utcDate);
@@ -340,9 +461,10 @@ const isoDay = (daysFromToday: number) =>
 
 // ── The date-range answer, shared by every page ─────────────────────────────
 // One request lists every match of all six competitions from 2 days ago to 7
-// days ahead. The home page builds its rounds from it, and every page uses it
-// to check the matchday lists: a matchday list can be stale (one match still
-// "TIMED" hours after full time) while this list already has the result.
+// days ahead. The home page uses it to see which competitions have anything to
+// show, and every page uses it to check the season and matchday lists: those
+// can be stale (one match still "TIMED" hours after full time) while this
+// list already has the result.
 // Every page shares one copy, kept for 30 seconds, so a league page costs at
 // most one extra football-data.org request per 30 seconds (2 a minute), and
 // none while the home page's copy is fresh.
@@ -398,15 +520,15 @@ async function rangeOrNull(): Promise<NormalizedMatch[] | null> {
 }
 
 /**
- * The current round of one competition: every match of a single matchday.
+ * The Champions League page's round: every match of a single matchday.
  * Uses the competition's "current matchday" from football-data.org. If that
  * round is already over (nothing live, finished today or still to play),
  * the next matchday is used instead.
  */
-async function fetchCurrentRound(leagueId: string): Promise<NormalizedMatch[]> {
-  const code = LEAGUE_CODES[leagueId];
-  const { currentMatchday } = await getStandings(leagueId);
-  if (!code || currentMatchday == null) return [];
+async function fetchChampionsLeagueRound(): Promise<NormalizedMatch[]> {
+  const code = LEAGUE_CODES[CHAMPIONS_LEAGUE];
+  const { currentMatchday } = await getStandings(CHAMPIONS_LEAGUE);
+  if (currentMatchday == null) return [];
 
   for (const matchday of [currentMatchday, currentMatchday + 1]) {
     const matches = await fetchMatchday(code, matchday);
@@ -427,13 +549,15 @@ export interface MatchesResult {
 
 /**
  * Current round for the given competitions (a league page asks for just its
- * own). Each competition's matches all come from one matchday. This needs the
- * competition's standings (for its current matchday), so it is used only on a
- * league or Champions League page, never on the home page.
+ * own). The five leagues are chosen by pickRound; the Champions League page
+ * uses its standings' current matchday.
  * Throws if all of them fail, so callers don't mistake an error for "no matches".
  */
 export async function fetchCurrentMatchdays(leagueIds: string[]): Promise<MatchesResult> {
-  const results = await Promise.allSettled(leagueIds.map(fetchCurrentRound));
+  const results = await Promise.allSettled(leagueIds.map(leagueId =>
+    leagueId === CHAMPIONS_LEAGUE ? fetchChampionsLeagueRound()
+    : LEAGUE_CODES[leagueId] ? fetchLeagueRound(leagueId, rangeOrNull())
+    : Promise.resolve([])));
   const failed = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
   if (failed.length === results.length) {
     console.error('Failed to fetch current matchdays:', failed[0]?.reason);
@@ -446,35 +570,43 @@ export async function fetchCurrentMatchdays(leagueIds: string[]): Promise<Matche
   };
 }
 
+/** The Champions League round for the home page: that of its earliest match that is live, to come, or finished today. */
+async function fetchChampionsLeagueHomeRound(all: NormalizedMatch[]): Promise<NormalizedMatch[]> {
+  const first = all
+    .filter(m => m.leagueId === CHAMPIONS_LEAGUE && m.matchday != null)
+    .filter(m => m.status !== 'finished' || isToday(m.utcDate))
+    .sort((a, b) => kickoffMs(a) - kickoffMs(b))[0];
+  if (!first) return [];
+  return withFresherRecords(await fetchMatchday(LEAGUE_CODES[CHAMPIONS_LEAGUE], first.matchday as number), all);
+}
+
 /**
  * The home page's matches for all six competitions. The shared date-range list
- * (2 days ago to 7 days ahead) gives, per competition, the round to show (the
- * earliest one that still has a match that is live, to come, or finished
- * today, as on the league pages). That window can cut a round in half, so each
- * competition's round is then fetched in full (the same request its own page
- * makes), so the home page shows exactly the same matches. Each match then
- * takes the date-range record when it is fresher (see withFresherRecords).
+ * (2 days ago to 7 days ahead) says which competitions have anything to show.
+ * Each of those leagues then gets exactly what its own page gets (see
+ * fetchLeagueRound), so both show the same round. A league with nothing in that
+ * window shows no matches here; its own page shows the next round to come.
  */
 export async function fetchHomeMatches(): Promise<MatchesResult> {
   const all = await fetchRangeMatches();
+  const now = Date.now();
 
-  const rounds = Object.keys(LEAGUE_CODES).flatMap(leagueId => {
-    const firstRelevant = all
-      .filter(m => m.leagueId === leagueId && m.matchday != null)
-      .filter(m => m.status !== 'finished' || isToday(m.utcDate))
-      .sort((a, b) => new Date(a.utcDate).getTime() - new Date(b.utcDate).getTime())[0];
-    return firstRelevant ? [{ leagueId, code: LEAGUE_CODES[leagueId], matchday: firstRelevant.matchday as number }] : [];
-  });
+  const wanted = Object.keys(LEAGUE_CODES).filter(leagueId =>
+    all.some(m => m.leagueId === leagueId &&
+      (leagueId === CHAMPIONS_LEAGUE
+        ? m.matchday != null && (m.status !== 'finished' || isToday(m.utcDate))
+        : distanceFromNow(m, now) !== null || strayIsDue(m, now))));
 
-  const results = await Promise.allSettled(rounds.map(r => fetchMatchday(r.code, r.matchday)));
+  const results = await Promise.allSettled(wanted.map(leagueId =>
+    leagueId === CHAMPIONS_LEAGUE ? fetchChampionsLeagueHomeRound(all) : fetchLeagueRound(leagueId, Promise.resolve(all))));
   const failed = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
-  if (rounds.length > 0 && failed.length === rounds.length) throw failed[0].reason;
-  // A round that could not be fetched in full is left out rather than shown half-empty
+  if (wanted.length > 0 && failed.length === wanted.length) throw failed[0].reason;
+  // A competition that could not be fetched in full is left out rather than shown half-empty
   // (the caller keeps the earlier cards for it).
   failed.forEach(r => console.warn('[matches] one competition failed:', r.reason));
   return {
-    matches: withFresherRecords(results.flatMap(r => (r.status === 'fulfilled' ? r.value : [])), all),
-    failedLeagueIds: rounds.filter((_, i) => results[i].status === 'rejected').map(r => r.leagueId),
+    matches: results.flatMap(r => (r.status === 'fulfilled' ? r.value : [])),
+    failedLeagueIds: wanted.filter((_, i) => results[i].status === 'rejected'),
   };
 }
 
