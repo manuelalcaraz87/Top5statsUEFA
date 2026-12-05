@@ -48,6 +48,8 @@ pnpm build
 
 This must finish without errors before a change is merged.
 
+To check which round of matches the site shows against a frozen copy of La Liga's schedule, run `node tests/round-test.mjs`.
+
 ## Publishing
 
 Anything merged into the `main` branch is published automatically to top5stats.com by the GitHub Actions workflow in `.github/workflows/deploy.yml`. The server is hosted separately; its public address is set in the repository variable `VITE_API_PROXY_URL`.
