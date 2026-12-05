@@ -20,10 +20,25 @@ const BUTTON_CLASS = 'rounded-lg bg-[#2a2a2a] p-2 text-gray-300 transition-color
 
 const kickoff = (m: NormalizedMatch) => new Date(m.utcDate).getTime();
 
-/** Matches in play first, then upcoming by kick-off time, then finished with the most recent first. */
+/**
+ * The day a card shows, as a sortable number: the visitor's own day for a timed
+ * match, the provider's date for one whose time is to be confirmed.
+ */
+function shownDay(m: NormalizedMatch): number {
+  const d = new Date(m.utcDate);
+  return m.timeTbc
+    ? d.getUTCFullYear() * 10000 + d.getUTCMonth() * 100 + d.getUTCDate()
+    : d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate();
+}
+
+/** By day; on the same day timed matches by kick-off, then those with the time to be confirmed. */
+const byDayThenTime = (a: NormalizedMatch, b: NormalizedMatch) =>
+  shownDay(a) - shownDay(b) || Number(a.timeTbc) - Number(b.timeTbc) || kickoff(a) - kickoff(b);
+
+/** Matches in play first, then upcoming by day and kick-off time, then finished with the most recent first. */
 function sortMatches(all: NormalizedMatch[]): NormalizedMatch[] {
   const live = all.filter(m => m.status === 'live').sort((a, b) => kickoff(a) - kickoff(b));
-  const upcoming = all.filter(m => m.status === 'upcoming').sort((a, b) => kickoff(a) - kickoff(b));
+  const upcoming = all.filter(m => m.status === 'upcoming').sort(byDayThenTime);
   const finished = all.filter(m => m.status === 'finished').sort((a, b) => kickoff(b) - kickoff(a));
   return [...live, ...upcoming, ...finished];
 }

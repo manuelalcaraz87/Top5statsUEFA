@@ -35,6 +35,15 @@ function formatKickoffTime(utcDate: string): string {
 }
 
 /**
+ * The provisional date of a match with no confirmed time, e.g. "Sun 3 Jan".
+ * Read in UTC: the provider's midnight is only a stand-in, and converting it to
+ * the visitor's time zone would show the day before west of London.
+ */
+function formatProvisionalDate(utcDate: string): string {
+  return new Date(utcDate).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+
+/**
  * The text after "Live": the provider's minute ("67'" or "45+2'"), or a
  * minute worked out from the kick-off time when the provider sends none.
  */
@@ -99,6 +108,15 @@ export function StatusLine({ match }: { match: NormalizedMatch }) {
     : null;
   if (stopped) return <span className="text-[11px] font-semibold text-gray-300">{stopped}</span>;
 
+  if (match.timeTbc) {
+    return (
+      <span className="block text-[11px] leading-4 text-gray-400">
+        <span className="block">{formatProvisionalDate(match.utcDate)} (provisional)</span>
+        <span className="block">Time to be confirmed</span>
+      </span>
+    );
+  }
+
   // Kick-off was more than 2 minutes ago but no source has said anything yet.
   const kickedOff = new Date(match.utcDate).getTime() < Date.now() - 2 * 60_000;
   if (kickedOff) {
@@ -153,7 +171,7 @@ export function MatchCard({ match, homeStrength, awayStrength, onOpen }: MatchCa
       aria-haspopup="dialog"
       className="block h-full w-full cursor-pointer rounded-lg border border-[#2a2a2a] bg-[#1a1a1a] px-2.5 pb-2.5 pt-2 text-left transition-colors hover:border-[#3a3a3a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-400"
     >
-      <span className="mb-1.5 block h-4">
+      <span className="mb-1.5 block min-h-4">
         <StatusLine match={match} />
       </span>
       <span className="block space-y-2">

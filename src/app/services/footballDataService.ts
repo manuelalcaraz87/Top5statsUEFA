@@ -197,6 +197,12 @@ export interface NormalizedMatch {
   leagueColor: string;
   leagueId: string;
   utcDate: string;
+  /**
+   * True when football-data.org has not fixed the kick-off yet (status
+   * SCHEDULED: only "a rough date" is set). utcDate is then midnight UTC on that
+   * rough date, so its clock time must never be shown.
+   */
+  timeTbc: boolean;
   /** Round number within the competition (null for knockout games). On an extra card added to another round's row, that row's number. */
   matchday: number | null;
   /** When football-data.org last changed this record (ISO time); null when it sends none. */
@@ -289,6 +295,8 @@ function normalizeMatch(m: Record<string, unknown>): NormalizedMatch {
   const code = comp?.code ?? '';
   const leagueInfo = COMP_CODE_TO_LEAGUE[code] ?? { name: code, id: '', color: '#666' };
 
+  const timeTbc = statusRaw === 'SCHEDULED';
+
   const homeScore = score?.fullTime?.home ?? null;
   const awayScore = score?.fullTime?.away ?? null;
 
@@ -303,12 +311,13 @@ function normalizeMatch(m: Record<string, unknown>): NormalizedMatch {
     injuryTime: typeof m.injuryTime === 'number' ? m.injuryTime : null,
     livePhase,
     minuteSource: livePhase === 'in_play' ? (typeof m.minute === 'number' ? 'provider' : 'estimate') : null,
-    time: status === 'upcoming' ? formatKickoff(m.utcDate as string) : undefined,
+    time: status === 'upcoming' && !timeTbc ? formatKickoff(m.utcDate as string) : undefined,
     leagueCode: code,
     leagueName: leagueInfo.name,
     leagueColor: leagueInfo.color,
     leagueId: leagueInfo.id,
     utcDate: m.utcDate as string,
+    timeTbc,
     matchday: (m.matchday as number | null) ?? null,
     lastUpdated: typeof m.lastUpdated === 'string' ? m.lastUpdated : null,
   };
