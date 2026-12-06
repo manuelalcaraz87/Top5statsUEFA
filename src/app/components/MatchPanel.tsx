@@ -70,8 +70,13 @@ function changeLines(category: PlayerCategory, player: PanelPlayer, noun: string
     // Label then number, in the category tabs' own order; zero and minutes played are left out.
     const parts = ALL_STAT_KEYS[category].flatMap((key, i) => {
       const value = change.matchStats?.[key];
-      return key === 'minutesPlayed' || typeof value !== 'number' || value === 0 ? [] : [`${statLabels[i]} ${value}`];
+      return key === 'minutesPlayed' || key === 'matchesPlayed' || typeof value !== 'number' || value === 0 ? [] : [`${statLabels[i]} ${value}`];
     });
+    // A goalkeeper's card no longer shows penalties saved, but this line still reports one he made.
+    const penaltiesSaved = change.matchStats['penaltiesSaved'];
+    if (category === 'goalkeeper' && typeof penaltiesSaved === 'number' && penaltiesSaved > 0) {
+      parts.push(`Penalties saved ${penaltiesSaved}`);
+    }
     if (parts.length > 0) lines.push(`This match: ${parts.join(' · ')}`);
   }
 

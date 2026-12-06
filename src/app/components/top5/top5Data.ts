@@ -95,7 +95,7 @@ export const CATEGORIES: Record<CategoryId, Category> = {
   goalkeepers: {
     id: 'goalkeepers', label: 'Goalkeepers', leaderLabel: 'Goalkeeper', noun: 'goalkeeper', colour: CATEGORY_COLOURS.goalkeepers,
     lowerIsBetter: [false, false, false, true, false],
-    statLabels: ['Saves', 'Save %', 'Clean sheets', 'Goals conceded per match', 'Penalties saved'],
+    statLabels: ['Saves', 'Save %', 'Clean sheets', 'Goals conceded per match', 'Matches played'],
   },
 };
 
@@ -117,7 +117,7 @@ const STAT_KEYS: Record<CategoryId, [string, string, string, string, string]> = 
   strikers:    ['goals', 'minutesPerGoal', 'shotsOnTarget', 'assists', 'minutesPlayed'],
   creators:    ['assists', 'keyPasses', 'passAccuracyPct', 'successfulDribbles', 'minutesPlayed'],
   defenders:   ['tackles', 'interceptions', 'duelsWonPct', 'blocks', 'teamCleanSheets'],
-  goalkeepers: ['saves', 'savePct', 'cleanSheets', 'goalsConcededPerMatch', 'penaltiesSaved'],
+  goalkeepers: ['saves', 'savePct', 'cleanSheets', 'goalsConcededPerMatch', 'matchesPlayed'],
 };
 
 /** A single competition to show instead of the five leagues combined. */

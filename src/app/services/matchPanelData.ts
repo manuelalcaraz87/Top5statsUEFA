@@ -25,7 +25,7 @@ export const ALL_STAT_KEYS: Record<PlayerCategory, string[]> = {
   striker:    ['goals', 'minutesPerGoal', 'shotsOnTarget', 'assists', 'minutesPlayed'],
   creator:    ['assists', 'keyPasses', 'passAccuracyPct', 'successfulDribbles', 'minutesPlayed'],
   defender:   ['tackles', 'interceptions', 'duelsWonPct', 'blocks', 'teamCleanSheets'],
-  goalkeeper: ['saves', 'savePct', 'cleanSheets', 'goalsConcededPerMatch', 'penaltiesSaved'],
+  goalkeeper: ['saves', 'savePct', 'cleanSheets', 'goalsConcededPerMatch', 'matchesPlayed'],
 };
 
 /** What the visitor reads for each view, e.g. "12th in La Liga" and "Ranked in the La Liga top 20". */
