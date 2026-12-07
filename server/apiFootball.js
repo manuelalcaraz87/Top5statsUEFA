@@ -203,12 +203,21 @@ export function startAccountChecks() {
 }
 
 // ── Fixture ids this server has handed out ────────────────────────────────────
-// Only ids in this set may be looked up at /api/match/<id>. Every id is added
-// when it goes out in an /api/live or /api/fixtures-on answer.
-const handedOutIds = new Set();
+// Only ids in this list may be looked up at /api/match/<id>. Every id is added
+// when it goes out in an /api/live or /api/fixtures-on answer, and dropped once
+// its match is more than 9 days old, so the list cannot grow without limit.
+const ID_MEMORY_MS = 9 * 24 * HOUR_MS;
+const handedOutIds = new Map(); // fixture id -> kick-off time
+let idsPrunedAt = 0;
 
-export function rememberFixtureId(id) {
-  handedOutIds.add(id);
+// kickoff: ISO time, or null (the time now is used instead).
+export function rememberFixtureId(id, kickoff) {
+  const now = Date.now();
+  if (now - idsPrunedAt >= HOUR_MS) {
+    idsPrunedAt = now;
+    for (const [other, at] of handedOutIds) if (now - at > ID_MEMORY_MS) handedOutIds.delete(other);
+  }
+  handedOutIds.set(id, Date.parse(kickoff) || now);
 }
 
 export function hasHandedOutFixtureId(id) {

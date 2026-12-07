@@ -94,7 +94,7 @@ async function loadFixtures(code, date) {
   for (const fixture of body) {
     const id = fixture?.fixture?.id;
     if (!Number.isSafeInteger(id)) continue;
-    rememberFixtureId(id);
+    rememberFixtureId(id, toIsoOrNull(fixture.fixture.date));
     fixtures.push({
       id,
       kickoff: toIsoOrNull(fixture.fixture.date),

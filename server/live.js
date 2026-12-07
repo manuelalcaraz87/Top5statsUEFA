@@ -62,7 +62,7 @@ function sortFixtures(fixtures, liveNow, returnedIds) {
   for (const fixture of fixtures) {
     const entry = toEntry(fixture);
     if (!entry) continue;
-    rememberFixtureId(entry.id);
+    rememberFixtureId(entry.id, entry.match.kickoff);
     if (returnedIds) returnedIds.add(entry.id);
     if (LIVE_PHASES.has(entry.match.phase)) {
       liveNow.set(entry.id, entry.match);
