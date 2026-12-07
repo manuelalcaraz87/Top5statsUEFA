@@ -17,6 +17,7 @@ import {
   plainText,
   callApiFootball,
   Unavailable,
+  Busy,
   rememberFixtureId,
   hasHandedOutFixtureId,
 } from './apiFootball.js';
@@ -28,6 +29,9 @@ const MATCH_TTL_FINISHED_RECENT_MS = 10 * MINUTE_MS; // first 3 hours after fini
 const MATCH_TTL_FINISHED_LATER_MS = 24 * HOUR_MS;
 const FINISHED_RECENT_MS = 3 * HOUR_MS;
 const FAILURE_MEMORY_MS = MINUTE_MS;           // after a failed upstream call, leave it alone this long
+const FIXTURES_DAYS_BACK = 8;                  // /api/fixtures-on: oldest date accepted (UTC)
+const FIXTURES_DAYS_AHEAD = 1;                 // and newest
+const MATCH_IDS_PER_MINUTE = 30;               // different matches that may cost a call in any 60 seconds
 
 // Phases that will not change again. A past date is kept for 6 hours only when
 // every fixture on it is in one of these; otherwise a result could be missed.
@@ -60,8 +64,9 @@ function fallbackAnswer(cached) {
   return cached ? cached.answer : { available: false };
 }
 
-function todayUtc() {
-  return new Date().toISOString().slice(0, 10);
+// The UTC date this many days from today, as YYYY-MM-DD.
+function utcDay(daysFromToday) {
+  return new Date(Date.now() + daysFromToday * 24 * HOUR_MS).toISOString().slice(0, 10);
 }
 
 // A real calendar date written as YYYY-MM-DD.
@@ -104,16 +109,20 @@ async function loadFixtures(code, date) {
 }
 
 // GET /api/fixtures-on?competition=PL&date=2026-11-24
+// Only dates from 8 days ago to tomorrow; anything else never reaches API-Football.
 export async function handleFixturesOn(req, res) {
   const { competition, date } = req.query;
-  if (!COMPETITION_CODES.has(competition) || !isCalendarDate(date)) {
-    return res.status(400).json({ error: 'Use competition=<PL|PD|SA|BL1|FL1|CL> and date=YYYY-MM-DD' });
+  if (!COMPETITION_CODES.has(competition) || !isCalendarDate(date)
+    || date < utcDay(-FIXTURES_DAYS_BACK) || date > utcDay(FIXTURES_DAYS_AHEAD)) {
+    return res.status(400).json({
+      error: 'Use competition=<PL|PD|SA|BL1|FL1|CL> and date=YYYY-MM-DD, from 8 days ago to tomorrow (UTC)',
+    });
   }
 
   const key = `${competition}|${date}`;
   const cached = fixturesCache.get(key);
   const allSettled = cached?.answer?.fixtures?.every(f => SETTLED_PHASES.has(f.phase)) ?? false;
-  const ttl = date < todayUtc() && allSettled ? FIXTURES_TTL_PAST_MS : FIXTURES_TTL_TODAY_MS;
+  const ttl = date < utcDay(0) && allSettled ? FIXTURES_TTL_PAST_MS : FIXTURES_TTL_TODAY_MS;
   if (cached && Date.now() - cached.at < ttl) return res.json(cached.answer);
   if (recentlyFailed(`fixtures:${key}`)) return res.json(fallbackAnswer(cached));
 
@@ -124,6 +133,7 @@ export async function handleFixturesOn(req, res) {
       fixturesCache.set(key, { answer, at: Date.now() });
       return answer;
     } catch (error) {
+      if (error instanceof Busy) return fallbackAnswer(fixturesCache.get(key));
       const reason = error instanceof Unavailable ? error.message : `unexpected error: ${error.message}`;
       console.warn(`[match] fixtures for ${key} switched off for ${FAILURE_MEMORY_MS / 1000}s: ${reason}`);
       failedUntil.set(`fixtures:${key}`, Date.now() + FAILURE_MEMORY_MS);
@@ -211,8 +221,27 @@ function toMatchAnswer(fixture) {
   };
 }
 
+// ── How many different matches may cost a call ───────────────────────────────
+const matchCalls = new Map(); // fixture id -> when it last cost a call
+
+// Notes that this id is about to cost a call, or throws Busy when 30 other
+// matches already have in the last 60 seconds. Returns a function that gives
+// the place back if the call is then held back.
+function takeMatchSlot(id) {
+  const now = Date.now();
+  for (const [other, at] of matchCalls) if (now - at >= MINUTE_MS) matchCalls.delete(other);
+  const isNew = !matchCalls.has(id);
+  if (isNew && matchCalls.size >= MATCH_IDS_PER_MINUTE) throw new Busy('too many different matches this minute');
+  matchCalls.set(id, now);
+  return () => { if (isNew) matchCalls.delete(id); };
+}
+
 async function loadMatch(id) {
-  const body = await callApiFootball(`match ${id}`, 'fixtures', { id: String(id) });
+  const giveBack = takeMatchSlot(id);
+  const body = await callApiFootball(`match ${id}`, 'fixtures', { id: String(id) }).catch(error => {
+    if (error instanceof Busy) giveBack();
+    throw error;
+  });
   if (!body[0]) throw new Unavailable(`API-Football had no fixture ${id}`);
   return toMatchAnswer(body[0]);
 }
@@ -245,6 +274,7 @@ export async function handleMatch(req, res) {
       matchCache.set(id, { answer, at: Date.now() });
       return answer;
     } catch (error) {
+      if (error instanceof Busy) return fallbackAnswer(matchCache.get(id));
       const reason = error instanceof Unavailable ? error.message : `unexpected error: ${error.message}`;
       console.warn(`[match] match ${id} switched off for ${FAILURE_MEMORY_MS / 1000}s: ${reason}`);
       failedUntil.set(`match:${id}`, Date.now() + FAILURE_MEMORY_MS);

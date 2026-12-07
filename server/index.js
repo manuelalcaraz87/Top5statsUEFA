@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import { handleLive } from './live.js';
 import { handleFixturesOn, handleMatch } from './match.js';
+import { startAccountChecks } from './apiFootball.js';
 
 dotenv.config();
 
@@ -222,6 +223,7 @@ app.use((req, res) => {
 app.listen(PORT, () => {
   console.log(`🚀 Backend proxy server running on http://localhost:${PORT}`);
   console.log(`📝 Environment: ${process.env.NODE_ENV || 'development'}`);
+  startAccountChecks();
 });
 
 // Social feed ingestion is disabled pending redesign (see server/social/ingestion.js).
