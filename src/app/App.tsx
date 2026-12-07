@@ -51,7 +51,7 @@ const leagues = [
 ];
 
 const FOOTER_TEXT =
-  'Top5Stats is an independent statistics site. It is not affiliated with, endorsed by or sponsored by any league, club, player or UEFA. All names are used for identification only. Data: football-data.org, API-Football.';
+  'Top5Stats is an independent statistics site. It is not affiliated with, endorsed by or sponsored by any league, club, player or UEFA. All names are used for identification only. Data: football-data.org, API-Football. We count visits with Cloudflare Web Analytics, which uses no cookies.';
 
 function SiteFooter() {
   return (

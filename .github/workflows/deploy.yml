@@ -42,6 +42,7 @@ jobs:
         env:
           VITE_API_PROXY_URL: ${{ vars.VITE_API_PROXY_URL }}
           VITE_SHOW_UNDER_CONSTRUCTION: ${{ vars.VITE_SHOW_UNDER_CONSTRUCTION }}
+          VITE_CF_ANALYTICS_TOKEN: ${{ vars.VITE_CF_ANALYTICS_TOKEN }}
         run: pnpm build
 
       - name: Fetch latest scores

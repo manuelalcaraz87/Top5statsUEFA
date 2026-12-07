@@ -17,6 +17,8 @@
       
       <div id="root"></div>
       <script type="module" src="/src/main.tsx"></script>
+      <!-- Cloudflare Web Analytics (cookie-free visit counting). The token comes from the build variable VITE_CF_ANALYTICS_TOKEN; vite.config.ts removes this tag when the token is empty or when running locally. -->
+      <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "%VITE_CF_ANALYTICS_TOKEN%"}'></script>
       
     </body>
   </html>
