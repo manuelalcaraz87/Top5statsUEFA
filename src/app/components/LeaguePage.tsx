@@ -1,5 +1,5 @@
 import { LeagueBadge } from './LeagueBadge';
-import { TopStatsSection } from './TopStatsSection';
+import { TopStatsSection, type TabId } from './TopStatsSection';
 import { LEAGUES } from '../data/leagueData';
 
 // League page (also used for the Champions League): a plain-text heading
@@ -14,7 +14,7 @@ interface League {
   label?: string;
 }
 
-export function LeaguePage({ league }: { league: League }) {
+export function LeaguePage({ league, tab }: { league: League; tab: TabId }) {
   if (!LEAGUES.some(l => l.id === league.id)) return null;
 
   return (
@@ -27,7 +27,7 @@ export function LeaguePage({ league }: { league: League }) {
       </div>
 
       <div className="mx-auto max-w-[1800px] px-4 py-6 sm:px-6 lg:px-8">
-        <TopStatsSection key={league.id} league={{ id: league.id, name: league.name, label: league.label }} />
+        <TopStatsSection tab={tab} key={league.id} league={{ id: league.id, name: league.name, label: league.label }} />
       </div>
     </div>
   );

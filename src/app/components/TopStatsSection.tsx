@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { Link } from 'react-router';
+import { addressPath, LEAGUE_ADDRESSES, TAB_ADDRESSES } from '../data/addresses.mjs';
 import { CATEGORIES, useTop5Data, type Top5League } from './top5/top5Data';
 import { NEUTRAL_COLOUR } from './top5/categoryColours';
 import { Top5Tab } from './top5/Top5Tab';
@@ -12,7 +13,7 @@ import { GoalkeepersTab } from './top5/GoalkeepersTab';
 // Home page: no league (five leagues combined). League pages pass their
 // league so every tab shows only that competition.
 
-type TabId = 'top5' | 'clubs' | 'strikers' | 'creators' | 'defenders' | 'goalkeepers';
+export type TabId = 'top5' | 'clubs' | 'strikers' | 'creators' | 'defenders' | 'goalkeepers';
 
 // Each tab has a small square in its colour; the Top 5 tab is neutral grey.
 const TABS: { id: TabId; label: string; colour: string }[] = [
@@ -24,8 +25,8 @@ const TABS: { id: TabId; label: string; colour: string }[] = [
   { id: 'goalkeepers', label: 'Goalkeepers', colour: CATEGORIES.goalkeepers.colour },
 ];
 
-export function TopStatsSection({ league }: { league?: Top5League }) {
-  const [activeTab, setActiveTab] = useState<TabId>('top5');
+export function TopStatsSection({ league, tab: activeTab }: { league?: Top5League; tab: TabId }) {
+  const leagueSlug = LEAGUE_ADDRESSES.find(l => l.code === league?.id)?.slug ?? '';
   const data = useTop5Data(league);
 
   return (
@@ -39,10 +40,9 @@ export function TopStatsSection({ league }: { league?: Top5League }) {
           {TABS.map(tab => {
             const active = activeTab === tab.id;
             return (
-              <button
+              <Link
                 key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
+                to={addressPath(leagueSlug, TAB_ADDRESSES.find(t => t.id === tab.id)!.slug)}
                 aria-current={active ? 'page' : undefined}
                 className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70 sm:px-6 ${
                   active ? 'bg-[#1a1a1a] text-white' : 'border-transparent text-gray-300 hover:bg-[#252525] hover:text-white'
@@ -51,7 +51,7 @@ export function TopStatsSection({ league }: { league?: Top5League }) {
               >
                 <span aria-hidden="true" className="h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: tab.colour }} />
                 <span className="text-display text-sm sm:text-base">{tab.label}</span>
-              </button>
+              </Link>
             );
           })}
         </div>

@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect } from 'react';
+import { Link, Navigate, useLocation } from 'react-router';
+import { addressPath, pageInfo, parseAddress, LEAGUE_ADDRESSES } from './data/addresses.mjs';
 import { SiteLogo } from './components/SiteLogo';
 import { MatchesSection } from './components/MatchesSection';
 import { TopStatsSection } from './components/TopStatsSection';
@@ -64,8 +66,25 @@ function SiteFooter() {
 }
 
 export default function App() {
-  const [selectedLeague, setSelectedLeague] = useState(leagues[0]);
-  const [activeView, setActiveView] = useState<'home' | 'league'>('home');
+  const { pathname } = useLocation();
+  // The page shown comes from the address.
+  const address = parseAddress(pathname);
+  const selectedLeague = leagues.find(l => l.id === address?.league?.code) ?? leagues[0];
+  const activeView: 'home' | 'league' = address?.league ? 'league' : 'home';
+
+  // Each address has its own page title and canonical link.
+  useEffect(() => {
+    if (!address) return;
+    const { title, canonical } = pageInfo(address.league, address.tab);
+    document.title = title;
+    let link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'canonical';
+      document.head.appendChild(link);
+    }
+    link.href = canonical;
+  }, [address?.league?.slug, address?.tab.slug]);
 
   const shouldShowUnderConstruction =
     import.meta.env.VITE_SHOW_UNDER_CONSTRUCTION === 'true';
@@ -101,6 +120,8 @@ export default function App() {
     );
   }
 
+  if (!address) return <Navigate to="/" replace />;
+
   return (
     <div className="min-h-screen bg-[#0d0d0d]">
       {/* Top Navigation Bar - Black Theme */}
@@ -108,11 +129,8 @@ export default function App() {
         <div className="max-w-[1800px] mx-auto">
           <div className="flex items-center">
             {/* Site name (Home) */}
-            <button
-              onClick={() => {
-                setSelectedLeague(leagues[0]);
-                setActiveView('home');
-              }}
+            <Link
+              to="/"
               className={`px-6 py-4 flex items-center gap-2 transition-colors border-r border-gray-800 ${
                 activeView === 'home'
                   ? 'bg-[#c41e3a] hover:bg-[#a01829]'
@@ -123,17 +141,14 @@ export default function App() {
               <span className="text-display text-white">
                 TOP<span style={{ color: '#f4c95d' }}>5</span>STATS
               </span>
-            </button>
+            </Link>
 
             {/* League Tabs */}
             <div className="flex flex-1 overflow-x-auto scrollbar-hide">
               {leagues.map((league) => (
-                <button
+                <Link
                   key={league.id}
-                  onClick={() => {
-                    setSelectedLeague(league);
-                    setActiveView('league');
-                  }}
+                  to={addressPath(LEAGUE_ADDRESSES.find(a => a.code === league.id)!.slug)}
                   className={`px-4 py-3 text-white whitespace-nowrap transition-colors border-r border-gray-800 flex items-center gap-2 relative ${
                     selectedLeague.id === league.id && activeView === 'league'
                       ? 'bg-[#1e1e1e]'
@@ -146,7 +161,7 @@ export default function App() {
                 >
                   <LeagueBadge league={league.name} size={24} />
                   <span>{league.label}</span>
-                </button>
+                </Link>
               ))}
             </div>
           </div>
@@ -159,10 +174,10 @@ export default function App() {
       {activeView === 'home' ? (
         /* Main Stats (social feed hidden pending redesign) */
         <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <TopStatsSection />
+          <TopStatsSection tab={address.tab.id} />
         </div>
       ) : (
-        <LeaguePage league={selectedLeague} />
+        <LeaguePage league={selectedLeague} tab={address.tab.id} />
       )}
 
       <SiteFooter />

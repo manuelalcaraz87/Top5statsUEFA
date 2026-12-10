@@ -45,6 +45,11 @@ jobs:
           VITE_CF_ANALYTICS_TOKEN: ${{ vars.VITE_CF_ANALYTICS_TOKEN }}
         run: pnpm build
 
+      - name: Write a page for every address
+        run: |
+          node scripts/make-pages.mjs
+          node tests/addresses-test.mjs
+
       - name: Fetch latest scores
         env:
           GH_TOKEN: ${{ github.token }}
