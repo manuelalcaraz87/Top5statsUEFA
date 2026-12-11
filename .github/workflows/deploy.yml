@@ -38,6 +38,9 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
 
+      - name: Check the wording file
+        run: node scripts/check-text.mjs
+
       - name: Build
         env:
           VITE_API_PROXY_URL: ${{ vars.VITE_API_PROXY_URL }}

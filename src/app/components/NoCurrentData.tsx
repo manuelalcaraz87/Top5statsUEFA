@@ -1,7 +1,6 @@
 // Honest empty state: shown wherever real data is missing (see CLAUDE.md
 // "Hard rules"). While a request is still in flight it says "Loading…".
-
-export const NO_CURRENT_DATA = 'No current data';
+import { t } from '../text/text.mjs';
 
 export function NoCurrentData({ title, loading = false, compact = false }: {
   title?: string;
@@ -12,7 +11,7 @@ export function NoCurrentData({ title, loading = false, compact = false }: {
     <div className={`bg-[#1a1a1a] rounded-lg border border-gray-800 ${compact ? 'p-3' : 'p-5'}`}>
       {title && <p className="text-gray-300 font-medium text-sm mb-1">{title}</p>}
       <p className={`text-sm ${loading ? 'text-[#94a3b8] italic' : 'text-[#94a3b8]'}`}>
-        {loading ? 'Loading…' : NO_CURRENT_DATA}
+        {loading ? t('common.loading') : t('common.noCurrentData')}
       </p>
     </div>
   );

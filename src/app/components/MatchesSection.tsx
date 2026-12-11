@@ -7,6 +7,7 @@ import { NoCurrentData } from './NoCurrentData';
 import { useMatches } from '../hooks/useMatches';
 import { useClubStrengths } from '../hooks/useClubStrengths';
 import type { NormalizedMatch } from '../services/footballDataService';
+import { t } from '../text/text.mjs';
 
 // Match strip shown at the top of every page. Real football-data.org matches
 // only. Home page: one group per competition in a row that scrolls sideways,
@@ -14,7 +15,10 @@ import type { NormalizedMatch } from '../services/footballDataService';
 // row of chips above that jump to a group. League pages: a plain wrapping grid.
 // Same neutral colours for every league.
 
-const LEAGUE_ORDER = ['La Liga', 'Premier League', 'Serie A', 'Bundesliga', 'Ligue 1', 'Champions League'];
+// Competitions are told apart by league code. A competition that is not one of ours is told apart by the name its source sends.
+const LEAGUE_ORDER = ['la-liga', 'epl', 'serie-a', 'bundesliga', 'ligue-1', 'ucl'];
+const groupOf = (m: NormalizedMatch) => m.leagueId || m.leagueName;
+const groupName = (group: string) => (LEAGUE_ORDER.includes(group) ? t(`leagues.${group}.name`) : group);
 const CARD_GAP_PX = 8;
 const BUTTON_CLASS = 'rounded-lg bg-[#2a2a2a] p-2 text-gray-300 transition-colors hover:bg-[#333333] hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-[#2a2a2a] disabled:hover:text-gray-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-400';
 
@@ -64,8 +68,9 @@ function prefersReducedMotion(): boolean {
 type Strengths = ReturnType<typeof useClubStrengths>;
 
 /** One competition on the home page: header with arrows, then its cards, paged. */
-function CompetitionGroup({ leagueName, matches, strengths, perPage, status, onOpen }: {
-  leagueName: string;
+function CompetitionGroup({ group, matches, strengths, perPage, status, onOpen }: {
+  /** League code, or the source's own name for a competition that is not one of ours. */
+  group: string;
   /** loading: its request has not answered yet; error: it failed with nothing to show. */
   status: 'loading' | 'error' | 'ready';
   matches: NormalizedMatch[];
@@ -76,6 +81,7 @@ function CompetitionGroup({ leagueName, matches, strengths, perPage, status, onO
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [first, setFirst] = useState(0); // index of the first card in view
   const total = matches.length;
+  const leagueName = groupName(group);
 
   const updatePosition = useCallback(() => {
     const el = scrollerRef.current;
@@ -97,33 +103,34 @@ function CompetitionGroup({ leagueName, matches, strengths, perPage, status, onO
   };
 
   const last = Math.min(first + perPage, total);
-  const position = total === 0 ? '' : last === first + 1 ? `${first + 1} of ${total}` : `${first + 1}–${last} of ${total}`;
+  const position = total === 0 ? '' : last === first + 1
+    ? t('matchStrip.position', { first: first + 1, total })
+    : t('matchStrip.positionRange', { first: first + 1, last, total });
   const atStart = first <= 0;
   const atEnd = last >= total;
-  const step = perPage === 1 ? 'match' : `${perPage} matches`;
 
   return (
     <div
-      data-group={leagueName}
+      data-group={group}
       role="group"
-      aria-label={`${leagueName} matches`}
+      aria-label={t('matchStrip.groupLabel', { league: leagueName })}
       className="w-[min(320px,calc(100vw-2rem))] flex-shrink-0 snap-start scroll-mx-4 sm:w-[544px] sm:scroll-mx-0"
     >
       <div className="mb-2 flex items-center gap-2">
-        <LeagueBadge league={leagueName} size={22} />
+        <LeagueBadge league={group} size={22} />
         <h3 className="text-display min-w-0 truncate text-xs text-gray-200">{leagueName}</h3>
         {matches[0]?.matchday != null && (
-          <span className="hidden whitespace-nowrap text-[10px] text-[#94a3b8] sm:inline">Matchday {matches[0].matchday}</span>
+          <span className="hidden whitespace-nowrap text-[10px] text-[#94a3b8] sm:inline">{t('matchStrip.matchday', { matchday: matches[0].matchday })}</span>
         )}
         {total > 0 && (
           <div className="ml-auto flex flex-shrink-0 items-center gap-1.5">
             <span className="text-[11px] tabular-nums text-gray-400" aria-live="polite">{position}</span>
             <button type="button" onClick={() => page(-1)} disabled={atStart} className={BUTTON_CLASS}
-              aria-label={`Previous ${step}, ${leagueName}`}>
+              aria-label={t('matchStrip.previousInGroup', { count: perPage, league: leagueName })}>
               <ChevronLeft className="h-3.5 w-3.5" />
             </button>
             <button type="button" onClick={() => page(1)} disabled={atEnd} className={BUTTON_CLASS}
-              aria-label={`Next ${step}, ${leagueName}`}>
+              aria-label={t('matchStrip.nextInGroup', { count: perPage, league: leagueName })}>
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -133,7 +140,7 @@ function CompetitionGroup({ leagueName, matches, strengths, perPage, status, onO
       {total === 0 ? (
         <div className="rounded-lg border border-gray-800 bg-[#1a1a1a] p-3">
           <p className="text-sm text-[#94a3b8]" role={status === 'loading' ? 'status' : undefined}>
-            {status === 'loading' ? 'Loading…' : status === 'error' ? 'No current data' : 'No matches'}
+            {status === 'loading' ? t('common.loading') : status === 'error' ? t('common.noCurrentData') : t('matchStrip.noMatches')}
           </p>
         </div>
       ) : (
@@ -141,7 +148,7 @@ function CompetitionGroup({ leagueName, matches, strengths, perPage, status, onO
           ref={scrollerRef}
           onScroll={updatePosition}
           tabIndex={0}
-          aria-label={`${leagueName} match cards, scroll sideways`}
+          aria-label={t('matchStrip.leagueCardsSideways', { league: leagueName })}
           className="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain scrollbar-hide focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-400"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
@@ -229,7 +236,7 @@ export function MatchesSection({ onlyLeagueId }: MatchesSectionProps) {
   // Never fall back to other competitions: a league page shows only its own.
   const matches = sortMatches(allMatches.filter(m => !onlyLeagueId || m.leagueId === onlyLeagueId));
   const byLeague = matches.reduce<Record<string, NormalizedMatch[]>>((acc, m) => {
-    (acc[m.leagueName] ??= []).push(m);
+    (acc[groupOf(m)] ??= []).push(m);
     return acc;
   }, {});
 
@@ -248,15 +255,15 @@ export function MatchesSection({ onlyLeagueId }: MatchesSectionProps) {
   const panelMatch = openMatch ? (allMatches.find(m => m.id === openMatch.id) ?? openMatch) : null;
   const hasLive = matches.some(m => m.status === 'live');
 
-  const jumpTo = (leagueName: string) => {
+  const jumpTo = (name: string) => {
     const group = Array.from(stripRef.current?.children ?? [])
-      .find(el => (el as HTMLElement).dataset.group === leagueName);
+      .find(el => (el as HTMLElement).dataset.group === name);
     group?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', inline: 'start', block: 'nearest' });
   };
 
   const wakingMessage = (
     <div className="mb-3 rounded-lg border border-gray-800 bg-[#1a1a1a] p-3">
-      <p className="text-sm italic text-gray-400">Waking up live data, this can take a minute or two.</p>
+      <p className="text-sm italic text-gray-400">{t('matchStrip.waking')}</p>
     </div>
   );
 
@@ -273,46 +280,48 @@ export function MatchesSection({ onlyLeagueId }: MatchesSectionProps) {
     else if (error) empty = <NoCurrentData compact />;
     else if (onlyLeagueId) empty = (
       <div className="rounded-lg border border-gray-800 bg-[#1a1a1a] p-3">
-        <p className="text-sm text-[#94a3b8]">No matches in the next few days</p>
+        <p className="text-sm text-[#94a3b8]">{t('matchStrip.noMatchesSoon')}</p>
       </div>
     );
   }
   const showHome = !onlyLeagueId;
 
   return (
-    <section className="border-b border-gray-800 bg-[#141414]" aria-label="Matches">
+    <section className="border-b border-gray-800 bg-[#141414]" aria-label={t('matchStrip.ariaLabel')}>
       <div className="mx-auto max-w-[1800px] px-4 py-3 sm:px-6 lg:px-8">
         {/* Header and legend */}
         <div className="mb-3 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-display text-sm text-white">Matches</h2>
+              <h2 className="text-display text-sm text-white">{t('matchStrip.heading')}</h2>
               {hasLive && (
                 <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-red-400">
                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" />
-                  Live
+                  {t('matchStrip.live')}
                 </span>
               )}
             </div>
-            <p className="mt-0.5 text-[11px] text-[#94a3b8]">Bar and number show each club's strength.</p>
+            <p className="mt-0.5 text-[11px] text-[#94a3b8]">{t('matchStrip.legend')}</p>
           </div>
           <div className="flex flex-shrink-0 items-center gap-1.5">
             {onlyLeagueId && matches.length > 0 && (
               <>
                 <span className="text-[11px] tabular-nums text-gray-400" aria-live="polite">
-                  {row.last <= row.first + 1 ? `${row.first + 1} of ${matches.length}` : `${row.first + 1}–${row.last} of ${matches.length}`}
+                  {row.last <= row.first + 1
+                    ? t('matchStrip.position', { first: row.first + 1, total: matches.length })
+                    : t('matchStrip.positionRange', { first: row.first + 1, last: row.last, total: matches.length })}
                 </span>
                 <button type="button" onClick={() => row.page(-1)} disabled={row.atStart} className={BUTTON_CLASS}
-                  aria-label="Previous matches">
+                  aria-label={t('matchStrip.previousMatches')}>
                   <ChevronLeft className="h-3.5 w-3.5" />
                 </button>
                 <button type="button" onClick={() => row.page(1)} disabled={row.atEnd} className={BUTTON_CLASS}
-                  aria-label="Next matches">
+                  aria-label={t('matchStrip.nextMatches')}>
                   <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               </>
             )}
-            <button type="button" onClick={refresh} className={BUTTON_CLASS} title="Refresh" aria-label="Refresh matches">
+            <button type="button" onClick={refresh} className={BUTTON_CLASS} title={t('matchStrip.refresh')} aria-label={t('matchStrip.refreshLabel')}>
               <RefreshCw className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -322,23 +331,23 @@ export function MatchesSection({ onlyLeagueId }: MatchesSectionProps) {
 
         {/* Home page: one chip per competition; tapping one scrolls to its group */}
         {showHome && (
-          <nav aria-label="Jump to a competition" className="mb-3 flex flex-wrap gap-2">
-            {groups.map(leagueName => {
-              const count = byLeague[leagueName]?.length ?? 0;
-              const none = groupStatus === 'loading' ? 'loading' : groupStatus === 'error' ? 'no current data' : 'no matches';
-              const label = count > 0 ? `${count} ${count === 1 ? 'match' : 'matches'}` : none;
+          <nav aria-label={t('matchStrip.jumpToCompetition')} className="mb-3 flex flex-wrap gap-2">
+            {groups.map(group => {
+              const count = byLeague[group]?.length ?? 0;
+              const league = groupName(group);
+              const state = groupStatus === 'loading' ? 'loading' : groupStatus === 'error' ? 'error' : 'none';
               return (
                 <button
-                  key={leagueName}
+                  key={group}
                   type="button"
-                  onClick={() => jumpTo(leagueName)}
-                  aria-label={`${leagueName}, ${label}. Go to ${leagueName}`}
+                  onClick={() => jumpTo(group)}
+                  aria-label={count > 0 ? t('matchStrip.chipLabel.count', { league, count }) : t(`matchStrip.chipLabel.${state}`, { league })}
                   className={`flex items-center gap-1.5 rounded-lg border border-[#2a2a2a] px-2 py-1 text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-400 ${
                     count > 0 ? 'bg-[#1a1a1a] text-gray-200 hover:border-[#3a3a3a] hover:bg-[#222222]' : 'bg-[#141414] text-[#94a3b8] hover:border-[#3a3a3a]'
                   }`}
                 >
-                  <span className={count > 0 ? '' : 'opacity-50'} aria-hidden="true"><LeagueBadge league={leagueName} size={20} /></span>
-                  <span>{leagueName} · {count > 0 ? count : none}</span>
+                  <span className={count > 0 ? '' : 'opacity-50'} aria-hidden="true"><LeagueBadge league={group} size={20} /></span>
+                  <span>{count > 0 ? t('matchStrip.chip.count', { league, count }) : t(`matchStrip.chip.${state}`, { league })}</span>
                 </button>
               );
             })}
@@ -352,11 +361,11 @@ export function MatchesSection({ onlyLeagueId }: MatchesSectionProps) {
             className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-1 scrollbar-hide sm:mx-0 sm:px-0"
             style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
           >
-            {groups.map(leagueName => (
+            {groups.map(group => (
               <CompetitionGroup
-                key={leagueName}
-                leagueName={leagueName}
-                matches={byLeague[leagueName] ?? []}
+                key={group}
+                group={group}
+                matches={byLeague[group] ?? []}
                 strengths={strengths}
                 perPage={perPage}
                 status={groupStatus}
@@ -372,7 +381,7 @@ export function MatchesSection({ onlyLeagueId }: MatchesSectionProps) {
             ref={row.rowRef}
             onScroll={row.measure}
             tabIndex={0}
-            aria-label="Match cards, scroll sideways"
+            aria-label={t('matchStrip.cardsSideways')}
             className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto overscroll-x-contain px-4 pb-1 scrollbar-hide focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-400 sm:mx-0 sm:snap-proximity sm:scroll-px-0 sm:px-0"
             style={{
               scrollbarWidth: 'none',

@@ -1,10 +1,13 @@
 import { withAlpha } from './categoryColours';
+import { formatOneDecimal } from '../../text/format.mjs';
+import { pageLanguage, t } from '../../text/text.mjs';
+import type { OpponentsFaced } from '../../services/scoresService';
 
 // Small reusable charts for the Top 5 area. Every one shows its value as real
 // text as well, so nothing depends on colour alone.
 
 export function formatScore(score: number | null | undefined): string {
-  return score === null || score === undefined ? '–' : score.toFixed(1);
+  return score === null || score === undefined ? '–' : formatOneDecimal(pageLanguage(), score);
 }
 
 const TRACK = '#2d2f36';
@@ -33,11 +36,15 @@ export function ScoreRing({ score, colour, size = 72, gold = false }: { score: n
           className="text-display absolute inset-0 flex items-center justify-center text-white"
           style={{ fontSize: Math.round(size * 0.34), ...(gold ? { color: '#f4c95d' } : {}) }}
         >
-          {formatScore(score)}
-          {score !== null && <span className="sr-only"> out of 100</span>}
+          {score === null ? formatScore(score) : (
+            <>
+              <span aria-hidden="true">{formatScore(score)}</span>
+              <span className="sr-only">{t('scores.outOf100', { score: formatScore(score) })}</span>
+            </>
+          )}
         </span>
       </div>
-      <span className="text-[11px] font-semibold leading-none" style={{ color: colour }}>Top5 Score</span>
+      <span className="text-[11px] font-semibold leading-none" style={{ color: colour }}>{t('common.topScore')}</span>
     </div>
   );
 }
@@ -54,15 +61,13 @@ export function ScoreChip({ score, colour, gold = false }: { score: number | nul
   );
 }
 
-const LEVELS: Record<string, number> = { Easy: 1, Average: 2, Hard: 3 };
-
-/** Three-step meter (1, 2 or 3 steps filled for Easy, Average, Hard) plus the word. */
+/** Three-step meter (1, 2 or 3 steps filled for easy, average, hard) plus the word. */
 export function OpponentsMeter({ level, colour, align = 'left' }: {
-  level: string | null;
+  level: OpponentsFaced | null;
   colour: string;
   align?: 'left' | 'center';
 }) {
-  const steps = (level && LEVELS[level]) || 0;
+  const steps = level?.steps ?? 0;
   return (
     <div className={align === 'center' ? 'inline-flex flex-col items-center' : 'flex flex-col items-start'}>
       <div className="flex gap-1" aria-hidden="true">
@@ -75,8 +80,12 @@ export function OpponentsMeter({ level, colour, align = 'left' }: {
         ))}
       </div>
       <span className="mt-1 text-sm font-semibold text-gray-100">
-        {level ?? '–'}
-        {steps > 0 && <span className="sr-only"> ({steps} of 3)</span>}
+        {level && steps > 0 ? (
+          <>
+            <span aria-hidden="true">{level.label}</span>
+            <span className="sr-only">{t('opponents.meter', { level: level.label, steps })}</span>
+          </>
+        ) : (level?.label ?? '–')}
       </span>
     </div>
   );

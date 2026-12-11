@@ -1,0 +1,402 @@
+{
+  "pages": {
+    "homeTitle": "Top5Stats – Top 5 European league stats",
+    "description": "Top5Stats is an independent site showing the top 5 teams, scorers, assist providers, defenders and goalkeepers across the top 5 European football leagues and the Champions League.",
+    "title": {
+      "league": "{league} · Top5Stats",
+      "tab": {
+        "clubs": "Clubs · Top5Stats",
+        "strikers": "Strikers · Top5Stats",
+        "creators": "Creators · Top5Stats",
+        "defenders": "Defenders · Top5Stats",
+        "goalkeepers": "Goalkeepers · Top5Stats"
+      },
+      "leagueTab": {
+        "clubs": "{league} clubs · Top5Stats",
+        "strikers": "{league} strikers · Top5Stats",
+        "creators": "{league} creators · Top5Stats",
+        "defenders": "{league} defenders · Top5Stats",
+        "goalkeepers": "{league} goalkeepers · Top5Stats"
+      }
+    }
+  },
+  "notFound": {
+    "title": "Page not found · Top5Stats",
+    "heading": "Page not found",
+    "body": "We could not find the page you asked for.",
+    "homeLink": "Go to the Top5Stats home page"
+  },
+  "underConstruction": {
+    "badge": "Coming soon",
+    "heading": "Under Construction",
+    "body": "We're preparing the next matchday experience. Please check back soon."
+  },
+  "footer": {
+    "notice": "Top5Stats is an independent statistics site. It is not affiliated with, endorsed by or sponsored by any league, club, player or UEFA. All names are used for identification only. Data: football-data.org, API-Football. We count visits with Cloudflare Web Analytics, which uses no cookies."
+  },
+  "common": {
+    "noCurrentData": "No current data",
+    "loading": "Loading…",
+    "listSeparator": ", ",
+    "topScore": "Top5 Score",
+    "opponentsFaced": "Opponents faced"
+  },
+  "tabs": {
+    "top5": "Top 5",
+    "clubs": "Clubs",
+    "strikers": "Strikers",
+    "creators": "Creators",
+    "defenders": "Defenders",
+    "goalkeepers": "Goalkeepers"
+  },
+  "leagues": {
+    "la-liga": { "name": "La Liga", "chip": "ESP" },
+    "epl": { "name": "Premier League", "chip": "ENG" },
+    "serie-a": { "name": "Serie A", "chip": "ITA" },
+    "bundesliga": { "name": "Bundesliga", "chip": "GER" },
+    "ligue-1": { "name": "Ligue 1", "chip": "FRA" },
+    "ucl": { "name": "Champions League", "chip": "EUR" }
+  },
+  "categories": {
+    "clubs": { "label": "Clubs", "leaderLabel": "Club", "noun": "club" },
+    "strikers": { "label": "Strikers", "leaderLabel": "Striker", "noun": "striker" },
+    "creators": { "label": "Creators", "leaderLabel": "Creator", "noun": "creator" },
+    "defenders": { "label": "Defenders", "leaderLabel": "Defender", "noun": "defender" },
+    "goalkeepers": { "label": "Goalkeepers", "leaderLabel": "Goalkeeper", "noun": "goalkeeper" }
+  },
+  "stats": {
+    "clubs": {
+      "points": "Points",
+      "wonDrawnLost": "Won–drawn–lost",
+      "goalsScored": "Goals scored",
+      "goalsConceded": "Goals conceded",
+      "cleanSheets": "Clean sheets"
+    },
+    "clubsHome": {
+      "points": "League points",
+      "wonDrawnLost": "League record",
+      "goalsScored": "League goals scored",
+      "goalsConceded": "League goals conceded",
+      "cleanSheets": "League clean sheets"
+    },
+    "strikers": {
+      "goals": "Goals",
+      "minutesPerGoal": "Minutes per goal",
+      "shotsOnTarget": "Shots on target",
+      "assists": "Assists",
+      "minutesPlayed": "Minutes played"
+    },
+    "creators": {
+      "assists": "Assists",
+      "keyPasses": "Key passes",
+      "passAccuracyPct": "Pass accuracy %",
+      "successfulDribbles": "Successful dribbles",
+      "minutesPlayed": "Minutes played"
+    },
+    "defenders": {
+      "tackles": "Tackles",
+      "interceptions": "Interceptions",
+      "duelsWonPct": "Duels won %",
+      "blocks": "Blocks",
+      "teamCleanSheets": "Team clean sheets"
+    },
+    "goalkeepers": {
+      "saves": "Saves",
+      "savePct": "Save %",
+      "cleanSheets": "Clean sheets",
+      "goalsConcededPerMatch": "Goals conceded per match",
+      "matchesPlayed": "Matches played"
+    }
+  },
+  "ordinal": {
+    "one": "{ordinal}st",
+    "two": "{ordinal}nd",
+    "few": "{ordinal}rd",
+    "other": "{ordinal}th"
+  },
+  "matchStrip": {
+    "ariaLabel": "Matches",
+    "heading": "Matches",
+    "live": "Live",
+    "legend": "Bar and number show each club's strength.",
+    "waking": "Waking up live data, this can take a minute or two.",
+    "noMatchesSoon": "No matches in the next few days",
+    "noMatches": "No matches",
+    "matchday": "Matchday {matchday}",
+    "jumpToCompetition": "Jump to a competition",
+    "cardsSideways": "Match cards, scroll sideways",
+    "leagueCardsSideways": "{league} match cards, scroll sideways",
+    "groupLabel": "{league} matches",
+    "position": "{first} of {total}",
+    "positionRange": "{first}–{last} of {total}",
+    "previousMatches": "Previous matches",
+    "nextMatches": "Next matches",
+    "previousInGroup": {
+      "one": "Previous match, {league}",
+      "other": "Previous {count} matches, {league}"
+    },
+    "nextInGroup": {
+      "one": "Next match, {league}",
+      "other": "Next {count} matches, {league}"
+    },
+    "refresh": "Refresh",
+    "refreshLabel": "Refresh matches",
+    "chip": {
+      "count": "{league} · {count}",
+      "loading": "{league} · loading",
+      "error": "{league} · no current data",
+      "none": "{league} · no matches"
+    },
+    "chipLabel": {
+      "count": {
+        "one": "{league}, {count} match. Go to {league}",
+        "other": "{league}, {count} matches. Go to {league}"
+      },
+      "loading": "{league}, loading. Go to {league}",
+      "error": "{league}, no current data. Go to {league}",
+      "none": "{league}, no matches. Go to {league}"
+    }
+  },
+  "matchCard": {
+    "today": "Today {time}",
+    "tomorrow": "Tomorrow {time}",
+    "dayAndTime": "{day} {time}",
+    "provisionalDate": "{date} (provisional)",
+    "timeToBeConfirmed": "Time to be confirmed",
+    "awaitingScore": "{time} · awaiting score",
+    "fullTime": "Full time",
+    "suspended": "Suspended",
+    "postponed": "Postponed",
+    "cancelled": "Cancelled",
+    "strengthTitle": "Strength {value} of 100"
+  },
+  "live": {
+    "halfTime": "Half time",
+    "extraTime": "Extra time",
+    "extraTimeAt": "Extra time {minute}",
+    "extraTimeBreak": "Extra time break",
+    "penalties": "Penalties",
+    "liveAt": "Live {minute}",
+    "estimatedMinute": "Minute worked out from the kick-off time",
+    "minute": "{minute}'",
+    "minuteWithAdded": "{minute}+{added}'",
+    "firstHalfAdded": "45+'",
+    "secondHalfAdded": "90+'"
+  },
+  "matchPanel": {
+    "strength": "Strength {value}",
+    "summary": "{home} v {away}",
+    "description": "Key matchups and ranked players for {home} v {away}.",
+    "descriptionWithView": "Key matchups and ranked players for {home} v {away}, from the {competition} lists.",
+    "versus": "v",
+    "keyMatchups": "Key matchups",
+    "championsLeagueOnly": "Champions League matches only",
+    "matchups": {
+      "strikerVsDefender": "Home striker against away defender",
+      "defenderVsStriker": "Home defender against away striker",
+      "creators": "Creators",
+      "goalkeepers": "Goalkeepers"
+    },
+    "didNotPlay": "Did not play in this match",
+    "thisMatch": "This match: {stats}",
+    "statPart": "{label} {value}",
+    "statSeparator": " · ",
+    "penaltiesSaved": "Penalties saved {value}",
+    "newInRanking": "New in the ranking",
+    "rankUnchanged": "Rank unchanged, {rank}",
+    "rankMoved": "Rank {before} → {rank}",
+    "scoreMoved": "Top5 Score {before} → {after}",
+    "newLeader": "Now {club}'s best {role}, ahead of {player}",
+    "rankIn": "{rank} in {competition}",
+    "rankedHeading": "Ranked in the {competition} top 20",
+    "bestPlayerNote": "Best player means the highest Top5 Score at the club this season, not tonight's lineup.",
+    "notes": {
+      "live": "Scores are from before this match.",
+      "notIncluded": "Scores don't include this match yet. They update within about two hours of full time."
+    }
+  },
+  "timeline": {
+    "heading": "Timeline",
+    "empty": "No goals or red cards yet",
+    "line": "{minute} {event}",
+    "lineWithPlayer": "{minute} {event} · {player}",
+    "events": {
+      "goal": "Goal",
+      "penalty_goal": "Penalty goal",
+      "own_goal": "Own goal",
+      "missed_penalty": "Penalty missed",
+      "red_card": "Red card"
+    }
+  },
+  "matchStats": {
+    "heading": "Match stats",
+    "possession": "Possession",
+    "shots": "Shots",
+    "shotsOnTarget": "Shots on target",
+    "corners": "Corners",
+    "fouls": "Fouls",
+    "saves": "Saves"
+  },
+  "topTab": {
+    "currentLeaders": "Current leaders",
+    "bestInEurope": "The best in Europe right now",
+    "leadersBlurb": "Leaders by Top5 Score across the five leagues and the Champions League."
+  },
+  "categoryView": {
+    "title": "Top 5 {category}",
+    "leagueTable": "{league} table",
+    "playerScoreNote": "A player's score here can differ from the home page, which compares all five leagues."
+  },
+  "clubExtras": {
+    "lastFiveLeague": "Last five league matches",
+    "lastFiveChampions": "Last five matches",
+    "resultsSummary": "{results}, most recent last",
+    "championsLeague": "Champions League",
+    "record": "{record} · {points} pts",
+    "scoreUp": "· score +{value}",
+    "scoreDown": "· score −{value}",
+    "adjustmentTitle": "Champions League results add up to 3 points to the score or take away up to 1.5."
+  },
+  "form": {
+    "W": "W",
+    "D": "D",
+    "L": "L",
+    "won": "won",
+    "drew": "drew",
+    "lost": "lost"
+  },
+  "rankedCards": {
+    "rankLabel": "Number {rank}",
+    "chooseLabel": "{name}, show why this score",
+    "chartsLabel": "Charts for this list"
+  },
+  "table": {
+    "rank": "#",
+    "name": "Name",
+    "asOf": "Table as of {time}",
+    "asOfChecking": "Table as of {time}. Checking for live numbers…"
+  },
+  "rankMarker": {
+    "new": "New",
+    "up": "▲{places}",
+    "down": "▼{places}",
+    "wasBefore": "Was {rank} before {home} v {away} on {date}",
+    "wasBeforeNoDate": "Was {rank} before {home} v {away}",
+    "wasBeforeLatest": "Was {rank} before the latest match",
+    "notRankedBefore": "Not ranked before {home} v {away} on {date}",
+    "notRankedBeforeNoDate": "Not ranked before {home} v {away}",
+    "notRankedBeforeLatest": "Not ranked before the latest match"
+  },
+  "scores": {
+    "lastUpdated": "Last updated {time}",
+    "includesUpTo": "Includes matches up to {date}",
+    "updatedHourly": "Updated hourly after matches · last check {time}",
+    "weight": "{value}%",
+    "outOf100": "{score} out of 100"
+  },
+  "opponents": {
+    "easy": "Easy",
+    "average": "Average",
+    "hard": "Hard",
+    "meter": "{level} ({steps} of 3)",
+    "infoButton": "What does Opponents faced mean?",
+    "infoTitle": "Opponents faced",
+    "info": "How tough this schedule has been so far, compared with others in this list. Hard = toughest third, Average = middle third, Easy = gentlest third. Tougher opponents make each action count for more in the score."
+  },
+  "wherePanel": {
+    "title": "Where the top {count} sit",
+    "typical": "Typical 50",
+    "description": "Scale from 0 to 100. 50 is last season's typical {noun}. {items}.",
+    "item": "Number {rank}, {name}: {score}",
+    "itemSeparator": ". ",
+    "summary": "Each dot is one of the top {count}: {scores}. The grey mark is 50, last season's typical {noun}."
+  },
+  "whyPanel": {
+    "title": "Why {name} scores {score}",
+    "rankLabel": "Number {rank} in the list.",
+    "weightOfScore": "{weight} of score",
+    "meterLabel": "{label}, {weight} of the score",
+    "adjustment": "Champions League adjustment",
+    "adjustmentNone": "No change",
+    "adjustmentUp": "+{value} points",
+    "adjustmentDown": "−{value} points",
+    "note": "Each bar runs from 0 to 100. The grey mark is 50, last season's typical {noun} on that measure.",
+    "noteWithAdjustment": "Each bar runs from 0 to 100. The grey mark is 50, last season's typical {noun} on that measure. The Champions League adjustment is added after the bars are weighted."
+  },
+  "streakBadge": {
+    "spoken": "{label}. {detail}"
+  },
+  "explanations": {
+    "heading": "How this score is calculated",
+    "club": "We rank every club on league results, goal difference and recent form, adjusted for league strength and opponents, with five average matches added so nobody is judged on two or three results. Last season's typical club scores 50 and last season's best 90. Champions League results then add up to 3 points or take away up to 1.5.",
+    "clubLeague": "We rank every club on league results, goal difference and recent form, adjusted for opponents, with five average matches added so nobody is judged on two or three results. Last season's typical club scores 50 and last season's best 90. Only matches in this competition count.",
+    "clubChampionsLeague": "We rank every club on its Champions League results and goal difference, adjusted for opponents. Last season's typical Champions League club scores 50 and last season's best 90. Only Champions League matches count.",
+    "player": "We score every player on what he does per 90 minutes, counting actions against tougher opponents and in tougher leagues for more. Last season's typical player in that role scores 50 and last season's best 90, so a score changes only when he plays. A player with few minutes is pulled toward average until he has played more.",
+    "playerCompetition": "We score every player on what he does per 90 minutes, counting actions against tougher opponents and in tougher leagues for more. Last season's typical player scores 50 and last season's best 90. Only matches in this competition count. A player with few minutes is pulled toward average until he has played more.",
+    "playerMinutes": "Players need at least half of their team's minutes to be ranked.",
+    "combined": "Scores here combine league and Champions League matches.",
+    "opponentsHeading": "Opponents faced",
+    "opponents": {
+      "clubs": "We rate every opponent by the points it wins per game. This label shows whether this club's opponents so far were among the toughest, the middle or the gentlest third.",
+      "strikers": "We rate every opponent's defence by the goals it concedes and the points it wins. This label shows whether the defences this player has faced were among the toughest, the middle or the gentlest third. A goal or assist against a tough defence counts for more.",
+      "creators": "We rate every opponent's defence by the goals it concedes and the points it wins. This label shows whether the defences this player has faced were among the toughest, the middle or the gentlest third. A goal or assist against a tough defence counts for more.",
+      "defenders": "We rate every opponent's attack by the goals it scores and the points it wins. This label shows whether the attacks this player has faced were among the toughest, the middle or the gentlest third. Stopping a strong attack counts for more, and conceding to one counts for less.",
+      "goalkeepers": "We rate every opponent's attack by the goals it scores and the points it wins. This label shows whether the attacks this player has faced were among the toughest, the middle or the gentlest third. Stopping a strong attack counts for more, and conceding to one counts for less."
+    },
+    "opponentsNote": "It describes the schedule, not the performance, and it evens out as the season goes on.",
+    "streakHeading": "Streak badges",
+    "streak": "A badge marks a current run, such as goals in three or more appearances in a row. Badges use real match results and never change the Top5 Score."
+  },
+  "badges": {
+    "won-straight": {
+      "label": "Won {count} straight",
+      "detailOverall": "Won each of their last {count} league and Champions League matches",
+      "detailIn": "Won each of their last {count} {competition} matches"
+    },
+    "unbeaten": {
+      "label": "Unbeaten in {count}",
+      "detailOverall": "Unbeaten in their last {count} league and Champions League matches",
+      "detailIn": "Unbeaten in their last {count} {competition} matches"
+    },
+    "scored-straight": {
+      "label": "Scored in {count} straight",
+      "detailOverall": "Scored in each of his last {count} league and Champions League appearances",
+      "detailIn": "Scored in each of his last {count} {competition} appearances"
+    },
+    "ended-clean-sheet-run": {
+      "label": "Ended a {count}-match clean-sheet run",
+      "detail": "Scored against {opponent}, who had kept {count} clean sheets in a row"
+    },
+    "clean-sheets-straight": {
+      "label": "{count} clean sheets in a row",
+      "detailOverall": "His team kept a clean sheet in each of his last {count} league and Champions League appearances",
+      "detailIn": "His team kept a clean sheet in each of his last {count} {competition} appearances"
+    }
+  },
+  "ingredients": {
+    "leaguePointsPerGame": "League points per game",
+    "goalDifferencePerGame": "Goal difference per game",
+    "goalDifferencePerGameChampionsLeague": "Champions League goal difference per game",
+    "lastFivePoints": "Points from last five league matches",
+    "pointsPerGame": "Champions League points per game",
+    "strikerGoals90": "Goals per 90 (penalty = ½)",
+    "shotsOn90": "Shots on target per 90",
+    "assists90": "Assists per 90",
+    "keyPasses90": "Key passes per 90",
+    "dribbles90": "Successful dribbles per 90",
+    "passAccuracyPct": "Pass accuracy %",
+    "teamConcededPerMatch": "Team goals conceded per match",
+    "tacklesInterceptions90": "Tackles + interceptions per 90",
+    "duelsWonPct": "Duels won %",
+    "blocks90": "Blocks per 90",
+    "goalsAssists90": "Goals + assists per 90",
+    "foulsCards90": "Fouls + cards per 90",
+    "savePct": "Save %",
+    "keeperConceded90": "Goals conceded per 90",
+    "cleanSheetRate": "Clean-sheet rate",
+    "saves90": "Saves per 90"
+  },
+  "ingredientsShort": {
+    "strikerGoals90": "Goals per 90"
+  }
+}

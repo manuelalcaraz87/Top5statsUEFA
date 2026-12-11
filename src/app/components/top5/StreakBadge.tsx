@@ -1,4 +1,5 @@
 import { Flame } from 'lucide-react';
+import { t } from '../../text/text.mjs';
 
 /** A small pill for a current streak. Shows nothing when there is no badge. */
 export function StreakBadge({ badge, colour }: { badge: { label: string; detail: string } | null; colour: string }) {
@@ -10,8 +11,8 @@ export function StreakBadge({ badge, colour }: { badge: { label: string; detail:
       style={{ fontFamily: 'Inter, sans-serif' }}
     >
       <Flame size={12} color={colour} aria-hidden="true" className="shrink-0" />
-      <span className="truncate">{badge.label}</span>
-      <span className="sr-only">. {badge.detail}</span>
+      <span className="truncate" aria-hidden="true">{badge.label}</span>
+      <span className="sr-only">{t('streakBadge.spoken', { label: badge.label, detail: badge.detail })}</span>
     </span>
   );
 }

@@ -4,6 +4,7 @@
 // (with that address's own title and canonical link), plus a real 404.html.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { t } from '../src/app/text/text.mjs';
 import { allAddresses, parseAddress, pageInfo, SITE_URL } from '../src/app/data/addresses.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -13,6 +14,7 @@ const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&
 
 function withHead(html, title, canonical) {
   let out = html.replace(/<title>[^<]*<\/title>/, () => `<title>${esc(title)}</title>`);
+  out = out.replace(/(<meta name="description" content=")[^"]*/, (_, start) => start + esc(t('pages.description')));
   out = out.replace(/\s*<link rel="canonical"[^>]*>/, '');
   return out.replace('</title>', () => `</title>\n    <link rel="canonical" href="${canonical}" />`);
 }
@@ -35,7 +37,7 @@ writeFileSync(dist + '404.html', `<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Page not found · Top5Stats</title>
+<title>${esc(t('notFound.title'))}</title>
 <meta name="robots" content="noindex, nofollow" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <style>
@@ -45,9 +47,9 @@ a{color:#fff}
 </head>
 <body>
 <main>
-<h1>Page not found</h1>
-<p>We could not find the page you asked for.</p>
-<p><a href="${SITE_URL}/">Go to the Top5Stats home page</a></p>
+<h1>${esc(t('notFound.heading'))}</h1>
+<p>${esc(t('notFound.body'))}</p>
+<p><a href="${SITE_URL}/">${esc(t('notFound.homeLink'))}</a></p>
 </main>
 </body>
 </html>

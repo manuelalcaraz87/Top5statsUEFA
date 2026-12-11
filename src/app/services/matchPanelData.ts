@@ -2,8 +2,9 @@
 // (/data/scores.json, already loaded for the strength bars). Nothing here
 // makes a network request.
 import type { NormalizedMatch } from './footballDataService';
+import { t } from '../text/text.mjs';
 import {
-  findByClubName, getLoadedScores, listForLeague, matchesThroughOf, sameClubName, scoreList,
+  findByClubName, getLoadedScores, leagueIdForList, listForLeague, matchesThroughOf, sameClubName, scoreList,
   type ClubLeader, type ScoreChange, type ScoreList, type ScoresFile,
 } from './scoresService';
 
@@ -26,16 +27,6 @@ export const ALL_STAT_KEYS: Record<PlayerCategory, string[]> = {
   creator:    ['assists', 'keyPasses', 'passAccuracyPct', 'successfulDribbles', 'minutesPlayed'],
   defender:   ['tackles', 'interceptions', 'duelsWonPct', 'blocks', 'teamCleanSheets'],
   goalkeeper: ['saves', 'savePct', 'cleanSheets', 'goalsConcededPerMatch', 'matchesPlayed'],
-};
-
-/** What the visitor reads for each view, e.g. "12th in La Liga" and "Ranked in the La Liga top 20". */
-const VIEW_NAMES: Partial<Record<ScoreList, string>> = {
-  england: 'Premier League',
-  spain: 'La Liga',
-  italy: 'Serie A',
-  germany: 'Bundesliga',
-  france: 'Ligue 1',
-  'champions-league': 'Champions League',
 };
 
 export interface PanelPlayer {
@@ -73,21 +64,13 @@ export interface RankedPlayer {
 }
 
 export interface MatchPanelData {
-  /** Competition name for this view, e.g. "La Liga"; null when the view is unknown. */
-  viewName: string | null;
+  /** League code of this view (la-liga, epl, ...); null when the view is unknown. */
+  viewLeague: string | null;
   home: ClubLeadersOnCard;
   away: ClubLeadersOnCard;
   /** Ranked players of each club, in category order then rank order. */
   homeRanked: RankedPlayer[];
   awayRanked: RankedPlayer[];
-}
-
-/** 1 -> "1st", 2 -> "2nd", 12 -> "12th". */
-export function ordinal(n: number): string {
-  const lastTwo = n % 100;
-  if (lastTwo >= 11 && lastTwo <= 13) return `${n}th`;
-  const suffix = ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
-  return `${n}${suffix}`;
 }
 
 /** A Champions League match uses the champions-league lists; a league match uses its own league's. */
@@ -173,12 +156,12 @@ export function buildMatchPanelData(match: PanelMatch): MatchPanelData {
   const scores = getLoadedScores();
   const through = matchesThroughOf(scores);
   const view = viewForMatch(match);
-  const viewName = VIEW_NAMES[view] ?? null;
-  if (!scores || !viewName) {
-    return { viewName, home: NO_LEADERS, away: NO_LEADERS, homeRanked: [], awayRanked: [] };
+  const viewLeague = leagueIdForList(view);
+  if (!scores || !viewLeague) {
+    return { viewLeague, home: NO_LEADERS, away: NO_LEADERS, homeRanked: [], awayRanked: [] };
   }
   return {
-    viewName,
+    viewLeague,
     home: leadersFor(scores, view, match.homeTeam, match, through),
     away: leadersFor(scores, view, match.awayTeam, match, through),
     homeRanked: rankedPlayers(scores, view, match.homeTeam),
@@ -191,11 +174,11 @@ export function buildMatchPanelData(match: PanelMatch): MatchPanelData {
  * match, or null for no note. `through` is the scores file's matchesThrough.
  */
 export function scoresNote(match: Pick<NormalizedMatch, 'status' | 'utcDate'>, through: Date | null): string | null {
-  if (match.status === 'live') return 'Scores are from before this match.';
+  if (match.status === 'live') return t('matchPanel.notes.live');
   if (match.status === 'finished' && through) {
     const kickoff = new Date(match.utcDate);
     if (!Number.isNaN(kickoff.getTime()) && through.getTime() < kickoff.getTime()) {
-      return "Scores don't include this match yet. They update within about two hours of full time.";
+      return t('matchPanel.notes.notIncluded');
     }
   }
   return null;

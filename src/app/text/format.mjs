@@ -1,0 +1,63 @@
+// The one place that formats dates, times and numbers. Every function takes the
+// page's language first. Times are shown in the visitor's own time zone unless
+// a function says UTC.
+
+// Used when the visitor's browser has no setting in the page's language.
+const DEFAULT_LOCALE = { en: 'en-GB' };
+
+/** The visitor's own setting in this language (e.g. en-US), else the language's default. */
+export function localeFor(language) {
+  // The browser's own formatting setting first (what it formats with when no locale is given), then its language list.
+  const preferred = [new Intl.DateTimeFormat().resolvedOptions().locale, ...(typeof navigator !== 'undefined' ? (navigator.languages ?? []) : [])];
+  return preferred.find(l => l && l.toLowerCase().split('-')[0] === language) ?? DEFAULT_LOCALE[language] ?? language;
+}
+
+const asDate = d => (d instanceof Date ? d : new Date(d));
+
+/** "20:00" */
+export function formatTime(language, date) {
+  return asDate(date).toLocaleTimeString(localeFor(language), { hour: '2-digit', minute: '2-digit' });
+}
+
+/** "Sat 21 Nov"; with utc, read in UTC instead of the visitor's time zone. */
+export function formatWeekdayDate(language, date, utc = false) {
+  return asDate(date).toLocaleDateString(localeFor(language),
+    { weekday: 'short', day: 'numeric', month: 'short', ...(utc ? { timeZone: 'UTC' } : {}) });
+}
+
+/** "24 Nov" */
+export function formatDayMonth(language, date) {
+  return asDate(date).toLocaleDateString(localeFor(language), { day: 'numeric', month: 'short' });
+}
+
+/** "21 Nov 2026, 15:00" */
+export function formatDateTime(language, date) {
+  return asDate(date).toLocaleString(localeFor(language), { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+/** "Sat 21 Nov, 15:00" */
+export function formatWeekdayDateTime(language, date) {
+  return asDate(date).toLocaleString(localeFor(language),
+    { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+}
+
+function withDecimalSign(language, text) {
+  const part = new Intl.NumberFormat(localeFor(language)).formatToParts(1.1).find(p => p.type === 'decimal');
+  return part && part.value !== '.' ? text.replace('.', part.value) : text;
+}
+
+/** 78.5 -> "78.5"; no thousands separators (1259 stays "1259"). */
+export function formatNumber(language, n) {
+  return withDecimalSign(language, String(n));
+}
+
+/** One decimal: 92.5 -> "92.5", 70 -> "70.0". */
+export function formatOneDecimal(language, n) {
+  return withDecimalSign(language, n.toFixed(1));
+}
+
+/** A weight in percent of the score: 40 -> "40", 12.5 -> "12.5" (the % sign comes from the wording file). */
+export function formatWeightNumber(language, weight) {
+  const rounded = Math.round(weight * 10) / 10;
+  return Number.isInteger(rounded) ? formatNumber(language, rounded) : formatOneDecimal(language, rounded);
+}

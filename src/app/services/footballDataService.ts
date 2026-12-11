@@ -4,6 +4,8 @@
 // Using backend proxy server to handle CORS and keep tokens secure.
 // The proxy server routes requests to the real API with proper authentication.
 import { CURRENT_SEASON } from './season';
+import { formatTime } from '../text/format.mjs';
+import { pageLanguage } from '../text/text.mjs';
 
 export const API_BASE = import.meta.env.VITE_API_PROXY_URL ||
   (import.meta.env.DEV ? 'http://localhost:3001' : '');
@@ -270,7 +272,7 @@ async function get<T>(path: string, params?: Record<string, string>): Promise<T>
 // ── Date helpers ─────────────────────────────────────────────────────────
 
 function formatKickoff(utcDate: string): string {
-  return new Date(utcDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return formatTime(pageLanguage(), utcDate);
 }
 
 function parseForm(form: string | null | undefined): ('W' | 'D' | 'L')[] {

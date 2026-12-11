@@ -1,6 +1,12 @@
 import type { Top5Entry } from './top5Data';
+import { formatOneDecimal } from '../../text/format.mjs';
+import { hasText, pageLanguage, t } from '../../text/text.mjs';
 
 const WORDS: Record<string, string> = { W: 'won', D: 'drew', L: 'lost' };
+
+/** The letter shown for a result; the file's own letter when the site has no wording for it. */
+const letter = (r: string) => (hasText(`form.${r}`) ? t(`form.${r}`) : r);
+const word = (r: string) => (r in WORDS ? t(`form.${WORDS[r]}`) : r);
 
 /** A club's last five results and (home page) Champions League record. Nothing when it has neither. */
 export function ClubExtras({ entry, lastFiveLabel }: { entry: Top5Entry; lastFiveLabel: string }) {
@@ -24,21 +30,21 @@ export function ClubExtras({ entry, lastFiveLabel }: { entry: Top5Entry; lastFiv
                     : { color: '#94a3b8', border: '1px solid #2a2a2a' }
                 }
               >
-                {r}
+                {letter(r)}
               </span>
             ))}
           </span>
-          <span className="sr-only">{form.map(r => WORDS[r] ?? r).join(', ')}, most recent last</span>
+          <span className="sr-only">{t('clubExtras.resultsSummary', { results: form.map(word).join(t('common.listSeparator')) })}</span>
         </div>
       )}
       {cl && (
         <p className="text-xs">
-          <span style={{ color: '#94a3b8' }}>Champions League</span>{' '}
+          <span style={{ color: '#94a3b8' }}>{t('clubExtras.championsLeague')}</span>{' '}
           <span style={{ color: '#f1f5f9' }}>
-            {cl.record} · {cl.points} pts
+            {t('clubExtras.record', { record: cl.record, points: cl.points })}
             {adj !== null && (
-              <span title="Champions League results add up to 3 points to the score or take away up to 1.5.">
-                {' '}· score {adj >= 0 ? '+' : '\u2212'}{Math.abs(adj).toFixed(1)}
+              <span title={t('clubExtras.adjustmentTitle')}>
+                {' '}{t(adj >= 0 ? 'clubExtras.scoreUp' : 'clubExtras.scoreDown', { value: formatOneDecimal(pageLanguage(), Math.abs(adj)) })}
               </span>
             )}
           </span>

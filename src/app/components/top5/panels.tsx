@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import type { Category, Top5Entry } from './top5Data';
 import { formatScore } from './charts';
-import { formatWeight } from '../../services/scoresService';
+import { formatWeight, ingredientName, listFromEntryKey } from '../../services/scoresService';
+import { formatOneDecimal } from '../../text/format.mjs';
+import { pageLanguage, t } from '../../text/text.mjs';
 
 // The two side panels next to the ranked cards.
 
@@ -21,18 +23,19 @@ function Panel({ title, children, live = false }: { title: string; children: Rea
 export function WherePanel({ entries, category }: { entries: Top5Entry[]; category: Category }) {
   const scored = entries.map((e, i) => ({ e, rank: i + 1 })).filter(x => x.e.top5Score !== null);
   if (scored.length === 0) return null;
-  const description =
-    `Scale from 0 to 100. 50 is last season's typical ${category.noun}. ` +
-    scored.map(x => `Number ${x.rank}, ${x.e.name}: ${formatScore(x.e.top5Score)}`).join('. ') + '.';
+  const description = t('wherePanel.description', {
+    noun: category.noun,
+    items: scored.map(x => t('wherePanel.item', { rank: x.rank, name: x.e.name, score: formatScore(x.e.top5Score) })).join(t('wherePanel.itemSeparator')),
+  });
   return (
-    <Panel title={`Where the top ${entries.length} sit`}>
+    <Panel title={t('wherePanel.title', { count: entries.length })}>
       <div role="img" aria-label={description} className="px-2 pb-1 pt-5">
         <div className="relative h-2 rounded-full" style={{ backgroundColor: TRACK }}>
           <span
             className="absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] text-gray-300"
             aria-hidden="true"
           >
-            Typical 50
+            {t('wherePanel.typical')}
           </span>
           <span
             className="absolute -bottom-1.5 -top-1.5 left-1/2 w-0.5 -translate-x-1/2"
@@ -60,51 +63,50 @@ export function WherePanel({ entries, category }: { entries: Top5Entry[]; catego
         </div>
       </div>
       <p className="mt-2 text-sm text-gray-300">
-        Each dot is one of the top {entries.length}: {scored.map(x => formatScore(x.e.top5Score)).join(', ')}.
-        The grey mark is 50, last season&apos;s typical {category.noun}.
+        {t('wherePanel.summary', {
+          count: entries.length,
+          scores: scored.map(x => formatScore(x.e.top5Score)).join(t('common.listSeparator')),
+          noun: category.noun,
+        })}
       </p>
     </Panel>
   );
 }
 
 function signed(n: number): string {
-  if (n === 0) return 'No change';
-  return `${n > 0 ? '+' : '−'}${Math.abs(n).toFixed(1)} points`;
-}
-
-/** Drops a trailing penalty note, e.g. "Goals per 90 (penalty = ½)" -> "Goals per 90" (the rule is explained in "How this score is calculated"). */
-function shortLabel(label: string): string {
-  return label.replace(/\s*\([^)]*penalt[^)]*\)\s*$/i, '');
+  if (n === 0) return t('whyPanel.adjustmentNone');
+  return t(n > 0 ? 'whyPanel.adjustmentUp' : 'whyPanel.adjustmentDown', { value: formatOneDecimal(pageLanguage(), Math.abs(n)) });
 }
 
 /** "Why this score": one bar per ingredient of the chosen row, with a mark at 50. */
 export function WhyPanel({ entry, rank, category }: { entry: Top5Entry; rank: number; category: Category }) {
   const ingredients = entry.ingredients ?? [];
-  const title = `Why ${entry.name} scores ${formatScore(entry.top5Score)}`;
+  const title = t('whyPanel.title', { name: entry.name, score: formatScore(entry.top5Score) });
+  const list = listFromEntryKey(entry.key);
   const hasAdjustment = entry.clAdjustment !== null && entry.clAdjustment !== undefined;
   return (
     <Panel title={title} live>
-      <p className="sr-only">Number {rank} in the list.</p>
+      <p className="sr-only">{t('whyPanel.rankLabel', { rank })}</p>
       {ingredients.length === 0 ? (
-        <p className="text-sm text-gray-400">No current data</p>
+        <p className="text-sm text-gray-400">{t('common.noCurrentData')}</p>
       ) : (
         <ul className="space-y-3">
           {ingredients.map(item => (
             <li key={item.key}>
               <div className="mb-1 flex items-start justify-between gap-3">
                 <span className="min-w-0">
-                  <span className="block text-sm leading-tight text-gray-100">{shortLabel(item.label)}</span>
-                  <span className="block text-xs leading-tight text-gray-400">{formatWeight(item.weight)} of score</span>
+                  <span className="block text-sm leading-tight text-gray-100">{ingredientName(item, list, true)}</span>
+                  <span className="block text-xs leading-tight text-gray-400">{t('whyPanel.weightOfScore', { weight: formatWeight(item.weight) })}</span>
                 </span>
-                <span className="text-sm font-bold tabular-nums text-white">{item.score.toFixed(1)}</span>
+                <span className="text-sm font-bold tabular-nums text-white">{formatOneDecimal(pageLanguage(), item.score)}</span>
               </div>
               <div
                 role="meter"
-                aria-label={`${item.label}, ${formatWeight(item.weight)} of the score`}
+                aria-label={t('whyPanel.meterLabel', { label: ingredientName(item, list), weight: formatWeight(item.weight) })}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={item.score}
-                aria-valuetext={`${item.score.toFixed(1)} out of 100`}
+                aria-valuetext={t('scores.outOf100', { score: formatOneDecimal(pageLanguage(), item.score) })}
                 className="relative h-2 rounded-full"
                 style={{ backgroundColor: TRACK }}
               >
@@ -124,14 +126,13 @@ export function WhyPanel({ entry, rank, category }: { entry: Top5Entry; rank: nu
       )}
       {hasAdjustment && (
         <p className="mt-3 flex items-baseline justify-between gap-3 border-t border-[#2a2c33] pt-3 text-sm">
-          <span className="text-gray-100">Champions League adjustment</span>
+          <span className="text-gray-100">{t('whyPanel.adjustment')}</span>
           <span className="font-bold tabular-nums text-white">{signed(entry.clAdjustment as number)}</span>
         </p>
       )}
       {ingredients.length > 0 && (
         <p className="mt-3 text-sm text-gray-300">
-          Each bar runs from 0 to 100. The grey mark is 50, last season&apos;s typical {category.noun} on that measure.
-          {hasAdjustment ? ' The Champions League adjustment is added after the bars are weighted.' : ''}
+          {t(hasAdjustment ? 'whyPanel.noteWithAdjustment' : 'whyPanel.note', { noun: category.noun })}
         </p>
       )}
     </Panel>

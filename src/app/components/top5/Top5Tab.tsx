@@ -6,6 +6,7 @@ import { LastUpdated, OpponentsInfo, formatStat } from './shared';
 import { StreakBadge } from './StreakBadge';
 import { ClubExtras } from './ClubExtras';
 import { OpponentsMeter, ScoreRing } from './charts';
+import { t } from '../../text/text.mjs';
 
 // Top 5 tab: one card per category showing the current leader.
 
@@ -43,7 +44,7 @@ function LeaderCard({ category, leader, loading, lastFiveLabel }: { category: Ca
             <ScoreRing score={leader.top5Score} colour={category.colour} size={76} />
             <div>
               <p className="mb-1 text-[11px] leading-tight text-gray-400">
-                Opponents faced<OpponentsInfo />
+                {t('common.opponentsFaced')}<OpponentsInfo />
               </p>
               <OpponentsMeter level={leader.opponentsFaced} colour={category.colour} />
             </div>
@@ -78,12 +79,12 @@ export function Top5Tab({ data, league }: { data: Record<CategoryId, CategoryDat
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h3 className="text-display text-xl text-white">
-            {league ? 'Current leaders' : 'The best in Europe right now'}
+            {league ? t('topTab.currentLeaders') : t('topTab.bestInEurope')}
           </h3>
           <p className="text-sm text-gray-300">
             {league
-              ? league.label ?? league.name
-              : 'Leaders by Top5 Score across the five leagues and the Champions League.'}
+              ? t(`leagues.${league.id}.name`)
+              : t('topTab.leadersBlurb')}
           </p>
         </div>
         <LastUpdated time={latest} />
@@ -95,7 +96,7 @@ export function Top5Tab({ data, league }: { data: Record<CategoryId, CategoryDat
             category={id === 'clubs' && !league ? homeClubsCategory() : CATEGORIES[id]}
             leader={data[id].entries[0]}
             loading={data[id].loading}
-            lastFiveLabel={league?.id === 'ucl' ? 'Last five matches' : 'Last five league matches'}
+            lastFiveLabel={league?.id === 'ucl' ? t('clubExtras.lastFiveChampions') : t('clubExtras.lastFiveLeague')}
           />
         ))}
       </div>

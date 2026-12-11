@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { addressPath, LEAGUE_ADDRESSES, TAB_ADDRESSES } from '../data/addresses.mjs';
 import { CATEGORIES, useTop5Data, type Top5League } from './top5/top5Data';
 import { NEUTRAL_COLOUR } from './top5/categoryColours';
+import { t } from '../text/text.mjs';
 import { Top5Tab } from './top5/Top5Tab';
 import { ClubsTab } from './top5/ClubsTab';
 import { StrikersTab } from './top5/StrikersTab';
@@ -16,13 +17,13 @@ import { GoalkeepersTab } from './top5/GoalkeepersTab';
 export type TabId = 'top5' | 'clubs' | 'strikers' | 'creators' | 'defenders' | 'goalkeepers';
 
 // Each tab has a small square in its colour; the Top 5 tab is neutral grey.
-const TABS: { id: TabId; label: string; colour: string }[] = [
-  { id: 'top5',        label: 'Top 5',       colour: NEUTRAL_COLOUR },
-  { id: 'clubs',       label: 'Clubs',       colour: CATEGORIES.clubs.colour },
-  { id: 'strikers',    label: 'Strikers',    colour: CATEGORIES.strikers.colour },
-  { id: 'creators',    label: 'Creators',    colour: CATEGORIES.creators.colour },
-  { id: 'defenders',   label: 'Defenders',   colour: CATEGORIES.defenders.colour },
-  { id: 'goalkeepers', label: 'Goalkeepers', colour: CATEGORIES.goalkeepers.colour },
+const TABS: { id: TabId; colour: string }[] = [
+  { id: 'top5',        colour: NEUTRAL_COLOUR },
+  { id: 'clubs',       colour: CATEGORIES.clubs.colour },
+  { id: 'strikers',    colour: CATEGORIES.strikers.colour },
+  { id: 'creators',    colour: CATEGORIES.creators.colour },
+  { id: 'defenders',   colour: CATEGORIES.defenders.colour },
+  { id: 'goalkeepers', colour: CATEGORIES.goalkeepers.colour },
 ];
 
 export function TopStatsSection({ league, tab: activeTab }: { league?: Top5League; tab: TabId }) {
@@ -50,7 +51,7 @@ export function TopStatsSection({ league, tab: activeTab }: { league?: Top5Leagu
                 style={active ? { borderBottomColor: tab.colour } : undefined}
               >
                 <span aria-hidden="true" className="h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: tab.colour }} />
-                <span className="text-display text-sm sm:text-base">{tab.label}</span>
+                <span className="text-display text-sm sm:text-base">{t(`tabs.${tab.id}`)}</span>
               </Link>
             );
           })}

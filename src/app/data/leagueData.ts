@@ -1,4 +1,4 @@
-// League ids and names, plus the shapes of the live data shown on the site.
+// League ids (their names come from the wording file), plus the shapes of the live data shown on the site.
 // There is deliberately no sample data here: everything shown comes from
 // football-data.org or API-Football, or the page shows "No current data".
 
@@ -7,16 +7,15 @@ export type Zone = 'title' | 'ucl' | 'europa' | 'conference' | 'relegation' | 'r
 
 export interface League {
   id: string;
-  name: string;
 }
 
 export const LEAGUES: League[] = [
-  { id: 'la-liga',    name: 'La Liga' },
-  { id: 'epl',        name: 'Premier League' },
-  { id: 'serie-a',    name: 'Serie A' },
-  { id: 'bundesliga', name: 'Bundesliga' },
-  { id: 'ligue-1',    name: 'Ligue 1' },
-  { id: 'ucl',        name: 'Champions League' },
+  { id: 'la-liga' },
+  { id: 'epl' },
+  { id: 'serie-a' },
+  { id: 'bundesliga' },
+  { id: 'ligue-1' },
+  { id: 'ucl' },
 ];
 
 export interface Standing {
