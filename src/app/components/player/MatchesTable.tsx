@@ -1,29 +1,32 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { entityPath } from '../../data/addresses.mjs';
-import { TABLE_METRICS, leagueCodeOfView, metricsFor, type Category, type MatchRow } from '../../data/playerPage.mjs';
+import { TABLE_METRICS, leagueCodeOfView, metricsFor, type Category, type ChartMatch, type ClubMatchRow, type MatchRow } from '../../data/playerPage.mjs';
 import { formatNumber, formatOneDecimal, formatWeekdayDate } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
 
 // "Matches": newest first, five rows until "Show all". The table sits in a box
-// that scrolls sideways on a phone; nothing else on the page does.
+// that scrolls sideways on a phone; nothing else on the page does. A player's
+// table has minutes and his numbers; a club's has the competition and points.
 
 const FEW = 5;
 
 export function MatchesTable({ category, matches, clubAddresses }: {
-  category: Category;
-  /** The matches of the chosen view, oldest first. */
-  matches: MatchRow[];
+  /** A player's role, or "club" for a club's own page. */
+  category: Category | 'club';
+  /** The matches shown, oldest first. */
+  matches: (MatchRow | ClubMatchRow)[];
   /** addressName of every club that has a page; others are shown as plain text. */
   clubAddresses: Set<string>;
 }) {
   const [all, setAll] = useState(false);
   const lang = pageLanguage();
-  const columns = TABLE_METRICS[category].map(id => metricsFor(category).find(m => m.id === id)!);
+  const isClub = category === 'club';
+  const columns = isClub ? [] : TABLE_METRICS[category].map(id => metricsFor(category).find(m => m.id === id)!);
   const newestFirst = [...matches].reverse();
   const rows = all ? newestFirst : newestFirst.slice(0, FEW);
 
-  const cell = (metric: (typeof columns)[number], m: MatchRow) => {
+  const cell = (metric: (typeof columns)[number], m: ChartMatch) => {
     const read = metric.read(m);
     if (read === null || read === undefined) return '–';
     if (metric.kind === 'count') return formatNumber(lang, read as number);
@@ -38,14 +41,17 @@ export function MatchesTable({ category, matches, clubAddresses }: {
         <p className="text-sm text-gray-400">{t('common.noCurrentData')}</p>
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border border-[#2a2c33]" role="region" aria-label={t('playerPage.matches.scrollLabel')} tabIndex={0}>
-            <table className="w-full min-w-[640px] text-sm">
+          <div className="relative overflow-x-auto rounded-lg border border-[#2a2c33]" role="region" aria-label={t('playerPage.matches.scrollLabel')} tabIndex={0}>
+            <table className={`w-full text-sm ${isClub ? 'min-w-[560px]' : 'min-w-[640px]'}`}>
               <thead>
                 <tr className="border-b border-[#2a2c33] text-left text-xs text-gray-400">
                   <th scope="col" className="whitespace-nowrap px-3 py-2 font-normal">{t('playerPage.matches.date')}</th>
                   <th scope="col" className="px-3 py-2 font-normal">{t('playerPage.matches.opponent')}</th>
+                  {isClub && <th scope="col" className="px-3 py-2 font-normal">{t('clubPage.matches.competition')}</th>}
                   <th scope="col" className="whitespace-nowrap px-3 py-2 font-normal">{t('playerPage.matches.result')}</th>
-                  <th scope="col" className="px-3 py-2 text-right font-normal">{t('playerPage.matches.minutes')}</th>
+                  {isClub
+                    ? <th scope="col" className="px-3 py-2 text-right font-normal">{t('clubPage.matches.points')}</th>
+                    : <th scope="col" className="px-3 py-2 text-right font-normal">{t('playerPage.matches.minutes')}</th>}
                   {columns.map(c => <th key={c.id} scope="col" className="px-3 py-2 text-right font-normal">{t(`playerPage.metric.${c.id}`)}</th>)}
                 </tr>
               </thead>
@@ -63,15 +69,18 @@ export function MatchesTable({ category, matches, clubAddresses }: {
                           : <span className="font-medium text-white">{m.opponent.name}</span>}
                         <span className="block text-xs text-gray-400">
                           {t(m.home ? 'playerPage.matches.home' : 'playerPage.matches.away')}
-                          {leagueCode && ` · ${t(`leagues.${leagueCode}.name`)}`}
+                          {!isClub && leagueCode && ` · ${t(`leagues.${leagueCode}.name`)}`}
                         </span>
                       </td>
+                      {isClub && <td className="whitespace-nowrap px-3 py-2.5 text-gray-200">{leagueCode ? t(`leagues.${leagueCode}.name`) : '–'}</td>}
                       <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-gray-100">
                         <span className="sr-only">{t(`form.${outcome === 'W' ? 'won' : outcome === 'D' ? 'drew' : 'lost'}`)} </span>
                         <span aria-hidden="true" className="mr-1.5 font-semibold text-gray-400">{t(`form.${outcome}`)}</span>
                         {formatNumber(lang, m.goalsFor)}–{formatNumber(lang, m.goalsAgainst)}
                       </td>
-                      <td className="px-3 py-2.5 text-right tabular-nums text-gray-100">{formatNumber(lang, m.minutes)}</td>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-gray-100">
+                        {formatNumber(lang, 'points' in m ? m.points : (m as MatchRow).minutes)}
+                      </td>
                       {columns.map(c => <td key={c.id} className="px-3 py-2.5 text-right tabular-nums text-gray-100">{cell(c, m)}</td>)}
                     </tr>
                   );

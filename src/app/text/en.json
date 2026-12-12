@@ -402,7 +402,21 @@
     "strikerGoals90": "Goals per 90"
   },
   "clubPage": {
-    "comingSoon": "Club page coming soon."
+    "lastFive": "Last five in the league",
+    "lastFiveChampions": "Last five in the Champions League",
+    "includes": "Includes {value} from the Champions League",
+    "matchesError": "The match list for this club could not be loaded.",
+    "season": {
+      "scoreNote": "The line steps when the club's Top5 Score changes after a match."
+    },
+    "best": {
+      "heading": "{club}'s best in each role",
+      "none": "No ranked player yet"
+    },
+    "matches": {
+      "competition": "Competition",
+      "points": "Points"
+    }
   },
   "playerPage": {
     "loadError": {
@@ -465,6 +479,9 @@
       "scoreGap": "{date}: not ranked from this day"
     },
     "metric": {
+      "points": "Points",
+      "goalDifference": "Goal difference",
+      "goalsScored": "Goals scored",
       "goals": "Goals",
       "shotsOnTarget": "Shots on target",
       "assists": "Assists",

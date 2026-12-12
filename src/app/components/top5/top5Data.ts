@@ -1,6 +1,6 @@
 import { useLeagueData } from '../../hooks/useLeagueData';
 import {
-  FILE_CATEGORY, badgeText, clubScoreIndex, findClubScore, leagueIdForCompetition, listForLeague, opponentsFacedOf, scoreList, useScores,
+  FILE_CATEGORY, badgeText, clubAddressName, clubScoreIndex, findClubScore, leagueIdForCompetition, listForLeague, opponentsFacedOf, scoreList, useScores,
   type Ingredient, type OpponentsFaced, type ScoreEntry, type ScoreList, type ScoresFile,
 } from '../../services/scoresService';
 import { t } from '../../text/text.mjs';
@@ -19,6 +19,10 @@ export interface Top5Entry {
   name: string;
   /** The club shown with the shield (the club itself, or the player's club). */
   club: string;
+  /** The address of this row's own page (the club's for Clubs, the player's otherwise); null or missing when it has none. */
+  addressName?: string | null;
+  /** The address of the club's page, for the club named in `club`; null or missing when it has none. */
+  clubAddressName?: string | null;
   /** League code (la-liga, epl, ...); empty when the competition is not one of ours. */
   league: string;
   /** Top5 Score from the scores file; null when the club has none. */
@@ -135,11 +139,13 @@ function fileForm(e?: ScoreEntry): string[] | null {
   return e?.form && e.form.length > 0 ? [...e.form] : null;
 }
 
-function entryFromFile(id: CategoryId, e: ScoreEntry, listKey: ScoreList, championsLeague: Top5Entry['championsLeague'] = null): Top5Entry {
+function entryFromFile(id: CategoryId, e: ScoreEntry, listKey: ScoreList, clubAddress: string | null, championsLeague: Top5Entry['championsLeague'] = null): Top5Entry {
   return {
     key: `${listKey}-${id}-${e.rank}-${e.name}`,
     name: e.name,
     club: e.club,
+    addressName: e.addressName ?? null,
+    clubAddressName: id === 'clubs' ? e.addressName ?? null : clubAddress,
     league: leagueIdForCompetition(e.competition),
     top5Score: e.score,
     opponentsFaced: opponentsFacedOf(e),
@@ -175,6 +181,8 @@ function clubsFromFile(scores: ScoresFile | null, league: Top5League, listKey: S
         key: `${league.id}-file-${e.name}`,
         name: e.name,
         club: e.club,
+        addressName: e.addressName ?? null,
+        clubAddressName: e.addressName ?? null,
         league: league.id,
         top5Score: e.score,
         opponentsFaced: opponentsFacedOf(e),
@@ -217,7 +225,7 @@ export function useTop5Data(league?: Top5League): Record<CategoryId, CategoryDat
   };
 
   const fromFile = (id: CategoryId): Top5Entry[] =>
-    scoreList(scores, FILE_CATEGORY[id], listKey).slice(0, TOP_N).map(e => entryFromFile(id, e, listKey, clRecord(id, e)));
+    scoreList(scores, FILE_CATEGORY[id], listKey).slice(0, TOP_N).map(e => entryFromFile(id, e, listKey, id === 'clubs' ? null : clubAddressName(scores, e.club), clRecord(id, e)));
 
   // Clubs on a league page: the whole table, in table order.
   let clubs: Top5Entry[];
@@ -239,6 +247,8 @@ export function useTop5Data(league?: Top5League): Record<CategoryId, CategoryDat
         key: `${league.id}-${s.team}`,
         name: s.team,
         club: s.team,
+        addressName: hit?.addressName ?? clubAddressName(scores, s.team),
+        clubAddressName: hit?.addressName ?? clubAddressName(scores, s.team),
         league: league.id,
         top5Score: hit?.score ?? null,
         opponentsFaced: opponentsFacedOf(hit),

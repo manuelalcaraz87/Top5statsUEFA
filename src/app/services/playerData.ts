@@ -3,7 +3,7 @@
 // published files; nothing here asks a football data provider for anything.
 import { useEffect, useState } from 'react';
 import type { Ingredient, ScoreBadge, ScoreChange } from './scoresService';
-import type { Category, MatchRow } from '../data/playerPage.mjs';
+import type { Category, ClubMatchRow, MatchRow } from '../data/playerPage.mjs';
 
 const BASE = import.meta.env.DEV ? 'https://top5stats.com/data' : '/data';
 
@@ -48,6 +48,46 @@ export interface PlayerFile {
   views: Record<string, Partial<Record<Category, ViewEntry>>>;
 }
 
+/** A club's best player in a role, as the club file lists them; null when no player of the club is ranked there. */
+export interface ClubLeaderEntry {
+  id: number;
+  addressName: string;
+  name: string;
+  score: number;
+  rank: number;
+  opponentsFaced: string;
+  opponentsFacedCode?: string;
+  stats: Record<string, string | number | null>;
+}
+
+export interface ClubView {
+  rank: number;
+  score: number;
+  opponentsFaced: string;
+  opponentsFacedCode?: string;
+  stats: Record<string, string | number | null>;
+  ingredients: Ingredient[];
+  badges: ScoreBadge[];
+  /** Last five results, oldest first. */
+  form: string[];
+  /** The overall view only: Champions League points added or taken away. */
+  championsLeagueAdjustment?: number | null;
+  change: ScoreChange | null;
+  history: [string, number | null][];
+  leaders: Record<Category, ClubLeaderEntry | null>;
+}
+
+/** A club's page file. A club outside the five leagues has competition null and only the Champions League view. */
+export interface ClubFile {
+  id: number;
+  addressName: string;
+  name: string;
+  competition: string | null;
+  views: Record<string, ClubView>;
+}
+
+export interface ClubMatchesFile { id: number; addressName: string; matches: ClubMatchRow[] }
+
 export interface PlayerMatchesFile { id: number; addressName: string; matches: MatchRow[] }
 
 const cache = new Map<string, Promise<unknown>>();
@@ -69,6 +109,9 @@ export const loadPlayersIndex = () => getJson<{ players: IndexPlayer[] }>('playe
 export const loadClubsIndex = () => getJson<{ clubs: IndexClub[] }>('clubs-index.json');
 export const loadPlayer = (addressName: string) => getJson<PlayerFile>(`players/${encodeURIComponent(addressName)}.json`);
 export const loadPlayerMatches = (addressName: string) => getJson<PlayerMatchesFile>(`player-matches/${encodeURIComponent(addressName)}.json`);
+
+export const loadClub = (addressName: string) => getJson<ClubFile>(`clubs/${encodeURIComponent(addressName)}.json`);
+export const loadClubMatches = (addressName: string) => getJson<ClubMatchesFile>(`club-matches/${encodeURIComponent(addressName)}.json`);
 
 export type Loaded<T> =
   | { state: 'loading' }
