@@ -6,12 +6,13 @@ import { OpponentsInfo, RankMarker, formatStat } from './shared';
 import { StreakBadge } from './StreakBadge';
 import { ClubExtras } from './ClubExtras';
 import type { Category, Top5Entry } from './top5Data';
+import { t } from '../../text/text.mjs';
 
 // The ranked cards for a category, with the two side panels beside them (below
 // them on a phone). Choosing a card (click, or Enter / Space on its name)
 // switches "Why this score" to that card. The first card is chosen at first.
 
-export function RankedCards({ category, entries, lastFiveLabel = 'Last five league matches' }: { category: Category; entries: Top5Entry[]; lastFiveLabel?: string }) {
+export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.lastFiveLeague') }: { category: Category; entries: Top5Entry[]; lastFiveLabel?: string }) {
   const [chosenKey, setChosenKey] = useState<string | null>(null);
   const chosenIndex = Math.max(0, entries.findIndex(e => e.key === chosenKey));
   const chosen = entries[chosenIndex];
@@ -51,8 +52,8 @@ export function RankedCards({ category, entries, lastFiveLabel = 'Last five leag
                         : { backgroundColor: '#2a2c33', color: '#e5e7eb' }
                     }
                   >
-                    <span className="sr-only">Number </span>
-                    {index + 1}
+                    <span className="sr-only">{t('rankedCards.rankLabel', { rank: index + 1 })}</span>
+                    <span aria-hidden="true">{index + 1}</span>
                   </span>
                   <RankMarker entry={entry} category={category} rank={index + 1} />
                 </span>
@@ -61,12 +62,12 @@ export function RankedCards({ category, entries, lastFiveLabel = 'Last five leag
                   <button
                     type="button"
                     aria-pressed={isChosen}
+                    aria-label={t('rankedCards.chooseLabel', { name: entry.name })}
                     onClick={e => { e.stopPropagation(); choose(); }}
                     onKeyDown={onNameKey}
                     className="block max-w-full truncate rounded text-left text-base font-bold text-white focus:outline-none focus-visible:underline"
                   >
                     {entry.name}
-                    <span className="sr-only">, show why this score</span>
                   </button>
                   <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
                     <LeagueBadge league={entry.league} size={18} />
@@ -95,7 +96,7 @@ export function RankedCards({ category, entries, lastFiveLabel = 'Last five leag
 
                 <div className="col-span-3 xl:col-span-1">
                   <p className="mb-1 whitespace-nowrap text-[11px] leading-tight text-gray-400">
-                    Opponents faced
+                    {t('common.opponentsFaced')}
                     <span data-keep-choice><OpponentsInfo /></span>
                   </p>
                   <OpponentsMeter level={entry.opponentsFaced} colour={colour} />
@@ -112,7 +113,7 @@ export function RankedCards({ category, entries, lastFiveLabel = 'Last five leag
         })}
       </ol>
 
-      <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto" aria-label="Charts for this list">
+      <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto" aria-label={t('rankedCards.chartsLabel')}>
         <WherePanel entries={entries} category={category} />
         <WhyPanel entry={chosen} rank={chosenIndex + 1} category={category} />
       </aside>

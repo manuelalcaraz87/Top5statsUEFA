@@ -3,6 +3,8 @@
 // shape, how site ids map to the file's keys, and how club names are matched.
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { normalizeTeamName } from './footballDataService';
+import { formatDayMonth, formatWeightNumber } from '../text/format.mjs';
+import { hasText, ordinal, pageLanguage, t, tryText } from '../text/text.mjs';
 
 // ── The file's shape ─────────────────────────────────────────────────────────
 
@@ -19,8 +21,7 @@ export interface Ingredient {
 
 /** A weight as shown on the site: "40%" when whole, otherwise one decimal, e.g. "12.5%". */
 export function formatWeight(weight: number): string {
-  const rounded = Math.round(weight * 10) / 10;
-  return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)}%`;
+  return t('scores.weight', { value: formatWeightNumber(pageLanguage(), weight) });
 }
 
 /**
@@ -44,6 +45,9 @@ export interface ScoreChange {
   matchStats?: Record<string, number | null> | null;
 }
 
+/** A streak badge. The site words it from key, count and opponent; label and detail are the file's own English, used only for a key the site does not know. */
+export interface ScoreBadge { key: string; count: number; label: string; detail: string; opponent?: string }
+
 export interface ScoreEntry {
   rank: number;
   name: string;
@@ -52,6 +56,8 @@ export interface ScoreEntry {
   competition: string;
   score: number;
   opponentsFaced: 'Easy' | 'Average' | 'Hard' | string;
+  /** The same as a code (easy, average, hard); the site words it itself. Missing in older copies of the file. */
+  opponentsFacedCode?: string;
   stats: Record<string, string | number | null>;
   /** What the score is made of. Missing in older copies of the file. */
   ingredients?: Ingredient[];
@@ -60,7 +66,7 @@ export interface ScoreEntry {
   /** Current streak badges. Missing in older copies of the file. */
   /** Clubs only: last results, oldest first, most recent last. Missing in older copies of the file. */
   form?: ('W' | 'D' | 'L')[];
-  badges?: { key: string; count: number; label: string; detail: string }[];
+  badges?: ScoreBadge[];
   /** What the latest match changed. Missing or null when the file has none. */
   change?: ScoreChange | null;
 }
@@ -72,6 +78,7 @@ export interface ClubLeader {
   /** Rank in the view's published list (e.g. 12 = 12th in La Liga). */
   rank: number;
   opponentsFaced: 'Easy' | 'Average' | 'Hard' | string;
+  opponentsFacedCode?: string;
   stats: Record<string, string | number | null>;
   /** What the latest match changed for this player. Missing or null when the file has none. */
   change?: ScoreChange | null;
@@ -124,9 +131,70 @@ export function listForLeague(leagueId?: string): ScoreList {
 /** The five domestic lists together cover every club in the five leagues. */
 export const DOMESTIC_LISTS: ScoreList[] = ['england', 'spain', 'italy', 'germany', 'france'];
 
-/** Competition name in the file -> the short name the site's league chip uses. */
-export function chipForCompetition(competition: string): string {
-  return competition;
+// The file names a competition only in English; this is how it is told apart.
+// The words shown come from the wording file, by league code.
+const COMPETITION_NAMES_IN_FILE: Record<string, string> = {
+  'La Liga': 'la-liga',
+  'Premier League': 'epl',
+  'Serie A': 'serie-a',
+  'Bundesliga': 'bundesliga',
+  'Ligue 1': 'ligue-1',
+  'Champions League': 'ucl',
+};
+
+/** Competition name in the file -> our league code (epl, ucl, ...); '' when it is not one of ours. */
+export function leagueIdForCompetition(competition: string | null | undefined): string {
+  return (competition && COMPETITION_NAMES_IN_FILE[competition]) || '';
+}
+
+/** The league code of a list in the file (england -> epl); null for "overall". */
+export function leagueIdForList(list: ScoreList): string | null {
+  const ids: Partial<Record<ScoreList, string>> = {
+    england: 'epl', spain: 'la-liga', italy: 'serie-a', germany: 'bundesliga', france: 'ligue-1', 'champions-league': 'ucl',
+  };
+  return ids[list] ?? null;
+}
+
+// ── Words for codes in the file ──────────────────────────────────────────────
+// Ingredient names, streak badges and "opponents faced" arrive as a code plus
+// English text. The site words them itself from the code; the file's English is
+// shown only when a code is missing or unknown (an older file).
+
+/** An ingredient's name from its key; the Champions League list has its own goal-difference wording. */
+export function ingredientName(item: { key: string; label: string }, list: ScoreList | null, short = false): string {
+  const key = item.key === 'goalDifferencePerGame' && list === 'champions-league' ? 'goalDifferencePerGameChampionsLeague' : item.key;
+  const shortName = short ? tryText(`ingredientsShort.${key}`) : null;
+  if (shortName) return shortName;
+  const name = tryText(`ingredients.${key}`);
+  if (name) return name;
+  // Unknown key: the file's own English. The short form drops a trailing penalty note.
+  return short ? item.label.replace(/\s*\([^)]*penalt[^)]*\)\s*$/i, '') : item.label;
+}
+
+/** A badge's label and detail from its key, count and opponent. `list` is the list it was shown in. */
+export function badgeText(badge: ScoreBadge, list: ScoreList): { label: string; detail: string } {
+  const league = leagueIdForList(list);
+  const params = {
+    count: typeof badge.count === 'number' ? badge.count : undefined,
+    opponent: badge.opponent,
+    competition: league ? t(`leagues.${league}.name`) : undefined,
+  };
+  const detail = tryText(`badges.${badge.key}.${list === 'overall' ? 'detailOverall' : 'detailIn'}`, params)
+    ?? tryText(`badges.${badge.key}.detail`, params);
+  return { label: tryText(`badges.${badge.key}.label`, params) ?? badge.label, detail: detail ?? badge.detail };
+}
+
+/** How the site shows "opponents faced": the word and how many of the three steps are filled (0 when unknown). */
+export interface OpponentsFaced { label: string; steps: number }
+
+const OPPONENT_STEPS: Record<string, number> = { easy: 1, average: 2, hard: 3 };
+
+export function opponentsFacedOf(entry: { opponentsFaced?: string; opponentsFacedCode?: string } | null | undefined): OpponentsFaced | null {
+  if (!entry || !entry.opponentsFaced) return null;
+  const code = entry.opponentsFacedCode ?? '';
+  if (code in OPPONENT_STEPS && hasText(`opponents.${code}`)) return { label: t(`opponents.${code}`), steps: OPPONENT_STEPS[code] };
+  // Older file without a code: the file's own word.
+  return { label: entry.opponentsFaced, steps: OPPONENT_STEPS[entry.opponentsFaced.toLowerCase()] ?? 0 };
 }
 
 // ── Loading, and picking up new files while the page stays open ─────────────
@@ -422,13 +490,6 @@ export interface RankMove {
   sentence: string;
 }
 
-function ordinalOf(n: number): string {
-  const lastTwo = n % 100;
-  if (lastTwo >= 11 && lastTwo <= 13) return `${n}th`;
-  const suffix = ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
-  return `${n}${suffix}`;
-}
-
 /** The marker for a rank, or null when nothing should be shown (no change info, or the rank did not move). */
 export function rankMove(entry: ScoreEntry | undefined, club: string): RankMove | null {
   const change = entry?.change;
@@ -437,17 +498,18 @@ export function rankMove(entry: ScoreEntry | undefined, club: string): RankMove 
   if (before === undefined) return null;
   if (before === entry.rank) return null;
 
-  let match = 'the latest match';
+  // Which wording: the match named with its date, named without a date, or just "the latest match".
+  let ending = 'Latest';
+  let params: Record<string, string | undefined> = {};
   if (change.opponent) {
     const home = change.home === false ? change.opponent : club;
     const away = change.home === false ? club : change.opponent;
-    match = `${home} v ${away}`;
     const kickoff = change.matchKickoff ? new Date(change.matchKickoff) : null;
-    if (kickoff && !Number.isNaN(kickoff.getTime())) {
-      match += ` on ${kickoff.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
-    }
+    const dated = !!kickoff && !Number.isNaN(kickoff.getTime());
+    ending = dated ? '' : 'NoDate';
+    params = { home, away, date: dated ? formatDayMonth(pageLanguage(), kickoff) : undefined };
   }
   return before === null
-    ? { places: null, sentence: `Not ranked before ${match}` }
-    : { places: before - entry.rank, sentence: `Was ${ordinalOf(before)} before ${match}` };
+    ? { places: null, sentence: t(`rankMarker.notRankedBefore${ending}`, params) }
+    : { places: before - entry.rank, sentence: t(`rankMarker.wasBefore${ending}`, { ...params, rank: ordinal(before) }) };
 }

@@ -1,0 +1,10 @@
+type When = Date | string | number;
+export function localeFor(language: string): string;
+export function formatTime(language: string, date: When): string;
+export function formatWeekdayDate(language: string, date: When, utc?: boolean): string;
+export function formatDayMonth(language: string, date: When): string;
+export function formatDateTime(language: string, date: When): string;
+export function formatWeekdayDateTime(language: string, date: When): string;
+export function formatNumber(language: string, n: number): string;
+export function formatOneDecimal(language: string, n: number): string;
+export function formatWeightNumber(language: string, weight: number): string;

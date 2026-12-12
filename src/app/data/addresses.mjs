@@ -1,32 +1,34 @@
 // The one list of page addresses. Read by the router in the app AND by the
 // post-build step (scripts/make-pages.mjs) and its test. Plain JavaScript so
 // both Node and the app can import it.
-//
+
+import { t } from '../text/text.mjs';
+
 // Internal league codes (epl, ucl, ...) are used all over the code and are NOT
 // renamed. `slug` is the word used in the web address.
 
 export const SITE_URL = 'https://top5stats.com';
 
 export const LEAGUE_ADDRESSES = [
-  { code: 'la-liga',    slug: 'la-liga',          name: 'La Liga' },
-  { code: 'epl',        slug: 'premier-league',   name: 'Premier League' },
-  { code: 'serie-a',    slug: 'serie-a',          name: 'Serie A' },
-  { code: 'bundesliga', slug: 'bundesliga',       name: 'Bundesliga' },
-  { code: 'ligue-1',    slug: 'ligue-1',          name: 'Ligue 1' },
-  { code: 'ucl',        slug: 'champions-league', name: 'Champions League' },
+  { code: 'la-liga',    slug: 'la-liga' },
+  { code: 'epl',        slug: 'premier-league' },
+  { code: 'serie-a',    slug: 'serie-a' },
+  { code: 'bundesliga', slug: 'bundesliga' },
+  { code: 'ligue-1',    slug: 'ligue-1' },
+  { code: 'ucl',        slug: 'champions-league' },
 ];
 
 // The "Top 5" tab is the plain address (empty slug).
 export const TAB_ADDRESSES = [
-  { id: 'top5',        slug: '',            word: '' },
-  { id: 'clubs',       slug: 'clubs',       word: 'clubs' },
-  { id: 'strikers',    slug: 'strikers',    word: 'strikers' },
-  { id: 'creators',    slug: 'creators',    word: 'creators' },
-  { id: 'defenders',   slug: 'defenders',   word: 'defenders' },
-  { id: 'goalkeepers', slug: 'goalkeepers', word: 'goalkeepers' },
+  { id: 'top5',        slug: '' },
+  { id: 'clubs',       slug: 'clubs' },
+  { id: 'strikers',    slug: 'strikers' },
+  { id: 'creators',    slug: 'creators' },
+  { id: 'defenders',   slug: 'defenders' },
+  { id: 'goalkeepers', slug: 'goalkeepers' },
 ];
 
-export const HOME_TITLE = 'Top5Stats – Top 5 European league stats';
+export const HOME_TITLE = t('pages.homeTitle');
 
 /** Path like "/la-liga/strikers/" for a league slug ('' = home) and tab slug ('' = Top 5). */
 export function addressPath(leagueSlug = '', tabSlug = '') {
@@ -57,12 +59,9 @@ export function parseAddress(pathname) {
 /** Page title and canonical link for one address. */
 export function pageInfo(league, tab) {
   const canonical = SITE_URL + addressPath(league?.slug ?? '', tab.slug);
+  const leagueName = league ? t(`leagues.${league.code}.name`) : '';
   let title;
-  if (!league && !tab.word) title = HOME_TITLE;
-  else title = [league?.name, league ? tab.word : capitalise(tab.word)].filter(Boolean).join(' ') + ' · Top5Stats';
+  if (tab.id === 'top5') title = league ? t('pages.title.league', { league: leagueName }) : HOME_TITLE;
+  else title = league ? t(`pages.title.leagueTab.${tab.id}`, { league: leagueName }) : t(`pages.title.tab.${tab.id}`);
   return { title, canonical };
-}
-
-function capitalise(s) {
-  return s.charAt(0).toUpperCase() + s.slice(1);
 }

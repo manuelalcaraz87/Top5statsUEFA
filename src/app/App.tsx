@@ -6,60 +6,20 @@ import { MatchesSection } from './components/MatchesSection';
 import { TopStatsSection } from './components/TopStatsSection';
 import { LeagueBadge } from './components/LeagueBadge';
 import { LeaguePage } from './components/LeaguePage';
+import { t } from './text/text.mjs';
 
-const leagues = [
-  {
-    id: 'la-liga',
-    name: 'La Liga',
-    label: 'La Liga',
-    color: '#94a3b8',
-    accentColor: '#94a3b8',
-  },
-  {
-    id: 'epl',
-    name: 'Premier League',
-    label: 'Premier League',
-    color: '#94a3b8',
-    accentColor: '#94a3b8',
-  },
-  {
-    id: 'serie-a',
-    name: 'Serie A',
-    label: 'Serie A',
-    color: '#94a3b8',
-    accentColor: '#94a3b8',
-  },
-  {
-    id: 'bundesliga',
-    name: 'Bundesliga',
-    label: 'Bundesliga',
-    color: '#94a3b8',
-    accentColor: '#94a3b8',
-  },
-  {
-    id: 'ligue-1',
-    name: 'Ligue 1',
-    label: 'Ligue 1',
-    color: '#94a3b8',
-    accentColor: '#94a3b8',
-  },
-  {
-    id: 'ucl',
-    name: 'Champions League',
-    label: 'Champions League',
-    color: '#94a3b8',
-    accentColor: '#94a3b8',
-  },
-];
-
-const FOOTER_TEXT =
-  'Top5Stats is an independent statistics site. It is not affiliated with, endorsed by or sponsored by any league, club, player or UEFA. All names are used for identification only. Data: football-data.org, API-Football. We count visits with Cloudflare Web Analytics, which uses no cookies.';
+// League names come from the wording file, by id.
+const leagues = ['la-liga', 'epl', 'serie-a', 'bundesliga', 'ligue-1', 'ucl'].map(id => ({
+  id,
+  color: '#94a3b8',
+  accentColor: '#94a3b8',
+}));
 
 function SiteFooter() {
   return (
     <footer className="border-t border-gray-800 bg-[#0d0d0d] px-4 py-5 sm:px-6 lg:px-8">
       <p className="mx-auto max-w-[1800px] text-center text-xs leading-relaxed text-[#94a3b8]">
-        {FOOTER_TEXT}
+        {t('footer.notice')}
       </p>
     </footer>
   );
@@ -102,15 +62,15 @@ export default function App() {
           <div className="max-w-2xl rounded-3xl border border-white/10 bg-black/35 p-8 text-center shadow-2xl backdrop-blur-sm sm:p-12">
             <div className="mb-6 inline-flex items-center gap-3 rounded-full border border-white/20 bg-white/5 px-4 py-2 text-sm font-semibold uppercase tracking-[0.2em] text-[#94a3b8]">
               <SiteLogo size={20} />
-              Coming soon
+              {t('underConstruction.badge')}
             </div>
 
             <h1 className="text-display text-4xl text-white sm:text-6xl">
-              Under Construction
+              {t('underConstruction.heading')}
             </h1>
 
             <p className="mt-6 text-base text-slate-200 sm:text-lg">
-              We&apos;re preparing the next matchday experience. Please check back soon.
+              {t('underConstruction.body')}
             </p>
           </div>
         </div>
@@ -159,8 +119,8 @@ export default function App() {
                     : undefined
                   }
                 >
-                  <LeagueBadge league={league.name} size={24} />
-                  <span>{league.label}</span>
+                  <LeagueBadge league={league.id} size={24} />
+                  <span>{t(`leagues.${league.id}.name`)}</span>
                 </Link>
               ))}
             </div>

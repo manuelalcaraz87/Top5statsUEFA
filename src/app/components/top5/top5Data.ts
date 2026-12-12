@@ -1,8 +1,9 @@
 import { useLeagueData } from '../../hooks/useLeagueData';
 import {
-  FILE_CATEGORY, chipForCompetition, clubScoreIndex, findClubScore, listForLeague, scoreList, useScores,
-  type Ingredient, type ScoreEntry, type ScoreList, type ScoresFile,
+  FILE_CATEGORY, badgeText, clubScoreIndex, findClubScore, leagueIdForCompetition, listForLeague, opponentsFacedOf, scoreList, useScores,
+  type Ingredient, type OpponentsFaced, type ScoreEntry, type ScoreList, type ScoresFile,
 } from '../../services/scoresService';
+import { t } from '../../text/text.mjs';
 import { CATEGORY_COLOURS } from './categoryColours';
 
 // Shared data for the Top 5 area. Rankings, Top5 Scores and player stats come
@@ -18,18 +19,19 @@ export interface Top5Entry {
   name: string;
   /** The club shown with the shield (the club itself, or the player's club). */
   club: string;
+  /** League code (la-liga, epl, ...); empty when the competition is not one of ours. */
   league: string;
   /** Top5 Score from the scores file; null when the club has none. */
   top5Score: number | null;
-  /** Opponents faced (Easy, Average or Hard); null when there is no score. */
-  opponentsFaced: string | null;
+  /** Opponents faced (the word shown and its three-step level); null when there is no score. */
+  opponentsFaced: OpponentsFaced | null;
   /** Exactly five values, in the order of the category's statLabels. */
   stats: StatValue[];
   /** What the score is made of (from the scores file); absent when unknown. */
   ingredients?: Ingredient[] | null;
   /** Champions League adjustment in points; set only for clubs in the overall list. */
   clAdjustment?: number | null;
-  /** The first streak badge from the scores file; null when there is none. */
+  /** The first streak badge from the scores file, worded by the site; null when there is none. */
   badge: { label: string; detail: string } | null;
   /** Clubs only: last results, oldest first (W, D or L); null when unknown. */
   form: string[] | null;
@@ -71,39 +73,35 @@ export interface Category {
   lowerIsBetter: [boolean, boolean, boolean, boolean, boolean];
 }
 
+/** A category whose words are read from the wording file each time they are used. */
+function makeCategory(id: CategoryId, colour: string, lowerIsBetter: Category['lowerIsBetter']): Category {
+  return {
+    id, colour, lowerIsBetter,
+    get label() { return t(`categories.${id}.label`); },
+    get leaderLabel() { return t(`categories.${id}.leaderLabel`); },
+    get noun() { return t(`categories.${id}.noun`); },
+    get statLabels() { return statLabels(id, id); },
+  };
+}
+
+/** The five stat labels of a category, in the order of its stat keys. `group` picks the wording ("clubsHome" for the home page). */
+function statLabels(id: CategoryId, group: string): Category['statLabels'] {
+  return STAT_KEYS[id].map(key => t(`stats.${group}.${key}`)) as Category['statLabels'];
+}
+
 export const CATEGORIES: Record<CategoryId, Category> = {
-  clubs: {
-    id: 'clubs', label: 'Clubs', leaderLabel: 'Club', noun: 'club', colour: CATEGORY_COLOURS.clubs,
-    lowerIsBetter: [false, false, false, true, false],
-    statLabels: ['Points', 'Won–drawn–lost', 'Goals scored', 'Goals conceded', 'Clean sheets'],
-  },
-  strikers: {
-    id: 'strikers', label: 'Strikers', leaderLabel: 'Striker', noun: 'striker', colour: CATEGORY_COLOURS.strikers,
-    lowerIsBetter: [false, true, false, false, false],
-    statLabels: ['Goals', 'Minutes per goal', 'Shots on target', 'Assists', 'Minutes played'],
-  },
-  creators: {
-    id: 'creators', label: 'Creators', leaderLabel: 'Creator', noun: 'creator', colour: CATEGORY_COLOURS.creators,
-    lowerIsBetter: [false, false, false, false, false],
-    statLabels: ['Assists', 'Key passes', 'Pass accuracy %', 'Successful dribbles', 'Minutes played'],
-  },
-  defenders: {
-    id: 'defenders', label: 'Defenders', leaderLabel: 'Defender', noun: 'defender', colour: CATEGORY_COLOURS.defenders,
-    lowerIsBetter: [false, false, false, false, false],
-    statLabels: ['Tackles', 'Interceptions', 'Duels won %', 'Blocks', 'Team clean sheets'],
-  },
-  goalkeepers: {
-    id: 'goalkeepers', label: 'Goalkeepers', leaderLabel: 'Goalkeeper', noun: 'goalkeeper', colour: CATEGORY_COLOURS.goalkeepers,
-    lowerIsBetter: [false, false, false, true, false],
-    statLabels: ['Saves', 'Save %', 'Clean sheets', 'Goals conceded per match', 'Matches played'],
-  },
+  clubs:       makeCategory('clubs', CATEGORY_COLOURS.clubs, [false, false, false, true, false]),
+  strikers:    makeCategory('strikers', CATEGORY_COLOURS.strikers, [false, true, false, false, false]),
+  creators:    makeCategory('creators', CATEGORY_COLOURS.creators, [false, false, false, false, false]),
+  defenders:   makeCategory('defenders', CATEGORY_COLOURS.defenders, [false, false, false, false, false]),
+  goalkeepers: makeCategory('goalkeepers', CATEGORY_COLOURS.goalkeepers, [false, false, false, true, false]),
 };
 
 /** The Clubs category as shown on the home page: its five stats are league numbers. */
 export function homeClubsCategory(): Category {
   return {
     ...CATEGORIES.clubs,
-    statLabels: ['League points', 'League record', 'League goals scored', 'League goals conceded', 'League clean sheets'],
+    statLabels: statLabels('clubs', 'clubsHome'),
   };
 }
 
@@ -120,19 +118,16 @@ const STAT_KEYS: Record<CategoryId, [string, string, string, string, string]> = 
   goalkeepers: ['saves', 'savePct', 'cleanSheets', 'goalsConcededPerMatch', 'matchesPlayed'],
 };
 
-/** A single competition to show instead of the five leagues combined. */
+/** A single competition to show instead of the five leagues combined. Its name comes from the wording file. */
 export interface Top5League {
+  /** League code, e.g. "epl" or "ucl". */
   id: string;
-  /** Short name used by the league text chip, e.g. "Premier League" or "Champions League". */
-  name: string;
-  /** Full name for headings, e.g. "Premier League". */
-  label?: string;
 }
 
-/** The first streak badge of a scores-file entry, or null. */
-function firstBadge(e?: ScoreEntry): { label: string; detail: string } | null {
+/** The first streak badge of a scores-file entry from `list`, worded by the site, or null. */
+function firstBadge(e: ScoreEntry | undefined, list: ScoreList): { label: string; detail: string } | null {
   const b = e?.badges?.[0];
-  return b ? { label: b.label, detail: b.detail } : null;
+  return b ? badgeText(b, list) : null;
 }
 
 /** A club's last results from the scores file, or null. */
@@ -140,18 +135,18 @@ function fileForm(e?: ScoreEntry): string[] | null {
   return e?.form && e.form.length > 0 ? [...e.form] : null;
 }
 
-function entryFromFile(id: CategoryId, e: ScoreEntry, listKey: string, championsLeague: Top5Entry['championsLeague'] = null): Top5Entry {
+function entryFromFile(id: CategoryId, e: ScoreEntry, listKey: ScoreList, championsLeague: Top5Entry['championsLeague'] = null): Top5Entry {
   return {
     key: `${listKey}-${id}-${e.rank}-${e.name}`,
     name: e.name,
     club: e.club,
-    league: chipForCompetition(e.competition),
+    league: leagueIdForCompetition(e.competition),
     top5Score: e.score,
-    opponentsFaced: e.opponentsFaced ?? null,
+    opponentsFaced: opponentsFacedOf(e),
     stats: STAT_KEYS[id].map(k => e.stats?.[k] ?? null),
     ingredients: e.ingredients ?? null,
     clAdjustment: e.championsLeagueAdjustment ?? null,
-    badge: firstBadge(e),
+    badge: firstBadge(e, listKey),
     form: id === 'clubs' ? fileForm(e) : null,
     championsLeague: id === 'clubs' ? championsLeague : null,
   };
@@ -180,11 +175,11 @@ function clubsFromFile(scores: ScoresFile | null, league: Top5League, listKey: S
         key: `${league.id}-file-${e.name}`,
         name: e.name,
         club: e.club,
-        league: league.name,
+        league: league.id,
         top5Score: e.score,
-        opponentsFaced: e.opponentsFaced ?? null,
+        opponentsFaced: opponentsFacedOf(e),
         stats: [points, e.stats?.wonDrawnLost ?? null, scored, conceded, fileNumber(e.stats?.cleanSheets)],
-        badge: firstBadge(e),
+        badge: firstBadge(e, listKey),
         form: fileForm(e),
         championsLeague: null,
       } satisfies Top5Entry,
@@ -244,12 +239,12 @@ export function useTop5Data(league?: Top5League): Record<CategoryId, CategoryDat
         key: `${league.id}-${s.team}`,
         name: s.team,
         club: s.team,
-        league: league.name,
+        league: league.id,
         top5Score: hit?.score ?? null,
-        opponentsFaced: hit?.opponentsFaced ?? null,
+        opponentsFaced: opponentsFacedOf(hit),
         // Clean sheets are not in the live table, so they come from the file.
         stats: [s.points, `${s.won}–${s.drawn}–${s.lost}`, s.gf, s.ga, fileNumber(hit?.stats?.cleanSheets)],
-        badge: firstBadge(hit),
+        badge: firstBadge(hit, listKey),
         form: fileForm(hit),
         championsLeague: null,
       };

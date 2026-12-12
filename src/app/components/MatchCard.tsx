@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ClubCrest } from './ClubCrest';
 import type { NormalizedMatch } from '../services/footballDataService';
+import { formatTime, formatWeekdayDate } from '../text/format.mjs';
+import { pageLanguage, t } from '../text/text.mjs';
 
 // One match in the match strip. Neutral colours only: every league and club
 // looks the same. No predictions, win chances or "favourite" labels.
@@ -21,17 +23,17 @@ function sameLocalDay(a: Date, b: Date): boolean {
 /** Kick-off day and time in the visitor's own time zone, e.g. "Today 20:00" or "Sat 21 Nov 15:00". */
 export function formatKickoff(utcDate: string, now = new Date()): string {
   const kickoff = new Date(utcDate);
-  const time = kickoff.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const language = pageLanguage();
+  const time = formatTime(language, kickoff);
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  if (sameLocalDay(kickoff, now)) return `Today ${time}`;
-  if (sameLocalDay(kickoff, tomorrow)) return `Tomorrow ${time}`;
-  const day = kickoff.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
-  return `${day} ${time}`;
+  if (sameLocalDay(kickoff, now)) return t('matchCard.today', { time });
+  if (sameLocalDay(kickoff, tomorrow)) return t('matchCard.tomorrow', { time });
+  return t('matchCard.dayAndTime', { day: formatWeekdayDate(language, kickoff), time });
 }
 
 /** Just the kick-off time in the visitor's time zone, e.g. "20:00". */
 function formatKickoffTime(utcDate: string): string {
-  return new Date(utcDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return formatTime(pageLanguage(), utcDate);
 }
 
 /**
@@ -40,7 +42,7 @@ function formatKickoffTime(utcDate: string): string {
  * the visitor's time zone would show the day before west of London.
  */
 function formatProvisionalDate(utcDate: string): string {
-  return new Date(utcDate).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return formatWeekdayDate(pageLanguage(), utcDate, true);
 }
 
 /**
@@ -49,14 +51,16 @@ function formatProvisionalDate(utcDate: string): string {
  */
 export function liveMinuteLabel(match: NormalizedMatch, now = new Date()): string {
   if (match.minute != null) {
-    return match.injuryTime != null ? `${match.minute}+${match.injuryTime}'` : `${match.minute}'`;
+    return match.injuryTime != null
+      ? t('live.minuteWithAdded', { minute: match.minute, added: match.injuryTime })
+      : t('live.minute', { minute: match.minute });
   }
   const elapsed = Math.floor((now.getTime() - new Date(match.utcDate).getTime()) / 60_000) + 1;
-  if (elapsed < 1) return "1'";
-  if (elapsed <= 45) return `${elapsed}'`;
-  if (elapsed <= 62) return "45+'";
+  if (elapsed < 1) return t('live.minute', { minute: 1 });
+  if (elapsed <= 45) return t('live.minute', { minute: elapsed });
+  if (elapsed <= 62) return t('live.firstHalfAdded');
   const secondHalf = elapsed - 17;
-  return secondHalf <= 90 ? `${secondHalf}'` : "90+'";
+  return secondHalf <= 90 ? t('live.minute', { minute: secondHalf }) : t('live.secondHalfAdded');
 }
 
 function LiveStatus({ match }: { match: NormalizedMatch }) {
@@ -76,19 +80,19 @@ function LiveStatus({ match }: { match: NormalizedMatch }) {
     return (
       <span className="flex items-center gap-1 text-[11px] font-semibold text-red-300">
         <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
-        Half time
+        {t('live.halfTime')}
       </span>
     );
   }
   const text =
-    phase === 'extra_time' ? (match.minute != null ? `Extra time ${liveMinuteLabel(match, now)}` : 'Extra time')
-    : phase === 'extra_time_break' ? 'Extra time break'
-    : phase === 'penalties' ? 'Penalties'
-    : `Live ${liveMinuteLabel(match, now)}`;
+    phase === 'extra_time' ? (match.minute != null ? t('live.extraTimeAt', { minute: liveMinuteLabel(match, now) }) : t('live.extraTime'))
+    : phase === 'extra_time_break' ? t('live.extraTimeBreak')
+    : phase === 'penalties' ? t('live.penalties')
+    : t('live.liveAt', { minute: liveMinuteLabel(match, now) });
   return (
     <span
       className="flex items-center gap-1 text-[11px] font-semibold text-red-400"
-      title={estimated ? 'Minute worked out from the kick-off time' : undefined}
+      title={estimated ? t('live.estimatedMinute') : undefined}
     >
       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" />
       {text}
@@ -99,20 +103,20 @@ function LiveStatus({ match }: { match: NormalizedMatch }) {
 export function StatusLine({ match }: { match: NormalizedMatch }) {
   if (match.status === 'live') return <LiveStatus match={match} />;
   if (match.status === 'finished') {
-    return <span className="text-[11px] font-semibold text-gray-300">Full time</span>;
+    return <span className="text-[11px] font-semibold text-gray-300">{t('matchCard.fullTime')}</span>;
   }
   const stopped =
-    match.livePhase === 'suspended' ? 'Suspended'
-    : match.livePhase === 'postponed' ? 'Postponed'
-    : match.livePhase === 'cancelled' ? 'Cancelled'
+    match.livePhase === 'suspended' ? t('matchCard.suspended')
+    : match.livePhase === 'postponed' ? t('matchCard.postponed')
+    : match.livePhase === 'cancelled' ? t('matchCard.cancelled')
     : null;
   if (stopped) return <span className="text-[11px] font-semibold text-gray-300">{stopped}</span>;
 
   if (match.timeTbc) {
     return (
       <span className="block text-[11px] leading-4 text-gray-400">
-        <span className="block">{formatProvisionalDate(match.utcDate)} (provisional)</span>
-        <span className="block">Time to be confirmed</span>
+        <span className="block">{t('matchCard.provisionalDate', { date: formatProvisionalDate(match.utcDate) })}</span>
+        <span className="block">{t('matchCard.timeToBeConfirmed')}</span>
       </span>
     );
   }
@@ -120,17 +124,17 @@ export function StatusLine({ match }: { match: NormalizedMatch }) {
   // Kick-off was more than 2 minutes ago but no source has said anything yet.
   const kickedOff = new Date(match.utcDate).getTime() < Date.now() - 2 * 60_000;
   if (kickedOff) {
-    return <span className="block truncate text-[11px] text-gray-400">{formatKickoffTime(match.utcDate)} · awaiting score</span>;
+    return <span className="block truncate text-[11px] text-gray-400">{t('matchCard.awaitingScore', { time: formatKickoffTime(match.utcDate) })}</span>;
   }
   return <span className="text-[11px] text-gray-400">{formatKickoff(match.utcDate)}</span>;
 }
 
 function StrengthBar({ value }: { value?: number }) {
   if (value === undefined) {
-    return <span className="mt-1 block text-[9px] leading-none text-[#94a3b8]">No current data</span>;
+    return <span className="mt-1 block text-[9px] leading-none text-[#94a3b8]">{t('common.noCurrentData')}</span>;
   }
   return (
-    <span className="mt-1 flex items-center gap-1.5" title={`Strength ${value} of 100`}>
+    <span className="mt-1 flex items-center gap-1.5" title={t('matchCard.strengthTitle', { value })}>
       <span className="block h-1 flex-1 overflow-hidden rounded-full bg-[#2a2a2a]">
         <span className="block h-full rounded-full bg-slate-400" style={{ width: `${value}%` }} />
       </span>

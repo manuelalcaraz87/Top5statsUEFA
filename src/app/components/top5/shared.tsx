@@ -4,44 +4,43 @@ import { LeagueBadge } from '../LeagueBadge';
 import { OpponentsMeter, ScoreChip } from './charts';
 import { StreakBadge } from './StreakBadge';
 import {
-  FILE_CATEGORY, findFileEntry, formatWeight, listForLeague, listFromEntryKey, matchesThroughOf, rankMove, useScores,
+  FILE_CATEGORY, findFileEntry, formatWeight, ingredientName, listForLeague, listFromEntryKey, matchesThroughOf, rankMove, useScores,
 } from '../../services/scoresService';
 import type { Ingredient, ScoresFile } from '../../services/scoresService';
 import type { Category, CategoryData, CategoryId, StatValue, Top5Entry } from './top5Data';
+import { formatDateTime, formatNumber, formatWeekdayDateTime } from '../../text/format.mjs';
+import { pageLanguage, t } from '../../text/text.mjs';
 
 // Building blocks shared by the Top 5 tabs.
 
 export const DASH = '–';
 
 export function formatStat(value: StatValue): string {
-  return value === null || value === '' ? DASH : String(value);
+  if (value === null || value === '') return DASH;
+  return typeof value === 'number' ? formatNumber(pageLanguage(), value) : String(value);
 }
 
 /** Which matches the scores include and when they were last checked, in the visitor's local time. */
 export function LastUpdated({ time }: { time: Date | null }) {
   const { scores } = useScores(); // re-renders when a newer file arrives
   const through = matchesThroughOf(scores);
-  const checked = time ? time.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : DASH;
+  const checked = time ? formatDateTime(pageLanguage(), time) : DASH;
   if (!through) {
     return (
       <p className="text-xs text-gray-300">
-        Last updated{' '}
-        {checked}
+        {t('scores.lastUpdated', { time: checked })}
       </p>
     );
   }
   return (
     <p className="text-xs text-gray-300">
       <span className="block">
-        Includes matches up to {through.toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
+        {t('scores.includesUpTo', { date: formatWeekdayDateTime(pageLanguage(), through) })}
       </span>
-      <span className="block">Updated hourly after matches · last check {checked}</span>
+      <span className="block">{t('scores.updatedHourly', { time: checked })}</span>
     </p>
   );
 }
-
-const OPPONENTS_INFO =
-  'How tough this schedule has been so far, compared with others in this list. Hard = toughest third, Average = middle third, Easy = gentlest third. Tougher opponents make each action count for more in the score.';
 
 /** Small info button beside "Opponents faced". Opens on click or focus; closes on Escape or clicking away. */
 export function OpponentsInfo() {
@@ -90,7 +89,7 @@ export function OpponentsInfo() {
       <button
         ref={buttonRef}
         type="button"
-        aria-label="What does Opponents faced mean?"
+        aria-label={t('opponents.infoButton')}
         aria-expanded={open}
         onClick={show}
         onFocus={show}
@@ -102,68 +101,16 @@ export function OpponentsInfo() {
         <div
           ref={popRef}
           role="dialog"
-          aria-label="Opponents faced"
+          aria-label={t('opponents.infoTitle')}
           style={{ position: 'fixed', top: pos.top, left: pos.left, width: pos.width }}
           className="z-50 rounded-lg border border-gray-700 bg-[#111111] p-3 text-left text-xs font-normal normal-case leading-snug tracking-normal text-gray-200 shadow-lg"
         >
-          {OPPONENTS_INFO}
+          {t('opponents.info')}
         </div>
       )}
     </>
   );
 }
-
-const PLAYER_INTRO =
-  'We score every player on what he does per 90 minutes, counting actions against tougher opponents and in tougher leagues for more.';
-const FEW_MINUTES = 'A player with few minutes is pulled toward average until he has played more.';
-const PLAYER_SENTENCES = [
-  `${PLAYER_INTRO} Last season's typical player in that role scores 50 and last season's best 90, so a score changes only when he plays. ${FEW_MINUTES}`,
-  "Players need at least half of their team's minutes to be ranked.",
-];
-const PLAYER_SENTENCES_COMPETITION = [
-  `${PLAYER_INTRO} Last season's typical player scores 50 and last season's best 90. Only matches in this competition count. ${FEW_MINUTES}`,
-  "Players need at least half of their team's minutes to be ranked.",
-];
-
-const CLUB_SENTENCE =
-  "We rank every club on league results, goal difference and recent form, adjusted for league strength and opponents, with five average matches added so nobody is judged on two or three results. Last season's typical club scores 50 and last season's best 90. Champions League results then add up to 3 points or take away up to 1.5.";
-
-const CLUB_SENTENCE_LEAGUE =
-  "We rank every club on league results, goal difference and recent form, adjusted for opponents, with five average matches added so nobody is judged on two or three results. Last season's typical club scores 50 and last season's best 90. Only matches in this competition count.";
-const CLUB_SENTENCE_CHAMPIONS_LEAGUE =
-  "We rank every club on its Champions League results and goal difference, adjusted for opponents. Last season's typical Champions League club scores 50 and last season's best 90. Only Champions League matches count.";
-
-const OPPONENTS_TEXT: Record<CategoryId, string> = {
-  clubs:
-    "We rate every opponent by the points it wins per game. This label shows whether this club's opponents so far were among the toughest, the middle or the gentlest third.",
-  strikers:
-    "We rate every opponent's defence by the goals it concedes and the points it wins. This label shows whether the defences this player has faced were among the toughest, the middle or the gentlest third. A goal or assist against a tough defence counts for more.",
-  creators:
-    "We rate every opponent's defence by the goals it concedes and the points it wins. This label shows whether the defences this player has faced were among the toughest, the middle or the gentlest third. A goal or assist against a tough defence counts for more.",
-  defenders:
-    "We rate every opponent's attack by the goals it scores and the points it wins. This label shows whether the attacks this player has faced were among the toughest, the middle or the gentlest third. Stopping a strong attack counts for more, and conceding to one counts for less.",
-  goalkeepers:
-    "We rate every opponent's attack by the goals it scores and the points it wins. This label shows whether the attacks this player has faced were among the toughest, the middle or the gentlest third. Stopping a strong attack counts for more, and conceding to one counts for less.",
-};
-const OPPONENTS_NOTE = 'It describes the schedule, not the performance, and it evens out as the season goes on.';
-
-const HOW_CALCULATED: Record<CategoryId, { sentences: string[] }> = {
-  clubs: {
-    sentences: [CLUB_SENTENCE],
-  },
-  strikers: {
-    sentences: PLAYER_SENTENCES,
-  },
-  creators: {
-    sentences: PLAYER_SENTENCES,
-  },
-  defenders: {
-    sentences: PLAYER_SENTENCES,
-  },
-  goalkeepers: {
-    sentences: PLAYER_SENTENCES,
-  },
-};
 
 /** The ingredients (name + weight) of the first entry of this category on this page's list in the scores file, or null if unavailable. */
 function liveIngredients(scores: ScoresFile | null, id: CategoryId, leagueId?: string): Ingredient[] | null {
@@ -172,24 +119,22 @@ function liveIngredients(scores: ScoresFile | null, id: CategoryId, leagueId?: s
 }
 
 export function HowCalculated({ id, inCompetition, leagueId }: { id: CategoryId; inCompetition: boolean; leagueId?: string }) {
-  const { sentences: homeSentences } = HOW_CALCULATED[id];
   const { scores } = useScores();
   const ingredients = liveIngredients(scores, id, leagueId);
-  let sentences = homeSentences;
+  const list = listForLeague(leagueId);
+  let sentences: string[];
   if (id === 'clubs') {
-    if (inCompetition) {
-      sentences = [leagueId === 'ucl' ? CLUB_SENTENCE_CHAMPIONS_LEAGUE : CLUB_SENTENCE_LEAGUE];
-    } else {
-      sentences = [...homeSentences, 'Scores here combine league and Champions League matches.'];
-    }
+    sentences = inCompetition
+      ? [t(leagueId === 'ucl' ? 'explanations.clubChampionsLeague' : 'explanations.clubLeague')]
+      : [t('explanations.club'), t('explanations.combined')];
   } else if (inCompetition) {
-    sentences = PLAYER_SENTENCES_COMPETITION;
+    sentences = [t('explanations.playerCompetition'), t('explanations.playerMinutes')];
   } else {
-    sentences = [...homeSentences, 'Scores here combine league and Champions League matches.'];
+    sentences = [t('explanations.player'), t('explanations.playerMinutes'), t('explanations.combined')];
   }
   return (
     <div className="mt-6 rounded-lg border border-gray-800 bg-[#1a1a1a] p-4">
-      <h4 className="text-display mb-2 text-sm text-gray-200">How this score is calculated</h4>
+      <h4 className="text-display mb-2 text-sm text-gray-200">{t('explanations.heading')}</h4>
       {sentences.map(text => (
         <p key={text} className="mb-2 text-sm text-gray-400">{text}</p>
       ))}
@@ -197,20 +142,20 @@ export function HowCalculated({ id, inCompetition, leagueId }: { id: CategoryId;
         <dl className="mt-3 space-y-1.5 border-t border-gray-800 pt-3">
           {ingredients.map(({ key, label, weight }) => (
             <div key={key} className="flex items-baseline justify-between gap-3 text-sm">
-              <dt className="text-gray-400">{label}</dt>
+              <dt className="text-gray-400">{ingredientName({ key, label }, list)}</dt>
               <dd className="tabular-nums text-gray-100">{formatWeight(weight)}</dd>
             </div>
           ))}
         </dl>
       )}
       <div className="mt-3 border-t border-gray-800 pt-3">
-        <h5 className="text-display mb-1 text-sm text-gray-200">Opponents faced</h5>
-        <p className="mb-2 text-sm text-gray-400">{OPPONENTS_TEXT[id]}</p>
-        <p className="text-sm text-gray-400">{OPPONENTS_NOTE}</p>
+        <h5 className="text-display mb-1 text-sm text-gray-200">{t('explanations.opponentsHeading')}</h5>
+        <p className="mb-2 text-sm text-gray-400">{t(`explanations.opponents.${id}`)}</p>
+        <p className="text-sm text-gray-400">{t('explanations.opponentsNote')}</p>
       </div>
       <div className="mt-3 border-t border-gray-800 pt-3">
-        <h5 className="text-display mb-1 text-sm text-gray-200">Streak badges</h5>
-        <p className="text-sm text-gray-400">A badge marks a current run, such as goals in three or more appearances in a row. Badges use real match results and never change the Top5 Score.</p>
+        <h5 className="text-display mb-1 text-sm text-gray-200">{t('explanations.streakHeading')}</h5>
+        <p className="text-sm text-gray-400">{t('explanations.streak')}</p>
       </div>
     </div>
   );
@@ -232,7 +177,7 @@ export function RankMarker({ entry, category, rank }: { entry: Top5Entry; catego
   if (!fileEntry || fileEntry.rank !== rank) return null;
   const move = rankMove(fileEntry, entry.club);
   if (!move) return null;
-  const text = move.places === null ? 'New' : move.places > 0 ? `▲${move.places}` : `▼${Math.abs(move.places)}`;
+  const text = move.places === null ? t('rankMarker.new') : move.places > 0 ? t('rankMarker.up', { places: move.places }) : t('rankMarker.down', { places: Math.abs(move.places) });
   return (
     <span
       role="img"
@@ -259,10 +204,10 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
         <table className="w-full min-w-[840px]">
           <thead>
             <tr className="border-b border-gray-800 text-xs text-gray-400">
-              <th className="px-2 pb-3 text-left font-normal">#</th>
-              <th className="pb-3 text-left font-normal">Name</th>
-              <th className="px-2 pb-3 text-center font-normal">Top5 Score</th>
-              <th className="px-2 pb-3 text-center font-normal">Opponents faced<OpponentsInfo /></th>
+              <th className="px-2 pb-3 text-left font-normal">{t('table.rank')}</th>
+              <th className="pb-3 text-left font-normal">{t('table.name')}</th>
+              <th className="px-2 pb-3 text-center font-normal">{t('common.topScore')}</th>
+              <th className="px-2 pb-3 text-center font-normal">{t('common.opponentsFaced')}<OpponentsInfo /></th>
               {category.statLabels.map(label => (
                 <th key={label} className="px-2 pb-3 text-center font-normal">{label}</th>
               ))}
@@ -314,8 +259,7 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
 
       {tableAsOf && (
         <p className="mt-3 text-xs text-gray-400">
-          Table as of {tableAsOf.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
-          {checkingLive ? '. Checking for live numbers…' : ''}
+          {t(checkingLive ? 'table.asOfChecking' : 'table.asOf', { time: formatDateTime(pageLanguage(), tableAsOf) })}
         </p>
       )}
     </div>

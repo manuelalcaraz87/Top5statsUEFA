@@ -3,13 +3,16 @@ import { StatusLine } from './MatchCard';
 import { ScoreChip } from './top5/charts';
 import { CATEGORIES, type CategoryId } from './top5/top5Data';
 import { formatStat } from './top5/shared';
+import { formatOneDecimal } from '../text/format.mjs';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog';
+import { tRich } from '../text/rich';
+import { ordinal, pageLanguage, t } from '../text/text.mjs';
 import {
-  ALL_STAT_KEYS, buildMatchPanelData, ordinal, scoresNote,
+  ALL_STAT_KEYS, buildMatchPanelData, scoresNote,
   type ClubLeadersOnCard, type PanelPlayer, type PlayerCategory, type RankedPlayer,
 } from '../services/matchPanelData';
 import type { NormalizedMatch } from '../services/footballDataService';
-import type { EventKind, MatchEvent, MatchDetails, StatKey } from '../services/liveMatchService';
+import type { MatchEvent, MatchDetails, StatKey } from '../services/liveMatchService';
 import { matchesThroughOf, useFastScoresChecks, useScores } from '../services/scoresService';
 import { useMatchDetails } from '../hooks/useMatches';
 
@@ -36,10 +39,10 @@ interface MatchPanelProps {
 
 function Strength({ value }: { value?: number }) {
   return value === undefined ? (
-    <p className="text-[11px] text-[#94a3b8]">No current data</p>
+    <p className="text-[11px] text-[#94a3b8]">{t('common.noCurrentData')}</p>
   ) : (
     <p className="text-[11px] text-gray-300">
-      Strength <span className="font-bold tabular-nums text-white">{value}</span>
+      {tRich('matchPanel.strength', { value: <span className="font-bold tabular-nums text-white">{value}</span> })}
     </p>
   );
 }
@@ -65,39 +68,39 @@ function changeLines(category: PlayerCategory, player: PanelPlayer, noun: string
   const lines: string[] = [];
 
   if (change.played === false) {
-    lines.push('Did not play in this match');
+    lines.push(t('matchPanel.didNotPlay'));
   } else if (change.played === true && change.matchStats) {
     // Label then number, in the category tabs' own order; zero and minutes played are left out.
     const parts = ALL_STAT_KEYS[category].flatMap((key, i) => {
       const value = change.matchStats?.[key];
-      return key === 'minutesPlayed' || key === 'matchesPlayed' || typeof value !== 'number' || value === 0 ? [] : [`${statLabels[i]} ${value}`];
+      return key === 'minutesPlayed' || key === 'matchesPlayed' || typeof value !== 'number' || value === 0 ? [] : [t('matchPanel.statPart', { label: statLabels[i], value })];
     });
     // A goalkeeper's card no longer shows penalties saved, but this line still reports one he made.
     const penaltiesSaved = change.matchStats['penaltiesSaved'];
     if (category === 'goalkeeper' && typeof penaltiesSaved === 'number' && penaltiesSaved > 0) {
-      parts.push(`Penalties saved ${penaltiesSaved}`);
+      parts.push(t('matchPanel.penaltiesSaved', { value: penaltiesSaved }));
     }
-    if (parts.length > 0) lines.push(`This match: ${parts.join(' · ')}`);
+    if (parts.length > 0) lines.push(t('matchPanel.thisMatch', { stats: parts.join(t('matchPanel.statSeparator')) }));
   }
 
-  if (change.rankBefore === null) lines.push('New in the ranking');
+  if (change.rankBefore === null) lines.push(t('matchPanel.newInRanking'));
   else if (typeof change.rankBefore === 'number') {
     lines.push(change.rankBefore === player.rank
-      ? `Rank unchanged, ${ordinal(player.rank)}`
-      : `Rank ${ordinal(change.rankBefore)} → ${ordinal(player.rank)}`);
+      ? t('matchPanel.rankUnchanged', { rank: ordinal(player.rank) })
+      : t('matchPanel.rankMoved', { before: ordinal(change.rankBefore), rank: ordinal(player.rank) }));
   }
 
-  if (typeof change.scoreBefore === 'number' && change.scoreBefore.toFixed(1) !== player.score.toFixed(1)) {
-    lines.push(`Top5 Score ${change.scoreBefore.toFixed(1)} → ${player.score.toFixed(1)}`);
+  if (typeof change.scoreBefore === 'number' && formatOneDecimal(pageLanguage(), change.scoreBefore) !== formatOneDecimal(pageLanguage(), player.score)) {
+    lines.push(t('matchPanel.scoreMoved', { before: formatOneDecimal(pageLanguage(), change.scoreBefore), after: formatOneDecimal(pageLanguage(), player.score) }));
   }
 
   if (change.previousLeader) {
-    lines.push(`Now ${player.club}'s best ${noun}, ahead of ${change.previousLeader}`);
+    lines.push(t('matchPanel.newLeader', { club: player.club, role: noun, player: change.previousLeader }));
   }
   return lines;
 }
 
-function PlayerSide({ category, player, align, viewName }: { category: PlayerCategory; player: PanelPlayer | null; align: 'left' | 'right'; viewName: string | null }) {
+function PlayerSide({ category, player, align, viewLeague }: { category: PlayerCategory; player: PanelPlayer | null; align: 'left' | 'right'; viewLeague: string | null }) {
   const tab = CATEGORIES[TAB_ID[category]];
   const right = align === 'right';
   const alignment = right ? 'sm:items-end sm:text-right' : '';
@@ -105,16 +108,16 @@ function PlayerSide({ category, player, align, viewName }: { category: PlayerCat
     <div className={`flex min-w-0 flex-col items-start gap-1 text-left ${alignment}`}>
       <p className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: tab.colour }}>{tab.leaderLabel}</p>
       {player === null ? (
-        <p className="text-sm text-[#94a3b8]">No current data</p>
+        <p className="text-sm text-[#94a3b8]">{t('common.noCurrentData')}</p>
       ) : (
         <>
           <p className="break-words text-base font-bold leading-tight text-white">{player.name}</p>
           <p className="text-xs text-gray-300">{player.club}</p>
           <div className={`mt-1 flex flex-col items-start gap-0.5 ${right ? 'sm:items-end' : ''}`}>
             <ScoreChip score={player.score} colour={tab.colour} gold={player.rank === 1} />
-            <span className="text-[11px] leading-tight text-gray-400">Top5 Score</span>
+            <span className="text-[11px] leading-tight text-gray-400">{t('common.topScore')}</span>
           </div>
-          <p className="text-xs text-gray-200">{ordinal(player.rank)}{viewName ? ` in ${viewName}` : ''}</p>
+          <p className="text-xs text-gray-200">{viewLeague ? t('matchPanel.rankIn', { rank: ordinal(player.rank), competition: t(`leagues.${viewLeague}.name`) }) : ordinal(player.rank)}</p>
           {changeLines(category, player, tab.noun, tab.statLabels).map(line => (
             <p key={line} className="text-xs text-gray-300">{line}</p>
           ))}
@@ -132,9 +135,9 @@ function PlayerSide({ category, player, align, viewName }: { category: PlayerCat
   );
 }
 
-function MatchupRow({ label, left, right, viewName }: {
+function MatchupRow({ label, left, right, viewLeague }: {
   label: string;
-  viewName: string | null;
+  viewLeague: string | null;
   left: { category: PlayerCategory; player: PanelPlayer | null };
   right: { category: PlayerCategory; player: PanelPlayer | null };
 }) {
@@ -143,9 +146,9 @@ function MatchupRow({ label, left, right, viewName }: {
       aria-label={label}
       className="grid grid-cols-1 gap-3 rounded-xl border border-[#2a2c33] bg-[#16181d] p-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-start sm:gap-4 sm:p-4"
     >
-      <PlayerSide category={left.category} player={left.player} align="left" viewName={viewName} />
-      <span className="text-display self-center text-center text-xs text-gray-400" aria-hidden="true">v</span>
-      <PlayerSide category={right.category} player={right.player} align="right" viewName={viewName} />
+      <PlayerSide category={left.category} player={left.player} align="left" viewLeague={viewLeague} />
+      <span className="text-display self-center text-center text-xs text-gray-400" aria-hidden="true">{t('matchPanel.versus')}</span>
+      <PlayerSide category={right.category} player={right.player} align="right" viewLeague={viewLeague} />
     </li>
   );
 }
@@ -178,17 +181,10 @@ function RankedGroup({ club, players }: { club: string; players: RankedPlayer[] 
   );
 }
 
-const EVENT_LABEL: Record<EventKind, string> = {
-  goal: 'Goal',
-  penalty_goal: 'Penalty goal',
-  own_goal: 'Own goal',
-  missed_penalty: 'Penalty missed',
-  red_card: 'Red card',
-};
-
 function eventText(e: MatchEvent): string {
-  const time = `${e.minute}${e.extraMinute ? `+${e.extraMinute}` : ''}'`;
-  return `${time} ${EVENT_LABEL[e.kind]}${e.player ? ` · ${e.player}` : ''}`;
+  const minute = e.extraMinute ? t('live.minuteWithAdded', { minute: e.minute, added: e.extraMinute }) : t('live.minute', { minute: e.minute });
+  const event = t(`timeline.events.${e.kind}`);
+  return e.player ? t('timeline.lineWithPlayer', { minute, event, player: e.player }) : t('timeline.line', { minute, event });
 }
 
 function Timeline({ events, live }: { events: MatchEvent[]; live: boolean }) {
@@ -196,10 +192,10 @@ function Timeline({ events, live }: { events: MatchEvent[]; live: boolean }) {
   const sorted = [...events].sort((a, b) =>
     (a.minute ?? 0) - (b.minute ?? 0) || (a.extraMinute ?? 0) - (b.extraMinute ?? 0));
   return (
-    <section aria-label="Timeline">
-      <h3 className="text-display mb-2 text-sm text-white">Timeline</h3>
+    <section aria-label={t('timeline.heading')}>
+      <h3 className="text-display mb-2 text-sm text-white">{t('timeline.heading')}</h3>
       {sorted.length === 0 ? (
-        <p className="text-sm text-gray-300">No goals or red cards yet</p>
+        <p className="text-sm text-gray-300">{t('timeline.empty')}</p>
       ) : (
         <ul className="space-y-1.5 rounded-xl border border-[#2a2c33] bg-[#16181d] p-3">
           {sorted.map((e, i) => (
@@ -215,13 +211,13 @@ function Timeline({ events, live }: { events: MatchEvent[]; live: boolean }) {
   );
 }
 
-const STAT_ROWS: { key: StatKey; label: string; percent?: boolean }[] = [
-  { key: 'possession', label: 'Possession', percent: true },
-  { key: 'shots', label: 'Shots' },
-  { key: 'shotsOnTarget', label: 'Shots on target' },
-  { key: 'corners', label: 'Corners' },
-  { key: 'fouls', label: 'Fouls' },
-  { key: 'saves', label: 'Saves' },
+const STAT_ROWS: { key: StatKey; percent?: boolean }[] = [
+  { key: 'possession', percent: true },
+  { key: 'shots' },
+  { key: 'shotsOnTarget' },
+  { key: 'corners' },
+  { key: 'fouls' },
+  { key: 'saves' },
 ];
 
 function MatchStats({ stats }: { stats: MatchDetails['stats'] }) {
@@ -232,8 +228,8 @@ function MatchStats({ stats }: { stats: MatchDetails['stats'] }) {
   });
   if (rows.length === 0) return null;
   return (
-    <section aria-label="Match stats">
-      <h3 className="text-display mb-2 text-sm text-white">Match stats</h3>
+    <section aria-label={t('matchStats.heading')}>
+      <h3 className="text-display mb-2 text-sm text-white">{t('matchStats.heading')}</h3>
       <ul className="space-y-3 rounded-xl border border-[#2a2c33] bg-[#16181d] p-3">
         {rows.map(r => {
           const total = r.home + r.away;
@@ -244,7 +240,7 @@ function MatchStats({ stats }: { stats: MatchDetails['stats'] }) {
             <li key={r.key}>
               <div className="mb-1 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-baseline gap-2 text-xs">
                 <span className="text-sm font-bold tabular-nums text-white">{r.home}{suffix}</span>
-                <span className="text-center text-gray-400">{r.label}</span>
+                <span className="text-center text-gray-400">{t(`matchStats.${r.key}`)}</span>
                 <span className="text-right text-sm font-bold tabular-nums text-white">{r.away}{suffix}</span>
               </div>
               <div className="flex gap-1" aria-hidden="true">
@@ -277,7 +273,8 @@ export function MatchPanel({ match, homeStrength, awayStrength, onClose }: Match
   const data = buildMatchPanelData(match);
   const { home, away } = data;
   const rankedAny = data.homeRanked.length > 0 || data.awayRanked.length > 0;
-  const summary = `${match.homeTeam} v ${match.awayTeam}`;
+  const summary = t('matchPanel.summary', { home: match.homeTeam, away: match.awayTeam });
+  const viewName = data.viewLeague ? t(`leagues.${data.viewLeague}.name`) : null;
   const details = useMatchDetails(match);
   const showDetails = match.status !== 'upcoming' && details !== null;
 
@@ -294,7 +291,9 @@ export function MatchPanel({ match, homeStrength, awayStrength, onClose }: Match
         <div className="pr-8">
           <DialogTitle className="sr-only">{summary}</DialogTitle>
           <DialogDescription className="sr-only">
-            Key matchups and ranked players for {summary}{data.viewName ? `, from the ${data.viewName} lists` : ''}.
+            {viewName
+              ? t('matchPanel.descriptionWithView', { home: match.homeTeam, away: match.awayTeam, competition: viewName })
+              : t('matchPanel.description', { home: match.homeTeam, away: match.awayTeam })}
           </DialogDescription>
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-3">
             <ClubHeader name={match.homeTeam} strength={homeStrength} align="left" />
@@ -313,22 +312,22 @@ export function MatchPanel({ match, homeStrength, awayStrength, onClose }: Match
         {showDetails && <Timeline events={details.events} live={match.status === 'live'} />}
         {showDetails && <MatchStats stats={details.stats} />}
 
-        <section aria-label="Key matchups">
-          <h3 className="text-display mb-2 text-sm text-white">Key matchups</h3>
-          {match.leagueCode === 'CL' && <p className="mb-2 text-xs text-gray-400">Champions League matches only</p>}
+        <section aria-label={t('matchPanel.keyMatchups')}>
+          <h3 className="text-display mb-2 text-sm text-white">{t('matchPanel.keyMatchups')}</h3>
+          {match.leagueCode === 'CL' && <p className="mb-2 text-xs text-gray-400">{t('matchPanel.championsLeagueOnly')}</p>}
           {note && <p className="mb-2 text-xs text-gray-400">{note}</p>}
           <ul className="space-y-3">
-            <MatchupRow viewName={data.viewName} label="Home striker against away defender" left={pick(home, 'striker')} right={pick(away, 'defender')} />
+            <MatchupRow viewLeague={data.viewLeague} label={t('matchPanel.matchups.strikerVsDefender')} left={pick(home, 'striker')} right={pick(away, 'defender')} />
             {/* The home club's player is always on the left, so here the home defender comes first. */}
-            <MatchupRow viewName={data.viewName} label="Home defender against away striker" left={pick(home, 'defender')} right={pick(away, 'striker')} />
-            <MatchupRow viewName={data.viewName} label="Creators" left={pick(home, 'creator')} right={pick(away, 'creator')} />
-            <MatchupRow viewName={data.viewName} label="Goalkeepers" left={pick(home, 'goalkeeper')} right={pick(away, 'goalkeeper')} />
+            <MatchupRow viewLeague={data.viewLeague} label={t('matchPanel.matchups.defenderVsStriker')} left={pick(home, 'defender')} right={pick(away, 'striker')} />
+            <MatchupRow viewLeague={data.viewLeague} label={t('matchPanel.matchups.creators')} left={pick(home, 'creator')} right={pick(away, 'creator')} />
+            <MatchupRow viewLeague={data.viewLeague} label={t('matchPanel.matchups.goalkeepers')} left={pick(home, 'goalkeeper')} right={pick(away, 'goalkeeper')} />
           </ul>
         </section>
 
         {rankedAny && (
-          <section aria-label={`Ranked in the ${data.viewName} top 20`}>
-            <h3 className="text-display mb-2 text-sm text-white">Ranked in the {data.viewName} top 20</h3>
+          <section aria-label={t('matchPanel.rankedHeading', { competition: viewName })}>
+            <h3 className="text-display mb-2 text-sm text-white">{t('matchPanel.rankedHeading', { competition: viewName })}</h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <RankedGroup club={match.homeTeam} players={data.homeRanked} />
               <RankedGroup club={match.awayTeam} players={data.awayRanked} />
@@ -337,7 +336,7 @@ export function MatchPanel({ match, homeStrength, awayStrength, onClose }: Match
         )}
 
         <p className="text-xs text-gray-400">
-          Best player means the highest Top5 Score at the club this season, not tonight's lineup.
+          {t('matchPanel.bestPlayerNote')}
         </p>
       </DialogContent>
     </Dialog>
