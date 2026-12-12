@@ -8,6 +8,7 @@ import { StreakBadge } from './StreakBadge';
 import { ClubExtras } from './ClubExtras';
 import type { Category, Top5Entry } from './top5Data';
 import { t } from '../../text/text.mjs';
+import { clickChoosesCard } from '../../data/cardClick.mjs';
 
 // The ranked cards for a category, with the two side panels beside them (below
 // them on a phone). Choosing a card (click, or Enter / Space on its name)
@@ -26,9 +27,9 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
         {entries.map((entry, index) => {
           const isChosen = index === chosenIndex;
           const choose = () => setChosenKey(entry.key);
-          // Clicking anywhere on the card chooses it, except on the info button.
+          // Clicking anywhere on the card chooses it, except on a link or the info button.
           const onCardClick = (e: MouseEvent) => {
-            if (!(e.target as HTMLElement).closest('[data-keep-choice]')) choose();
+            if (clickChoosesCard(e.target as HTMLElement, e)) choose();
           };
           const onNameKey = (e: KeyboardEvent) => {
             if (e.key === 'Enter' || e.key === ' ') {

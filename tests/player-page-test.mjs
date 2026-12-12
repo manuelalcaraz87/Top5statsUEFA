@@ -3,6 +3,7 @@
 import {
   mainCategory, viewFromParam, viewSlug, METRICS, buildSeries, stepSeries, monthStarts, threeLetterCode, darken, matchesOfView, sharedZeroScales, metricsFor,
 } from '../src/app/data/playerPage.mjs';
+import { clickChoosesCard } from '../src/app/data/cardClick.mjs';
 import { parseEntityAddress, entityPath } from '../src/app/data/addresses.mjs';
 
 let failures = 0;
@@ -48,6 +49,15 @@ const zero = sharedZeroScales([{ min: -3, max: 2 }, { min: -1, max: 2 }]);
 const heightOfZero = sc => (0 - sc.min) / (sc.max - sc.min);
 check('zero sits at the same height on the bars and the running line', Math.abs(heightOfZero(zero[0]) - heightOfZero(zero[1])) < 1e-9 && zero[0].min <= -3 + 1e-9 && zero[1].min <= -1);
 check('nothing below zero: scales run from 0 to the highest value (at least 1)', same(sharedZeroScales([{ min: 0, max: 5 }, { min: 0, max: 0 }]), [{ min: 0, max: 5 }, { min: 0, max: 1 }]));
+
+// Ranked cards: a click on a name link (any kind of click) must not also choose the card.
+const el = (inside) => ({ closest: sel => sel.split(',').map(x => x.trim()).some(x => inside.includes(x)) ? {} : null });
+check('card click: plain click on the card chooses it', clickChoosesCard(el([]), { button: 0 }));
+check('card click: click on a name link does not choose', !clickChoosesCard(el(['a']), { button: 0 }));
+check('card click: Ctrl-click on a link does not choose', !clickChoosesCard(el(['a']), { button: 0, ctrlKey: true }));
+check('card click: middle-click does not choose', !clickChoosesCard(el([]), { button: 1 }));
+check('card click: the info button does not choose', !clickChoosesCard(el(['[data-keep-choice]']), { button: 0 }));
+check('card click: Ctrl-click elsewhere on the card still chooses', clickChoosesCard(el([]), { button: 0, ctrlKey: true }));
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log('\nAll player page checks pass.');

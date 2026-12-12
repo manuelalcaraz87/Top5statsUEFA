@@ -41,7 +41,7 @@ export function MatchesTable({ category, matches, clubAddresses }: {
         <p className="text-sm text-gray-400">{t('common.noCurrentData')}</p>
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border border-[#2a2c33]" role="region" aria-label={t('playerPage.matches.scrollLabel')} tabIndex={0}>
+          <div className="relative overflow-x-auto rounded-lg border border-[#2a2c33]" role="region" aria-label={t('playerPage.matches.scrollLabel')} tabIndex={0}>
             <table className={`w-full text-sm ${isClub ? 'min-w-[560px]' : 'min-w-[640px]'}`}>
               <thead>
                 <tr className="border-b border-[#2a2c33] text-left text-xs text-gray-400">
