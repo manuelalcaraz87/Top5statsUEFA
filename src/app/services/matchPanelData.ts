@@ -4,7 +4,7 @@
 import type { NormalizedMatch } from './footballDataService';
 import { t } from '../text/text.mjs';
 import {
-  findByClubName, getLoadedScores, leagueIdForList, listForLeague, matchesThroughOf, sameClubName, scoreList,
+  clubAddressName, findByClubName, getLoadedScores, leagueIdForList, listForLeague, matchesThroughOf, sameClubName, scoreList,
   type ClubLeader, type ScoreChange, type ScoreList, type ScoresFile,
 } from './scoresService';
 
@@ -32,8 +32,12 @@ export const ALL_STAT_KEYS: Record<PlayerCategory, string[]> = {
 export interface PanelPlayer {
   category: PlayerCategory;
   name: string;
+  /** The address of the player's page; null when the file gives none. */
+  addressName: string | null;
   /** The card's club name (as shown on the card). */
   club: string;
+  /** The address of the club's page; null when the file has none. */
+  clubAddressName: string | null;
   score: number;
   rank: number;
   /** The first three stats, raw from the file (null when missing). */
@@ -59,6 +63,7 @@ export type ClubLeadersOnCard = Record<PlayerCategory, PanelPlayer | null>;
 export interface RankedPlayer {
   category: PlayerCategory;
   name: string;
+  addressName: string | null;
   rank: number;
   score: number;
 }
@@ -105,12 +110,14 @@ function changeForMatch(
 }
 
 function toPlayer(
-  category: PlayerCategory, club: string, leader: ClubLeader, match: PanelMatch, through: Date | null,
+  category: PlayerCategory, club: string, leader: ClubLeader, match: PanelMatch, through: Date | null, clubAddress: string | null,
 ): PanelPlayer {
   return {
     category,
     name: leader.name,
+    addressName: leader.addressName ?? null,
     club,
+    clubAddressName: clubAddress,
     score: leader.score,
     rank: leader.rank,
     stats: FIRST_STAT_KEYS[category].map(key => leader.stats?.[key] ?? null),
@@ -126,16 +133,17 @@ function rankedFor(scores: ScoresFile | null, view: ScoreList, category: PlayerC
 function leadersFor(scores: ScoresFile, view: ScoreList, club: string, match: PanelMatch, through: Date | null): ClubLeadersOnCard {
   const fromFile = scores.clubLeaders ? findByClubName(scores.clubLeaders[view], club) : undefined;
   const result = {} as ClubLeadersOnCard;
+  const clubAddress = clubAddressName(scores, club);
   for (const category of PLAYER_CATEGORIES) {
     if (fromFile) {
       // The file names this club's leader (or says it has none: null).
       const leader = fromFile[category];
-      result[category] = leader ? toPlayer(category, club, leader, match, through) : null;
+      result[category] = leader ? toPlayer(category, club, leader, match, through, clubAddress) : null;
     } else {
       // No clubLeaders in the file (or none for this club): the best-ranked
       // player of the club in the view's published list, if there is one.
       const best = rankedFor(scores, view, category, club).sort((a, b) => a.rank - b.rank)[0];
-      result[category] = best ? toPlayer(category, club, best, match, through) : null;
+      result[category] = best ? toPlayer(category, club, best, match, through, clubAddress) : null;
     }
   }
   return result;
@@ -145,7 +153,7 @@ function rankedPlayers(scores: ScoresFile, view: ScoreList, club: string): Ranke
   return PLAYER_CATEGORIES.flatMap(category =>
     rankedFor(scores, view, category, club)
       .sort((a, b) => a.rank - b.rank)
-      .map(e => ({ category, name: e.name, rank: e.rank, score: e.score })),
+      .map(e => ({ category, name: e.name, addressName: e.addressName ?? null, rank: e.rank, score: e.score })),
   );
 }
 

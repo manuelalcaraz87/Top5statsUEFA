@@ -21,6 +21,7 @@ import { withAlpha } from '../top5/categoryColours';
 import { OpponentsMeter, ScoreRing, formatScore } from '../top5/charts';
 import { IngredientBars } from '../top5/panels';
 import { HowCalculatedText, OpponentsInfo, formatStat } from '../top5/shared';
+import { LastMatch, CARD, StatTiles, WhyThisScore, rankText, viewName } from './PageParts';
 import { MatchesTable } from './MatchesTable';
 import { SeasonChart } from './SeasonChart';
 
@@ -31,7 +32,6 @@ import { SeasonChart } from './SeasonChart';
 const GOLD = '#f4c95d';
 const GREY = '#6b7280';
 const ROLES: RoleCategory[] = ['striker', 'creator', 'defender', 'goalkeeper'];
-const CARD = 'rounded-xl border border-[#2a2c33] bg-[#16181d] p-4';
 
 /** Sets the browser tab's title and the canonical link for a page that is loaded from data. */
 export function usePageHead(info: { title: string; canonical: string } | null) {
@@ -78,18 +78,6 @@ function entryIn(file: PlayerFile, view: string, main: RoleCategory): { category
 
 const scoreOf = (e: ViewEntry) => (e.ranked ? e.score : e.lastRanked.score);
 
-function viewName(view: string): string {
-  const code = leagueCodeOfView(view);
-  return code ? t(`leagues.${code}.name`) : t('playerPage.competitions.all');
-}
-
-function rankText(rank: number, roleNoun: string, view: string): string {
-  const code = leagueCodeOfView(view);
-  if (!code) return t('playerPage.rank.europe', { rank, role: roleNoun });
-  if (code === 'ucl') return t('playerPage.rank.championsLeague', { rank, role: roleNoun });
-  return t('playerPage.rank.league', { rank, role: roleNoun, league: t(`leagues.${code}.name`) });
-}
-
 export function PlayerPage({ addressName }: { addressName: string }) {
   const [attempt, setAttempt] = useState(0);
   const [params, setParams] = useSearchParams();
@@ -116,7 +104,9 @@ export function PlayerPage({ addressName }: { addressName: string }) {
   const lang = pageLanguage();
   const main = mainCategory(player.position);
   const views = VIEWS.filter(v => hasAny(player, v));
-  const view = viewFromParam(params.get('c'), views);
+  // A player with no all-competitions view (a Champions League club's player) opens on the view he has.
+  const wanted = viewFromParam(params.get('c'), views);
+  const view = views.includes(wanted) ? wanted : views[0];
   const shown = entryIn(player, view, main);
   if (!shown) return <div className="mx-auto max-w-[1800px] p-4 sm:p-6"><NoCurrentData /></div>;
   const { category, entry } = shown;
@@ -228,17 +218,7 @@ export function PlayerPage({ addressName }: { addressName: string }) {
       {rankedNow && <LastMatch entry={rankedNow} club={player.club.name} matches={allMatches} />}
 
       {/* Season stats */}
-      <section aria-labelledby="stats-heading" className="mb-4">
-        <h2 id="stats-heading" className="sr-only">{t('playerPage.stats.heading')}</h2>
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {STAT_KEYS[category].map(key => (
-            <div key={key} className={`${CARD} min-w-0`}>
-              <dt className="text-[11px] leading-tight text-gray-400">{t(`stats.${tabId}.${key}`)}</dt>
-              <dd className="mt-1 text-2xl font-bold tabular-nums text-white">{formatStat(source.stats[key] ?? null)}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      <StatTiles keys={STAT_KEYS[category]} label={key => t(`stats.${tabId}.${key}`)} stats={source.stats} />
 
       {/* This season + Why this score */}
       <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
@@ -256,19 +236,7 @@ export function PlayerPage({ addressName }: { addressName: string }) {
               />
             )}
         </div>
-        <section className={`${CARD} min-w-0`} aria-labelledby="why-heading">
-          <h2 id="why-heading" className="text-display mb-3 text-base text-white">{t('playerPage.why.heading')}</h2>
-          {source.ingredients.length === 0 ? (
-            <p className="text-sm text-gray-400">{t('common.noCurrentData')}</p>
-          ) : (
-            <IngredientBars ingredients={source.ingredients} list={view as ScoreList} colour={colour} />
-          )}
-          <p className="mt-3 text-xs text-gray-400">{t('whyPanel.note', { noun: cat.noun })}</p>
-          <div className="mt-4 border-t border-[#2a2c33] pt-3">
-            <p className="mb-1 text-[11px] text-gray-400">{t('common.opponentsFaced')}<OpponentsInfo largeTarget /></p>
-            <OpponentsMeter level={opponentsFacedOf(source)} colour={colour} />
-          </div>
-        </section>
+        <WhyThisScore ingredients={source.ingredients} list={view as ScoreList} colour={colour} noun={cat.noun} opponents={source} />
       </div>
 
       <div className="mb-4">
@@ -326,42 +294,5 @@ export function PlayerPage({ addressName }: { addressName: string }) {
 
       <HowCalculatedText id={tabId} inCompetition={view !== 'overall'} list={view as ScoreList} ingredients={source.ingredients.length ? source.ingredients : null} />
     </main>
-  );
-}
-
-/** "Roma 0–0 Sporting CP · Champions League · 8 Dec" then the score and rank change. */
-function LastMatch({ entry, club, matches }: { entry: Extract<ViewEntry, { ranked: true }>; club: string; matches: { kickoff: string; competition: string }[] | null }) {
-  const lang = pageLanguage();
-  const c = entry.change;
-  if (!c || !c.opponent || !c.matchKickoff || c.goalsFor === undefined || c.goalsAgainst === undefined) return null;
-  const home = c.home === false ? c.opponent : club;
-  const away = c.home === false ? club : c.opponent;
-  const homeGoals = c.home === false ? c.goalsAgainst : c.goalsFor;
-  const awayGoals = c.home === false ? c.goalsFor : c.goalsAgainst;
-  const competitionView = matches?.find(m => m.kickoff === c.matchKickoff)?.competition;
-  const competitionCode = competitionView ? leagueCodeOfView(competitionView) : null;
-  const params = { home, away, homeGoals, awayGoals, date: formatDayMonth(lang, c.matchKickoff), competition: competitionCode ? t(`leagues.${competitionCode}.name`) : undefined };
-
-  const parts: string[] = [];
-  if (c.played === false) {
-    parts.push(t('playerPage.lastMatch.didNotPlay'));
-  } else {
-    parts.push(c.scoreBefore === null || c.scoreBefore === undefined
-      ? t('playerPage.lastMatch.scoreNow', { now: formatOneDecimal(lang, entry.score) })
-      : t('playerPage.lastMatch.score', { before: formatOneDecimal(lang, c.scoreBefore), now: formatOneDecimal(lang, entry.score) }));
-    if (c.rankBefore === null) parts.push(t('playerPage.lastMatch.newInRankings'));
-    else if (c.rankBefore !== undefined) {
-      parts.push(c.rankBefore === entry.rank
-        ? t('playerPage.lastMatch.still', { rank: entry.rank })
-        : t(c.rankBefore > entry.rank ? 'playerPage.lastMatch.up' : 'playerPage.lastMatch.down', { rank: c.rankBefore }));
-    }
-  }
-  return (
-    <section className={`${CARD} mb-4`} aria-label={t('playerPage.lastMatch.label')}>
-      <p className="text-sm font-semibold text-white">
-        {t(params.competition ? 'playerPage.lastMatch.line' : 'playerPage.lastMatch.lineNoCompetition', params)}
-      </p>
-      <p className="mt-1 text-sm text-gray-300">{parts.join(t('playerPage.lastMatch.separator'))}</p>
-    </section>
   );
 }

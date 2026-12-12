@@ -1,7 +1,7 @@
 // Checks the player page's rules that need no screen (src/app/data/playerPage.mjs):
 //   node tests/player-page-test.mjs
 import {
-  mainCategory, viewFromParam, viewSlug, METRICS, buildSeries, stepSeries, monthStarts, threeLetterCode, darken, matchesOfView,
+  mainCategory, viewFromParam, viewSlug, METRICS, buildSeries, stepSeries, monthStarts, threeLetterCode, darken, matchesOfView, sharedZeroScales, metricsFor,
 } from '../src/app/data/playerPage.mjs';
 import { parseEntityAddress, entityPath } from '../src/app/data/addresses.mjs';
 
@@ -33,6 +33,21 @@ const st = stepSeries([['2026-08-24', 70], ['2026-09-10', 75], ['2026-10-18', nu
 check('a null leaves a gap: two runs, the first ends where the gap begins, the last reaches the end',
   st.segments.length === 2 && st.segments[0].until === Date.parse('2026-10-18T00:00:00Z') && st.segments[1].until === st.end && st.points.length === 3);
 check('months', monthStarts(st.start, st.end).length === 4 && st.start === Date.UTC(2026, 7, 1));
+
+// ── The club page's chart numbers ───────────────────────────────────────────
+const cm = (kickoff, goalsFor, goalsAgainst, points, competition = 'spain') => ({ kickoff, competition, views: competition === 'spain' ? ['overall', 'spain'] : [competition], opponent: { name: 'X', addressName: 'x' }, home: true, goalsFor, goalsAgainst, result: 'W', points });
+check('club buttons after Top5 Score', same(metricsFor('club').map(x => x.id), ['points', 'goalDifference', 'goalsScored', 'goalsConceded']));
+const club = id => METRICS.club.find(x => x.id === id);
+const games = [cm('2026-08-01', 2, 0, 3), cm('2026-08-08', 0, 3, 0), cm('2026-08-15', 1, 1, 1)];
+const gd = buildSeries(games, club('goalDifference'));
+check('goal difference per match, below zero allowed, with its running total', same(gd.bars.map(b => b.value), [2, -3, 0]) && same(gd.bars.map(b => b.running), [2, -1, -1]));
+check('points, goals scored and goals conceded', same(buildSeries(games, club('points')).bars.map(b => b.value), [3, 0, 1]) && buildSeries(games, club('goalsScored')).total === 3 && buildSeries(games, club('goalsConceded')).total === 4);
+check('club matches of a view: league matches for overall, Champions League matches for its own view',
+  matchesOfView([cm('2026-08-01', 1, 0, 3), cm('2026-09-01', 1, 0, 3, 'champions-league')], 'overall').length === 1 && matchesOfView([cm('2026-08-01', 1, 0, 3), cm('2026-09-01', 1, 0, 3, 'champions-league')], 'champions-league').length === 1);
+const zero = sharedZeroScales([{ min: -3, max: 2 }, { min: -1, max: 2 }]);
+const heightOfZero = sc => (0 - sc.min) / (sc.max - sc.min);
+check('zero sits at the same height on the bars and the running line', Math.abs(heightOfZero(zero[0]) - heightOfZero(zero[1])) < 1e-9 && zero[0].min <= -3 + 1e-9 && zero[1].min <= -1);
+check('nothing below zero: scales run from 0 to the highest value (at least 1)', same(sharedZeroScales([{ min: 0, max: 5 }, { min: 0, max: 0 }]), [{ min: 0, max: 5 }, { min: 0, max: 1 }]));
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log('\nAll player page checks pass.');

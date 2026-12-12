@@ -1,4 +1,5 @@
 import { useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { EntityLink } from '../EntityLink';
 import { LeagueBadge } from '../LeagueBadge';
 import { OpponentsMeter, ScoreRing, ThinBar, statBarFractions } from './charts';
 import { WherePanel, WhyPanel } from './panels';
@@ -35,10 +36,18 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
               choose();
             }
           };
+          // A name with a page is a link, so the card itself can be chosen from the keyboard instead.
+          const linked = Boolean(entry.addressName);
+          const onCardKey = (e: KeyboardEvent) => {
+            if (e.target === e.currentTarget) onNameKey(e);
+          };
           return (
             <li
               key={entry.key}
               onClick={onCardClick}
+              tabIndex={linked ? 0 : undefined}
+              onKeyDown={linked ? onCardKey : undefined}
+              aria-current={linked && isChosen ? 'true' : undefined}
               className="cursor-pointer rounded-xl border-2 bg-[#16181d] p-3 transition-colors hover:bg-[#1b1e24] focus-within:ring-2 focus-within:ring-white/60 sm:p-4"
               style={{ borderColor: isChosen ? colour : '#2a2c33' }}
             >
@@ -59,20 +68,30 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
                 </span>
 
                 <div className="min-w-0">
-                  <button
-                    type="button"
-                    aria-pressed={isChosen}
-                    aria-label={t('rankedCards.chooseLabel', { name: entry.name })}
-                    onClick={e => { e.stopPropagation(); choose(); }}
-                    onKeyDown={onNameKey}
-                    className="block max-w-full truncate rounded text-left text-base font-bold text-white focus:outline-none focus-visible:underline"
-                  >
-                    {entry.name}
-                  </button>
+                  {linked ? (
+                    <EntityLink
+                      kind={category.id === 'clubs' ? 'club' : 'player'}
+                      addressName={entry.addressName}
+                      className="block max-w-full truncate rounded text-left text-base font-bold text-white"
+                    >
+                      {entry.name}
+                    </EntityLink>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-pressed={isChosen}
+                      aria-label={t('rankedCards.chooseLabel', { name: entry.name })}
+                      onClick={e => { e.stopPropagation(); choose(); }}
+                      onKeyDown={onNameKey}
+                      className="block max-w-full truncate rounded text-left text-base font-bold text-white focus:outline-none focus-visible:underline"
+                    >
+                      {entry.name}
+                    </button>
+                  )}
                   <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
                     <LeagueBadge league={entry.league} size={18} />
                     {entry.club !== entry.name && (
-                      <span className="truncate text-xs text-gray-300">{entry.club}</span>
+                      <EntityLink kind="club" addressName={entry.clubAddressName} className="truncate text-xs text-gray-300">{entry.club}</EntityLink>
                     )}
                     <StreakBadge badge={entry.badge} colour={colour} />
                   </div>

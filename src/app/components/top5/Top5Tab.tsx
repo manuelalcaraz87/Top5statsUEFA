@@ -1,4 +1,5 @@
 import { ClubCrest } from '../ClubCrest';
+import { EntityLink } from '../EntityLink';
 import { LeagueBadge } from '../LeagueBadge';
 import { NoCurrentData } from '../NoCurrentData';
 import { CATEGORIES, CATEGORY_ORDER, type CategoryData, type CategoryId, type Top5Entry, type Category, type Top5League, homeClubsCategory } from './top5Data';
@@ -34,8 +35,12 @@ function LeaderCard({ category, leader, loading, lastFiveLabel }: { category: Ca
           <div className="flex min-h-[2.75rem] items-center gap-2.5">
             <ClubCrest club={leader.club} size={36} />
             <div className="min-w-0">
-              <p className="truncate font-semibold text-white">{leader.name}</p>
-              {leader.club !== leader.name && <p className="truncate text-xs text-gray-300">{leader.club}</p>}
+              <p className="truncate font-semibold text-white">
+                <EntityLink kind={category.id === 'clubs' ? 'club' : 'player'} addressName={leader.addressName}>{leader.name}</EntityLink>
+              </p>
+              {leader.club !== leader.name && (
+                <p className="truncate text-xs text-gray-300"><EntityLink kind="club" addressName={leader.clubAddressName}>{leader.club}</EntityLink></p>
+              )}
               {leader.badge && <div className="mt-1"><StreakBadge badge={leader.badge} colour={category.colour} /></div>}
             </div>
           </div>

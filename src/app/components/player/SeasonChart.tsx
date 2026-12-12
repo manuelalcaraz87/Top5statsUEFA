@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NoCurrentData } from '../NoCurrentData';
-import { withAlpha } from '../top5/categoryColours';
+import { CATEGORY_COLOURS, withAlpha } from '../top5/categoryColours';
 import {
-  buildSeries, darken, metricsFor, monthStarts, stepSeries, threeLetterCode,
-  type Category, type MatchRow, type Metric,
+  buildSeries, darken, metricsFor, monthStarts, sharedZeroScales, stepSeries, threeLetterCode,
+  type Category, type ChartMatch, type Metric,
 } from '../../data/playerPage.mjs';
 import { formatDayMonthUtc, formatMonth, formatNumber, formatOneDecimal, formatWeekdayDate } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
@@ -36,16 +36,19 @@ function useWidth() {
 
 type Choice = 'score' | string;
 
-export function SeasonChart({ category, colour, roleNoun, history, matches, lastDay }: {
-  category: Category;
+export function SeasonChart({ category, colour, roleNoun, history, matches, lastDay, subject = 'player' }: {
+  /** A player's role, or "club". */
+  category: Category | 'club';
   colour: string;
   /** Lower-case role, for "last season's typical striker". */
   roleNoun: string;
   history: [string, number | null][];
   /** The matches of the chosen view, oldest first. */
-  matches: MatchRow[];
+  matches: ChartMatch[];
   /** The latest day the page knows about (a day string), so the score line reaches it. */
   lastDay?: string;
+  /** Whose page this is; it words the note under the score line and the key of the bars. */
+  subject?: 'player' | 'club';
 }) {
   const [choice, setChoice] = useState<Choice>('score');
   const metrics = metricsFor(category);
@@ -73,15 +76,15 @@ export function SeasonChart({ category, colour, roleNoun, history, matches, last
         })}
       </div>
       {metric
-        ? <MatchBars metric={metric} matches={matches} colour={colour} />
-        : <ScoreLine history={history} colour={colour} roleNoun={roleNoun} lastDay={lastDay} />}
+        ? <MatchBars metric={metric} matches={matches} colour={colour} subject={subject} />
+        : <ScoreLine history={history} colour={colour} roleNoun={roleNoun} lastDay={lastDay} subject={subject} />}
     </section>
   );
 }
 
 // ── Top5 Score over the season ──────────────────────────────────────────────
 
-function ScoreLine({ history, colour, roleNoun, lastDay }: { history: [string, number | null][]; colour: string; roleNoun: string; lastDay?: string }) {
+function ScoreLine({ history, colour, roleNoun, lastDay, subject }: { history: [string, number | null][]; colour: string; roleNoun: string; lastDay?: string; subject: 'player' | 'club' }) {
   const [ref, width] = useWidth();
   const series = useMemo(() => stepSeries(history, lastDay), [history, lastDay]);
   const lang = pageLanguage();
@@ -137,7 +140,7 @@ function ScoreLine({ history, colour, roleNoun, lastDay }: { history: [string, n
           </svg>
         )}
       </div>
-      <p className="mt-2 text-xs text-gray-400">{t('playerPage.season.scoreNote')}</p>
+      <p className="mt-2 text-xs text-gray-400">{t(subject === 'club' ? 'clubPage.season.scoreNote' : 'playerPage.season.scoreNote')}</p>
       <div className="sr-only">
         <p>{t('playerPage.season.scoreSummary', { count: series.points.length, high: formatOneDecimal(lang, hi.score), highDate: day(hi.t), low: formatOneDecimal(lang, lo.score), lowDate: day(lo.t), now: formatOneDecimal(lang, last.score), nowDate: day(last.t) })}</p>
         <ul>
@@ -152,7 +155,7 @@ function ScoreLine({ history, colour, roleNoun, lastDay }: { history: [string, n
 
 // ── One bar per match ───────────────────────────────────────────────────────
 
-function MatchBars({ metric, matches, colour }: { metric: Metric; matches: MatchRow[]; colour: string }) {
+function MatchBars({ metric, matches, colour, subject }: { metric: Metric; matches: ChartMatch[]; colour: string; subject: 'player' | 'club' }) {
   const [ref, width] = useWidth();
   const [shown, setShown] = useState<number | null>(null);
   const series = useMemo(() => buildSeries(matches, metric), [matches, metric]);
@@ -165,19 +168,32 @@ function MatchBars({ metric, matches, colour }: { metric: Metric; matches: Match
   const name = t(`playerPage.metric.${metric.id}`);
   const clColour = darken(colour, 0.55);
   const hasChampions = bars.some(b => b.match.competition === 'champions-league');
+  // A club's Champions League page has no league matches, so it has no "League" key.
+  const hasLeague = subject === 'player' || bars.some(b => b.match.competition !== 'champions-league');
+  const BELOW_ZERO = CATEGORY_COLOURS.goalkeepers;
   const left = 6, right = 46, top = 22, bottom = 34;
   const w = Math.max(width, 200);
   const plotW = w - left - right;
   const step = plotW / bars.length;
   const bw = Math.max(3, Math.min(30, step * 0.66));
   const cx = (i: number) => left + step * (i + 0.5);
-  const barMax = isPercent ? 100 : Math.max(1, ...bars.map(b => b.value));
-  const lineMax = isPercent ? 100 : Math.max(1, series.total ?? 1);
+  // Bars and running line have their own heights, but zero sits at the same
+  // height on both, so a match below zero hangs under one line.
+  const [barScale, lineScale] = isPercent
+    ? [{ min: 0, max: 100 }, { min: 0, max: 100 }]
+    : sharedZeroScales([
+      { min: Math.min(...bars.map(b => b.value)), max: Math.max(...bars.map(b => b.value)) },
+      { min: Math.min(...bars.map(b => b.running)), max: Math.max(...bars.map(b => b.running)) },
+    ]);
   const plotH = HEIGHT - top - bottom;
-  const yBar = (v: number) => top + 4 + (1 - v / barMax) * (plotH - 4);
-  const yLine = (v: number) => top + 4 + (1 - v / lineMax) * (plotH - 4);
+  const scaled = (v: number, s: { min: number; max: number }) => top + 4 + (1 - (v - s.min) / (s.max - s.min)) * (plotH - 4);
+  const yBar = (v: number) => scaled(v, barScale);
+  const yLine = (v: number) => scaled(v, lineScale);
+  const baseline = yBar(0);
   const rotate = step < 26;
-  const fmt = (v: number) => (isPercent ? `${formatNumber(lang, Math.round(v))}` : formatNumber(lang, v));
+  // A number below zero gets a real minus sign, never colour alone.
+  const signedNumber = (v: number) => (v < 0 ? `−${formatNumber(lang, -v)}` : formatNumber(lang, v));
+  const fmt = (v: number) => (isPercent ? `${formatNumber(lang, Math.round(v))}` : signedNumber(v));
   // A value is written above a bar only where it fits. Latest bar first, then
   // the highest, then the rest left to right; a label is skipped when it would
   // come within a few pixels of one already chosen. Every value stays available
@@ -194,8 +210,8 @@ function MatchBars({ metric, matches, colour }: { metric: Metric; matches: Match
   }
   const fullValue = (b: (typeof bars)[number]) => isPercent
     ? t('playerPage.chart.percentOf', { value: formatOneDecimal(lang, b.value), num: b.num ?? 0, den: b.den ?? 0 })
-    : formatNumber(lang, b.value);
-  const endText = isPercent ? formatOneDecimal(lang, series.total ?? 0) : formatNumber(lang, series.total ?? 0);
+    : signedNumber(b.value);
+  const endText = isPercent ? formatOneDecimal(lang, series.total ?? 0) : signedNumber(series.total ?? 0);
   const linePoints = bars.map((b, i) => `${cx(i)},${yLine(b.running)}`).join(' ');
 
   const tip = shown !== null ? bars[shown] : null;
@@ -205,7 +221,7 @@ function MatchBars({ metric, matches, colour }: { metric: Metric; matches: Match
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-300">
-        <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: colour }} />{t('playerPage.chart.league')}</span>
+        {hasLeague && <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: colour }} />{t('playerPage.chart.league')}</span>}
         {hasChampions && <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: clColour }} />{t('playerPage.chart.championsLeague')}</span>}
         <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-4" style={{ backgroundColor: LINE }} />{isPercent ? t('playerPage.chart.seasonSoFar') : t('playerPage.chart.runningTotal')}</span>
       </div>
@@ -213,15 +229,19 @@ function MatchBars({ metric, matches, colour }: { metric: Metric; matches: Match
         {width > 0 && (
           <svg width={w} height={HEIGHT} aria-hidden="true" className="block max-w-full" onKeyDown={e => { if (e.key === 'Escape') setShown(null); }}>
             <line x1={left} x2={w - right} y1={HEIGHT - bottom} y2={HEIGHT - bottom} stroke={GRID} strokeWidth="1" />
+            {baseline < HEIGHT - bottom - 1 && <line x1={left} x2={w - right} y1={baseline} y2={baseline} stroke={MUTED} strokeWidth="1" />}
             {bars.map((b, i) => {
               const isCl = b.match.competition === 'champions-league';
-              const top0 = yBar(b.value);
+              const below = b.value < 0;
+              const yValue = yBar(b.value);
+              const barTop = below ? baseline : yValue;
+              const barHeight = Math.max(1.5, Math.abs(yValue - baseline));
               const code = threeLetterCode(b.match.opponent.name);
               return (
                 <g key={b.match.kickoff} tabIndex={0} focusable="true" onPointerEnter={() => setShown(i)} onClick={() => setShown(i)} onFocus={() => setShown(i)} style={{ outline: 'none', cursor: 'pointer' }}>
                   <rect x={cx(i) - step / 2} y={top} width={step} height={HEIGHT - top - bottom + 24} fill="transparent" />
-                  <rect x={cx(i) - bw / 2} y={top0} width={bw} height={Math.max(1.5, HEIGHT - bottom - top0)} rx="2" fill={isCl ? clColour : colour} stroke={shown === i ? '#ffffff' : 'none'} strokeWidth="1.5" />
-                  {labelled.has(i) && <text x={cx(i)} y={top0 - 4} textAnchor="middle" fontSize="10.5" fontWeight="600" fill="#ffffff">{fmt(b.value)}</text>}
+                  <rect x={cx(i) - bw / 2} y={below ? barTop : Math.min(barTop, baseline - 1.5)} width={bw} height={barHeight} rx="2" fill={below ? BELOW_ZERO : isCl ? clColour : colour} stroke={shown === i ? '#ffffff' : 'none'} strokeWidth="1.5" />
+                  {labelled.has(i) && <text x={cx(i)} y={below ? baseline - 4 : yValue - 4} textAnchor="middle" fontSize="10.5" fontWeight="600" fill="#ffffff">{fmt(b.value)}</text>}
                   <text
                     x={rotate ? cx(i) + 3 : cx(i)} y={rotate ? HEIGHT - bottom + 8 : HEIGHT - bottom + 13} fontSize="9.5" fill={shown === i ? '#ffffff' : MUTED}
                     textAnchor={rotate ? 'end' : 'middle'}

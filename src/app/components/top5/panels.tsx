@@ -74,7 +74,7 @@ export function WherePanel({ entries, category }: { entries: Top5Entry[]; catego
   );
 }
 
-function signed(n: number): string {
+export function signed(n: number): string {
   if (n === 0) return t('whyPanel.adjustmentNone');
   return t(n > 0 ? 'whyPanel.adjustmentUp' : 'whyPanel.adjustmentDown', { value: formatOneDecimal(pageLanguage(), Math.abs(n)) });
 }

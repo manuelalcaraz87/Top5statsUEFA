@@ -82,6 +82,15 @@ export const METRICS = {
   ],
 };
 
+// A club's chart buttons after "Top5 Score": one bar per match, from the club's own match list.
+const clubNumber = key => m => (typeof m[key] === 'number' ? m[key] : null);
+METRICS.club = [
+  count('points', clubNumber('points')),
+  count('goalDifference', m => (typeof m.goalsFor === 'number' && typeof m.goalsAgainst === 'number' ? m.goalsFor - m.goalsAgainst : null)),
+  count('goalsScored', clubNumber('goalsFor')),
+  count('goalsConceded', clubNumber('goalsAgainst')),
+];
+
 /** The numbers shown in the matches table, by role (minutes have a column of their own). */
 export const TABLE_METRICS = {
   striker: ['goals', 'shotsOnTarget', 'assists', 'keyPasses'],
@@ -90,6 +99,7 @@ export const TABLE_METRICS = {
   goalkeeper: ['saves', 'savePct', 'goalsConceded', 'cleanSheets'],
 };
 
+/** Category is a player role or "club". */
 export function metricsFor(category) {
   return METRICS[category] ?? [];
 }
@@ -156,6 +166,19 @@ export function stepSeries(history, lastDay) {
     run.points.push(p);
   }
   return { segments, points: points.filter(p => p.score !== null), start, end };
+}
+
+/**
+ * The vertical scales of a bar chart that may go below zero. `ranges` is one
+ * { min, max } per series (the bars, the running line). Returns, per series, the
+ * lowest and highest value of its scale, chosen so that zero sits at the same
+ * height on every series. With nothing below zero every scale runs from 0 up
+ * to the series' highest value (at least 1).
+ */
+export function sharedZeroScales(ranges) {
+  const spans = ranges.map(r => ({ lo: Math.min(0, r.min), hi: Math.max(1, r.max) }));
+  const below = Math.max(...spans.map(s => -s.lo / (s.hi - s.lo)));
+  return spans.map(s => ({ min: below > 0 ? -(below / (1 - below)) * s.hi : 0, max: s.hi }));
 }
 
 /** The first day of each month inside [start, end], as ms (UTC). */

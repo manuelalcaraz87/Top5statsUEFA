@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ClubCrest } from '../ClubCrest';
+import { EntityLink } from '../EntityLink';
 import { LeagueBadge } from '../LeagueBadge';
 import { OpponentsMeter, ScoreChip } from './charts';
 import { StreakBadge } from './StreakBadge';
@@ -235,10 +236,12 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
                   <div className="flex items-center gap-2.5">
                     <ClubCrest club={entry.club} size={28} />
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-gray-100">{entry.name}</p>
+                      <p className="truncate font-medium text-gray-100">
+                        <EntityLink kind={category.id === 'clubs' ? 'club' : 'player'} addressName={entry.addressName}>{entry.name}</EntityLink>
+                      </p>
                       <div className="mt-0.5 flex items-center gap-1.5">
                         {entry.club !== entry.name && (
-                          <span className="truncate text-xs text-gray-400">{entry.club}</span>
+                          <EntityLink kind="club" addressName={entry.clubAddressName} className="truncate text-xs text-gray-400">{entry.club}</EntityLink>
                         )}
                         <LeagueBadge league={entry.league} size={16} />
                       </div>

@@ -1,4 +1,5 @@
 import { ClubCrest } from './ClubCrest';
+import { EntityLink } from './EntityLink';
 import { StatusLine } from './MatchCard';
 import { ScoreChip } from './top5/charts';
 import { CATEGORIES, type CategoryId } from './top5/top5Data';
@@ -13,7 +14,7 @@ import {
 } from '../services/matchPanelData';
 import type { NormalizedMatch } from '../services/footballDataService';
 import type { MatchEvent, MatchDetails, StatKey } from '../services/liveMatchService';
-import { matchesThroughOf, useFastScoresChecks, useScores } from '../services/scoresService';
+import { clubAddressName, matchesThroughOf, useFastScoresChecks, useScores } from '../services/scoresService';
 import { useMatchDetails } from '../hooks/useMatches';
 
 // The panel that opens from a match card: both clubs' strength, four key
@@ -47,11 +48,11 @@ function Strength({ value }: { value?: number }) {
   );
 }
 
-function ClubHeader({ name, strength, align }: { name: string; strength?: number; align: 'left' | 'right' }) {
+function ClubHeader({ name, address, strength, align }: { name: string; address: string | null; strength?: number; align: 'left' | 'right' }) {
   return (
     <div className={`flex min-w-0 flex-col gap-1.5 ${align === 'right' ? 'items-end text-right' : 'items-start text-left'}`}>
       <ClubCrest club={name} size={36} />
-      <p className="max-w-full break-words text-sm font-bold leading-tight text-white">{name}</p>
+      <p className="max-w-full break-words text-sm font-bold leading-tight text-white"><EntityLink kind="club" addressName={address}>{name}</EntityLink></p>
       <Strength value={strength} />
     </div>
   );
@@ -111,8 +112,8 @@ function PlayerSide({ category, player, align, viewLeague }: { category: PlayerC
         <p className="text-sm text-[#94a3b8]">{t('common.noCurrentData')}</p>
       ) : (
         <>
-          <p className="break-words text-base font-bold leading-tight text-white">{player.name}</p>
-          <p className="text-xs text-gray-300">{player.club}</p>
+          <p className="break-words text-base font-bold leading-tight text-white"><EntityLink kind="player" addressName={player.addressName}>{player.name}</EntityLink></p>
+          <p className="text-xs text-gray-300"><EntityLink kind="club" addressName={player.clubAddressName}>{player.club}</EntityLink></p>
           <div className={`mt-1 flex flex-col items-start gap-0.5 ${right ? 'sm:items-end' : ''}`}>
             <ScoreChip score={player.score} colour={tab.colour} gold={player.rank === 1} />
             <span className="text-[11px] leading-tight text-gray-400">{t('common.topScore')}</span>
@@ -153,13 +154,13 @@ function MatchupRow({ label, left, right, viewLeague }: {
   );
 }
 
-function RankedGroup({ club, players }: { club: string; players: RankedPlayer[] }) {
+function RankedGroup({ club, address, players }: { club: string; address: string | null; players: RankedPlayer[] }) {
   if (players.length === 0) return null;
   return (
     <div className="rounded-xl border border-[#2a2c33] bg-[#16181d] p-3">
       <div className="mb-2 flex items-center gap-2">
         <ClubCrest club={club} size={22} />
-        <h4 className="text-sm font-bold text-white">{club}</h4>
+        <h4 className="text-sm font-bold text-white"><EntityLink kind="club" addressName={address}>{club}</EntityLink></h4>
       </div>
       <ul className="divide-y divide-[#2a2c33]">
         {players.map(p => {
@@ -167,7 +168,7 @@ function RankedGroup({ club, players }: { club: string; players: RankedPlayer[] 
           return (
             <li key={`${p.category}-${p.name}`} className="flex items-center justify-between gap-3 py-1.5">
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-white">{p.name}</p>
+                <p className="truncate text-sm font-semibold text-white"><EntityLink kind="player" addressName={p.addressName}>{p.name}</EntityLink></p>
                 <p className="text-[11px] text-gray-400">
                   <span style={{ color: tab.colour }}>{tab.leaderLabel}</span> · {ordinal(p.rank)}
                 </p>
@@ -296,7 +297,7 @@ export function MatchPanel({ match, homeStrength, awayStrength, onClose }: Match
               : t('matchPanel.description', { home: match.homeTeam, away: match.awayTeam })}
           </DialogDescription>
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-3">
-            <ClubHeader name={match.homeTeam} strength={homeStrength} align="left" />
+            <ClubHeader name={match.homeTeam} address={clubAddressName(scores, match.homeTeam)} strength={homeStrength} align="left" />
             <div className="flex flex-col items-center gap-1 pt-1 text-center">
               <StatusLine match={match} />
               {hasScore(match) && (
@@ -305,7 +306,7 @@ export function MatchPanel({ match, homeStrength, awayStrength, onClose }: Match
                 </p>
               )}
             </div>
-            <ClubHeader name={match.awayTeam} strength={awayStrength} align="right" />
+            <ClubHeader name={match.awayTeam} address={clubAddressName(scores, match.awayTeam)} strength={awayStrength} align="right" />
           </div>
         </div>
 
@@ -329,8 +330,8 @@ export function MatchPanel({ match, homeStrength, awayStrength, onClose }: Match
           <section aria-label={t('matchPanel.rankedHeading', { competition: viewName })}>
             <h3 className="text-display mb-2 text-sm text-white">{t('matchPanel.rankedHeading', { competition: viewName })}</h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <RankedGroup club={match.homeTeam} players={data.homeRanked} />
-              <RankedGroup club={match.awayTeam} players={data.awayRanked} />
+              <RankedGroup club={match.homeTeam} address={clubAddressName(scores, match.homeTeam)} players={data.homeRanked} />
+              <RankedGroup club={match.awayTeam} address={clubAddressName(scores, match.awayTeam)} players={data.awayRanked} />
             </div>
           </section>
         )}

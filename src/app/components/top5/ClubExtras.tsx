@@ -9,7 +9,7 @@ const letter = (r: string) => (hasText(`form.${r}`) ? t(`form.${r}`) : r);
 const word = (r: string) => (r in WORDS ? t(`form.${WORDS[r]}`) : r);
 
 /** A club's last five results and (home page) Champions League record. Nothing when it has neither. */
-export function ClubExtras({ entry, lastFiveLabel }: { entry: Top5Entry; lastFiveLabel: string }) {
+export function ClubExtras({ entry, lastFiveLabel }: { entry: Pick<Top5Entry, 'form' | 'championsLeague' | 'clAdjustment'>; lastFiveLabel: string }) {
   const form = entry.form && entry.form.length > 0 ? entry.form : null;
   const cl = entry.championsLeague;
   if (!form && !cl) return null;

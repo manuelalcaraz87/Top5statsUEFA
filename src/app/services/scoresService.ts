@@ -50,6 +50,8 @@ export interface ScoreBadge { key: string; count: number; label: string; detail:
 
 export interface ScoreEntry {
   rank: number;
+  /** The address of this player's or club's page (/players/<addressName>/); missing in older copies of the file. */
+  addressName?: string;
   name: string;
   club: string;
   /** Full competition name as written in the file, e.g. "Premier League". */
@@ -73,6 +75,8 @@ export interface ScoreEntry {
 
 /** One club's best player in a category, as listed in the file's optional clubLeaders. */
 export interface ClubLeader {
+  /** The address of the player's page; missing in older copies of the file. */
+  addressName?: string;
   name: string;
   score: number;
   /** Rank in the view's published list (e.g. 12 = 12th in La Liga). */
@@ -436,6 +440,24 @@ export function clubScoreIndex(scores: ScoresFile | null, lists: ScoreList[]): M
     }
   }
   return index;
+}
+
+const ALL_LISTS: ScoreList[] = ['overall', 'england', 'spain', 'italy', 'germany', 'france', 'champions-league'];
+const addressIndexes = new WeakMap<ScoresFile, Map<string, ScoreEntry>>();
+
+/**
+ * The address of a club's page (barcelona, ...) from a club's name in any spelling,
+ * found through the club entries of the scores file; null when the file has no
+ * such club or no address for it. Makes no request.
+ */
+export function clubAddressName(scores: ScoresFile | null, name: string): string | null {
+  if (!scores) return null;
+  let index = addressIndexes.get(scores);
+  if (!index) {
+    index = clubScoreIndex(scores, ALL_LISTS);
+    addressIndexes.set(scores, index);
+  }
+  return findClubScore(index, name)?.addressName ?? null;
 }
 
 /** The score entry for a club name from football-data.org, or undefined. */
