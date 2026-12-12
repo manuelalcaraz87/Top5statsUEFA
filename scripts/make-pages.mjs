@@ -2,10 +2,10 @@
 // GitHub Pages cannot rewrite addresses, so this writes a copy of the built
 // index.html into a folder for every address in src/app/data/addresses.mjs
 // (with that address's own title and canonical link), plus a real 404.html.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { t } from '../src/app/text/text.mjs';
-import { allAddresses, parseAddress, pageInfo, SITE_URL } from '../src/app/data/addresses.mjs';
+import { allAddresses, parseAddress, pageInfo, entityPageInfo, entityPath, ENTITY_KINDS, SITE_URL } from '../src/app/data/addresses.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const template = readFileSync(dist + 'index.html', 'utf8');
@@ -32,6 +32,23 @@ for (const path of allAddresses()) {
   count++;
 }
 
+// A page for every player and club in the two indexes the data step put in dist/data.
+let entityCount = 0;
+for (const { kind, index, list } of ENTITY_KINDS) {
+  const file = dist + 'data/' + index;
+  if (!existsSync(file)) throw new Error(`dist/data/${index} is missing: run the "Fetch latest data" step before this one`);
+  const entries = JSON.parse(readFileSync(file, 'utf8'))[list];
+  if (!Array.isArray(entries) || entries.length === 0) throw new Error(`dist/data/${index} has no "${list}" list`);
+  for (const { addressName, name } of entries) {
+    if (!/^[a-z0-9-]+$/.test(addressName)) throw new Error(`Unsafe address name in ${index}: ${addressName}`);
+    const { title, canonical } = entityPageInfo(kind, addressName, name);
+    const path = entityPath(kind, addressName);
+    mkdirSync(dist + path.slice(1), { recursive: true });
+    writeFileSync(dist + path.slice(1) + 'index.html', withHead(template, title, canonical));
+    entityCount++;
+  }
+}
+
 writeFileSync(dist + '404.html', `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -54,4 +71,4 @@ a{color:#fff}
 </body>
 </html>
 `);
-console.log(`Wrote ${count} address pages and 404.html`);
+console.log(`Wrote ${count} address pages, ${entityCount} player and club pages, and 404.html`);

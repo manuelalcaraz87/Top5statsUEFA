@@ -48,11 +48,6 @@ jobs:
           VITE_CF_ANALYTICS_TOKEN: ${{ vars.VITE_CF_ANALYTICS_TOKEN }}
         run: pnpm build
 
-      - name: Write a page for every address
-        run: |
-          node scripts/make-pages.mjs
-          node tests/addresses-test.mjs
-
       - name: Fetch latest data
         env:
           GH_TOKEN: ${{ github.token }}
@@ -66,6 +61,11 @@ jobs:
             "https://api.github.com/repos/${{ github.repository }}/tarball/data" \
             | tar -xz --strip-components=1 -C dist/data
           node -e "const fs=require('fs'); const s=JSON.parse(fs.readFileSync('dist/data/scores.json','utf8')); if(!s.generatedAt||!s.categories){console.error('scores.json is missing generatedAt or categories');process.exit(1)} for(const f of ['players-index.json','clubs-index.json']){JSON.parse(fs.readFileSync('dist/data/'+f,'utf8'))} console.log('data OK, scores generated', s.generatedAt)"
+
+      - name: Write a page for every address
+        run: |
+          node scripts/make-pages.mjs
+          node tests/addresses-test.mjs
 
       - name: Preserve custom domain
         run: |

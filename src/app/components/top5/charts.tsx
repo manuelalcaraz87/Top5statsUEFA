@@ -16,7 +16,7 @@ const TRACK = '#2d2f36';
  * Score ring: a ring filled in proportion to the score (out of 100), the score
  * as normal text in the middle and "Top5 Score" underneath.
  */
-export function ScoreRing({ score, colour, size = 72, gold = false }: { score: number | null; colour: string; size?: number; gold?: boolean }) {
+export function ScoreRing({ score, colour, size = 72, gold = false, label }: { score: number | null; colour: string; size?: number; gold?: boolean; label?: string }) {
   const radius = 16;
   const circumference = 2 * Math.PI * radius;
   const fraction = score === null ? 0 : Math.min(1, Math.max(0, score / 100));
@@ -44,7 +44,7 @@ export function ScoreRing({ score, colour, size = 72, gold = false }: { score: n
           )}
         </span>
       </div>
-      <span className="text-[11px] font-semibold leading-none" style={{ color: colour }}>{t('common.topScore')}</span>
+      <span className="text-[11px] font-semibold leading-none" style={{ color: colour }}>{label ?? t('common.topScore')}</span>
     </div>
   );
 }

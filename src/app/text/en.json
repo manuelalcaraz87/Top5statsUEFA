@@ -4,6 +4,8 @@
     "description": "Top5Stats is an independent site showing the top 5 teams, scorers, assist providers, defenders and goalkeepers across the top 5 European football leagues and the Champions League.",
     "title": {
       "league": "{league} · Top5Stats",
+      "player": "{name} · Top5 Score · Top5Stats",
+      "club": "{name} · Top5Stats",
       "tab": {
         "clubs": "Clubs · Top5Stats",
         "strikers": "Strikers · Top5Stats",
@@ -398,5 +400,117 @@
   },
   "ingredientsShort": {
     "strikerGoals90": "Goals per 90"
+  },
+  "clubPage": {
+    "comingSoon": "Club page coming soon."
+  },
+  "playerPage": {
+    "loadError": {
+      "heading": "This page could not be loaded",
+      "body": "The data for this page is not available right now. Check your connection and try again.",
+      "retry": "Try again"
+    },
+    "breadcrumb": "Breadcrumb",
+    "competitions": {
+      "label": "Competitions",
+      "all": "All competitions"
+    },
+    "lastTopScore": "Last Top5 Score",
+    "rank": {
+      "europe": "No. {rank} {role} in Europe",
+      "league": "No. {rank} {role} in {league}",
+      "championsLeague": "No. {rank} {role} in the Champions League"
+    },
+    "aboveBest": "Above 90: better than last season's best",
+    "notRanked": {
+      "heading": "Not currently ranked",
+      "body": "He has played fewer than half of his team's minutes this season, so he is not in the rankings right now. The numbers below are from {date}, the last day he was ranked. This page returns to normal as soon as he qualifies again."
+    },
+    "lastMatch": {
+      "label": "Last match",
+      "line": "{home} {homeGoals}–{awayGoals} {away} · {competition} · {date}",
+      "lineNoCompetition": "{home} {homeGoals}–{awayGoals} {away} · {date}",
+      "score": "Score {before} → {now}",
+      "scoreNow": "Score {now}",
+      "still": "still No. {rank}",
+      "up": "up from No. {rank}",
+      "down": "down from No. {rank}",
+      "newInRankings": "new in the rankings",
+      "didNotPlay": "did not play",
+      "separator": " · "
+    },
+    "stats": {
+      "heading": "Season stats"
+    },
+    "matchesError": "The match list for this player could not be loaded.",
+    "why": {
+      "heading": "Why this score"
+    },
+    "alsoCreator": {
+      "heading": "Also ranked as a creator"
+    },
+    "byCompetition": {
+      "heading": "By competition",
+      "rank": "No. {rank}",
+      "notRanked": "Not currently ranked"
+    },
+    "season": {
+      "heading": "This season",
+      "buttons": "Choose what the chart shows",
+      "bestLine": "last season's best",
+      "typicalLine": "last season's typical {role}",
+      "scoreNote": "The line steps when his Top5 Score changes after a match. A gap means he was not ranked.",
+      "scoreSummary": "Top5 Score over the season, {count} changes. Highest {high} on {highDate}, lowest {low} on {lowDate}, latest {now} on {nowDate}.",
+      "scorePoint": "{date}: {score}",
+      "scoreGap": "{date}: not ranked from this day"
+    },
+    "metric": {
+      "goals": "Goals",
+      "shotsOnTarget": "Shots on target",
+      "assists": "Assists",
+      "keyPasses": "Key passes",
+      "minutes": "Minutes",
+      "dribbles": "Successful dribbles",
+      "passAccuracy": "Pass accuracy",
+      "tackles": "Tackles",
+      "interceptions": "Interceptions",
+      "duelsWonPct": "Duels won %",
+      "blocks": "Blocks",
+      "teamCleanSheets": "Team clean sheets",
+      "saves": "Saves",
+      "savePct": "Save %",
+      "goalsConceded": "Goals conceded",
+      "cleanSheets": "Clean sheets"
+    },
+    "chart": {
+      "league": "League",
+      "championsLeague": "Champions League",
+      "runningTotal": "Running total",
+      "seasonSoFar": "Season so far",
+      "percentOf": "{value}% ({num} of {den})",
+      "vsHome": "v {opponent} (home)",
+      "vsAway": "at {opponent} (away)",
+      "result": "Result {for}–{against}",
+      "hint": "Tap or hover a bar to see the match.",
+      "skipped": {
+        "one": "1 match is left out because it has no figure for this.",
+        "other": "{count} matches are left out because they have no figure for this."
+      },
+      "summaryCount": "{metric} in each of {count} matches, with a running total. Season total {total}.",
+      "summaryPercent": "{metric} in each of {count} matches, with the season so far. Season so far {total}%.",
+      "line": "{date}, {opponent}, {for}–{against}: {metric} {value}"
+    },
+    "matches": {
+      "heading": "Matches",
+      "scrollLabel": "Matches table, scrolls sideways",
+      "date": "Date",
+      "opponent": "Opponent",
+      "result": "Result",
+      "minutes": "Min",
+      "home": "Home",
+      "away": "Away",
+      "showFewer": "Show only the latest {count}",
+      "showAll": "Show all {count} matches"
+    }
   }
 }

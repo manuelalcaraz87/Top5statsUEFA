@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
-import { addressPath, pageInfo, parseAddress, LEAGUE_ADDRESSES } from './data/addresses.mjs';
+import { addressPath, pageInfo, parseAddress, parseEntityAddress, LEAGUE_ADDRESSES } from './data/addresses.mjs';
 import { SiteLogo } from './components/SiteLogo';
 import { MatchesSection } from './components/MatchesSection';
 import { TopStatsSection } from './components/TopStatsSection';
 import { LeagueBadge } from './components/LeagueBadge';
 import { LeaguePage } from './components/LeaguePage';
+import { PlayerPage } from './components/player/PlayerPage';
+import { ClubPage } from './components/player/ClubPage';
 import { t } from './text/text.mjs';
 
 // League names come from the wording file, by id.
@@ -28,7 +30,8 @@ function SiteFooter() {
 export default function App() {
   const { pathname } = useLocation();
   // The page shown comes from the address.
-  const address = parseAddress(pathname);
+  const entity = parseEntityAddress(pathname);
+  const address = entity ? null : parseAddress(pathname);
   const selectedLeague = leagues.find(l => l.id === address?.league?.code) ?? leagues[0];
   const activeView: 'home' | 'league' = address?.league ? 'league' : 'home';
 
@@ -80,7 +83,7 @@ export default function App() {
     );
   }
 
-  if (!address) return <Navigate to="/" replace />;
+  if (!address && !entity) return <Navigate to="/" replace />;
 
   return (
     <div className="min-h-screen bg-[#0d0d0d]">
@@ -128,16 +131,23 @@ export default function App() {
         </div>
       </nav>
 
+      {/* Player and club pages: no match strip and no match requests. Only the site's own data files are read. */}
+      {entity ? (
+        entity.kind === 'player' ? <PlayerPage key={entity.addressName} addressName={entity.addressName} /> : <ClubPage key={entity.addressName} addressName={entity.addressName} />
+      ) : (
+      <>
       {/* Match strip: at the top of every page (home and every league page) */}
       <MatchesSection onlyLeagueId={activeView === 'league' ? selectedLeague.id : undefined} />
 
       {activeView === 'home' ? (
         /* Main Stats (social feed hidden pending redesign) */
         <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <TopStatsSection tab={address.tab.id} />
+          <TopStatsSection tab={address!.tab.id} />
         </div>
       ) : (
-        <LeaguePage league={selectedLeague} tab={address.tab.id} />
+        <LeaguePage league={selectedLeague} tab={address!.tab.id} />
+      )}
+      </>
       )}
 
       <SiteFooter />

@@ -4,9 +4,9 @@ import { LeagueBadge } from '../LeagueBadge';
 import { OpponentsMeter, ScoreChip } from './charts';
 import { StreakBadge } from './StreakBadge';
 import {
-  FILE_CATEGORY, findFileEntry, formatWeight, ingredientName, listForLeague, listFromEntryKey, matchesThroughOf, rankMove, useScores,
+  FILE_CATEGORY, findFileEntry, formatWeight, ingredientName, leagueIdForList, listForLeague, listFromEntryKey, matchesThroughOf, rankMove, useScores,
 } from '../../services/scoresService';
-import type { Ingredient, ScoresFile } from '../../services/scoresService';
+import type { Ingredient, ScoreList, ScoresFile } from '../../services/scoresService';
 import type { Category, CategoryData, CategoryId, StatValue, Top5Entry } from './top5Data';
 import { formatDateTime, formatNumber, formatWeekdayDateTime } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
@@ -43,7 +43,7 @@ export function LastUpdated({ time }: { time: Date | null }) {
 }
 
 /** Small info button beside "Opponents faced". Opens on click or focus; closes on Escape or clicking away. */
-export function OpponentsInfo() {
+export function OpponentsInfo({ largeTarget = false }: { largeTarget?: boolean }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number; width: number }>({ top: 0, left: 0, width: 256 });
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -93,7 +93,7 @@ export function OpponentsInfo() {
         aria-expanded={open}
         onClick={show}
         onFocus={show}
-        className="ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full border border-gray-500 align-middle text-[10px] font-semibold leading-none text-gray-300 hover:border-gray-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-300"
+        className={`relative ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full border border-gray-500 align-middle text-[10px] font-semibold leading-none text-gray-300 hover:border-gray-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-300${largeTarget ? " before:absolute before:-inset-3.5 before:content-['']" : ''}`}
       >
         i
       </button>
@@ -120,8 +120,12 @@ function liveIngredients(scores: ScoresFile | null, id: CategoryId, leagueId?: s
 
 export function HowCalculated({ id, inCompetition, leagueId }: { id: CategoryId; inCompetition: boolean; leagueId?: string }) {
   const { scores } = useScores();
-  const ingredients = liveIngredients(scores, id, leagueId);
-  const list = listForLeague(leagueId);
+  return <HowCalculatedText id={id} inCompetition={inCompetition} list={listForLeague(leagueId)} ingredients={liveIngredients(scores, id, leagueId)} />;
+}
+
+/** The explanation itself. Takes its ingredients as given, so a page that must not load the scores file can use it. */
+export function HowCalculatedText({ id, inCompetition, list, ingredients }: { id: CategoryId; inCompetition: boolean; list: ScoreList; ingredients: Ingredient[] | null }) {
+  const leagueId = leagueIdForList(list) ?? undefined;
   let sentences: string[];
   if (id === 'clubs') {
     sentences = inCompetition

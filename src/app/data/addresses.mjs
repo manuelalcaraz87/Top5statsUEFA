@@ -65,3 +65,37 @@ export function pageInfo(league, tab) {
   else title = league ? t(`pages.title.leagueTab.${tab.id}`, { league: leagueName }) : t(`pages.title.tab.${tab.id}`);
   return { title, canonical };
 }
+
+// ── Player and club pages ───────────────────────────────────────────────────
+// One page per entry in players-index.json and clubs-index.json (published
+// under /data/). The page file name is the entry's addressName.
+
+export const ENTITY_KINDS = [
+  { kind: 'player', folder: 'players', index: 'players-index.json', list: 'players' },
+  { kind: 'club', folder: 'clubs', index: 'clubs-index.json', list: 'clubs' },
+];
+
+/** Path like "/players/donyell-malen-249/". */
+export function entityPath(kind, addressName) {
+  const { folder } = ENTITY_KINDS.find(k => k.kind === kind);
+  return `/${folder}/${addressName}/`;
+}
+
+/** Turns a URL path into { kind, addressName }, or null if it is not a player or club address. */
+export function parseEntityAddress(pathname) {
+  const parts = pathname.split('/').filter(Boolean);
+  if (parts.length !== 2) return null;
+  const found = ENTITY_KINDS.find(k => k.folder === parts[0]);
+  if (!found) return null;
+  let addressName = parts[1];
+  try { addressName = decodeURIComponent(addressName); } catch { return null; }
+  return { kind: found.kind, addressName };
+}
+
+/** Page title and canonical link of one player or club page (the canonical never has ?c=). */
+export function entityPageInfo(kind, addressName, name) {
+  return {
+    title: t(kind === 'player' ? 'pages.title.player' : 'pages.title.club', { name }),
+    canonical: SITE_URL + entityPath(kind, addressName),
+  };
+}
