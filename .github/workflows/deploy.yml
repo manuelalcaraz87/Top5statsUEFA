@@ -50,14 +50,19 @@ jobs:
           node scripts/make-pages.mjs
           node tests/addresses-test.mjs
 
-      - name: Fetch latest scores
+      - name: Fetch latest data
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p dist/data
-          curl -fsSL --retry 3             -H "Authorization: Bearer ${GH_TOKEN}"             -H "Accept: application/vnd.github.raw"             "https://api.github.com/repos/${{ github.repository }}/contents/scores.json?ref=data"             -o dist/data/scores.json
-          node -e "const s=JSON.parse(require('fs').readFileSync('dist/data/scores.json','utf8')); if(!s.generatedAt||!s.categories){process.exit(1)} console.log('scores.json OK, generated', s.generatedAt)"
+          # One download of the whole data branch, unpacked in place (same layout).
+          curl -fsSL --retry 3 \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/tarball/data" \
+            | tar -xz --strip-components=1 -C dist/data
+          node -e "const fs=require('fs'); const s=JSON.parse(fs.readFileSync('dist/data/scores.json','utf8')); if(!s.generatedAt||!s.categories){console.error('scores.json is missing generatedAt or categories');process.exit(1)} for(const f of ['players-index.json','clubs-index.json']){JSON.parse(fs.readFileSync('dist/data/'+f,'utf8'))} console.log('data OK, scores generated', s.generatedAt)"
 
       - name: Preserve custom domain
         run: |
