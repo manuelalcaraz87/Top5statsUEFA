@@ -90,7 +90,9 @@ function ScoreLine({ history, colour, roleNoun, lastDay }: { history: [string, n
   const scores = series.points.map(p => p.score);
   const yMin = Math.max(0, Math.floor((Math.min(...scores, 50) - 6) / 10) * 10);
   const yMax = 100;
-  const left = 6, right = 44, top = 14, bottom = 30;
+  // The right-hand gutter holds the latest score and, beside it, the "90" and
+  // "50" tags of the two dashed lines. Nothing is written over the plot itself.
+  const left = 6, right = 70, top = 14, bottom = 30;
   const w = Math.max(width, 200);
   const x = (tm: number) => left + ((tm - series.start) / (series.end - series.start)) * (w - left - right);
   const y = (v: number) => top + (1 - (v - yMin) / (yMax - yMin)) * (HEIGHT - top - bottom);
@@ -108,13 +110,17 @@ function ScoreLine({ history, colour, roleNoun, lastDay }: { history: [string, n
 
   return (
     <div>
+      <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-300">
+        <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-0 w-4 border-t border-dashed" style={{ borderColor: MUTED }} />90 · {t('playerPage.season.bestLine')}</span>
+        <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-0 w-4 border-t border-dashed" style={{ borderColor: MUTED }} />50 · {t('playerPage.season.typicalLine', { role: roleNoun })}</span>
+      </div>
       <div ref={ref} className="w-full">
         {width > 0 && (
           <svg width={w} height={HEIGHT} aria-hidden="true" className="block max-w-full">
-            {[{ v: 90, label: t('playerPage.season.bestLine') }, { v: 50, label: t('playerPage.season.typicalLine', { role: roleNoun }) }].map(line => (
-              <g key={line.v}>
-                <line x1={left} x2={w - right} y1={y(line.v)} y2={y(line.v)} stroke={MUTED} strokeDasharray="5 4" strokeWidth="1" />
-                <text x={left + 2} y={y(line.v) - 4} fontSize="11" fill={MUTED} stroke="#16181d" strokeWidth="3" paintOrder="stroke">{line.v} · {line.label}</text>
+            {[90, 50].map(v => (
+              <g key={v}>
+                <line x1={left} x2={w - right} y1={y(v)} y2={y(v)} stroke={MUTED} strokeDasharray="5 4" strokeWidth="1" />
+                <text x={w - 26} y={y(v) + 4} fontSize="11" fill={MUTED}>{v}</text>
               </g>
             ))}
             {months.map(m => (
@@ -170,9 +176,22 @@ function MatchBars({ metric, matches, colour }: { metric: Metric; matches: Match
   const plotH = HEIGHT - top - bottom;
   const yBar = (v: number) => top + 4 + (1 - v / barMax) * (plotH - 4);
   const yLine = (v: number) => top + 4 + (1 - v / lineMax) * (plotH - 4);
-  const showValues = step >= 12;
   const rotate = step < 26;
   const fmt = (v: number) => (isPercent ? `${formatNumber(lang, Math.round(v))}` : formatNumber(lang, v));
+  // A value is written above a bar only where it fits. Latest bar first, then
+  // the highest, then the rest left to right; a label is skipped when it would
+  // come within a few pixels of one already chosen. Every value stays available
+  // by tap or hover, and in the text version.
+  const labelW = Math.max(...bars.map(b => fmt(b.value).length)) * 6.6 + 4;
+  const labelled = new Set<number>();
+  {
+    const order = bars.map((_, i) => i);
+    const highest = order.reduce((a, i) => (bars[i].value > bars[a].value ? i : a), 0);
+    const priority = [bars.length - 1, highest, ...order];
+    for (const i of priority) {
+      if ([...labelled].every(j => Math.abs(j - i) * step >= labelW + 4)) labelled.add(i);
+    }
+  }
   const fullValue = (b: (typeof bars)[number]) => isPercent
     ? t('playerPage.chart.percentOf', { value: formatOneDecimal(lang, b.value), num: b.num ?? 0, den: b.den ?? 0 })
     : formatNumber(lang, b.value);
@@ -180,8 +199,6 @@ function MatchBars({ metric, matches, colour }: { metric: Metric; matches: Match
   const linePoints = bars.map((b, i) => `${cx(i)},${yLine(b.running)}`).join(' ');
 
   const tip = shown !== null ? bars[shown] : null;
-  const tipW = Math.min(220, w);
-  const tipLeft = tip ? Math.max(0, Math.min(cx(shown as number) - tipW / 2, w - tipW)) : 0;
 
   const summaryKey = isPercent ? 'playerPage.chart.summaryPercent' : 'playerPage.chart.summaryCount';
 
@@ -204,7 +221,7 @@ function MatchBars({ metric, matches, colour }: { metric: Metric; matches: Match
                 <g key={b.match.kickoff} tabIndex={0} focusable="true" onPointerEnter={() => setShown(i)} onClick={() => setShown(i)} onFocus={() => setShown(i)} style={{ outline: 'none', cursor: 'pointer' }}>
                   <rect x={cx(i) - step / 2} y={top} width={step} height={HEIGHT - top - bottom + 24} fill="transparent" />
                   <rect x={cx(i) - bw / 2} y={top0} width={bw} height={Math.max(1.5, HEIGHT - bottom - top0)} rx="2" fill={isCl ? clColour : colour} stroke={shown === i ? '#ffffff' : 'none'} strokeWidth="1.5" />
-                  {showValues && <text x={cx(i)} y={top0 - 4} textAnchor="middle" fontSize="10.5" fontWeight="600" fill="#ffffff">{fmt(b.value)}</text>}
+                  {labelled.has(i) && <text x={cx(i)} y={top0 - 4} textAnchor="middle" fontSize="10.5" fontWeight="600" fill="#ffffff">{fmt(b.value)}</text>}
                   <text
                     x={rotate ? cx(i) + 3 : cx(i)} y={rotate ? HEIGHT - bottom + 8 : HEIGHT - bottom + 13} fontSize="9.5" fill={shown === i ? '#ffffff' : MUTED}
                     textAnchor={rotate ? 'end' : 'middle'}
@@ -215,26 +232,22 @@ function MatchBars({ metric, matches, colour }: { metric: Metric; matches: Match
             })}
             <polyline points={linePoints} fill="none" stroke={LINE} strokeWidth="2" strokeLinejoin="round" pointerEvents="none" />
             {bars.map((b, i) => <circle key={i} cx={cx(i)} cy={yLine(b.running)} r="2" fill={LINE} pointerEvents="none" />)}
-            <text x={cx(bars.length - 1) + 8} y={yLine(bars[bars.length - 1].running) + 4} fontSize="12.5" fontWeight="700" fill="#ffffff">{endText}{isPercent ? '%' : ''}</text>
+            <text x={cx(bars.length - 1) + labelW / 2 + 5} y={yLine(bars[bars.length - 1].running) + 4} fontSize="12.5" fontWeight="700" fill="#ffffff">{endText}{isPercent ? '%' : ''}</text>
           </svg>
         )}
-        {tip && (
-          <div
-            role="status"
-            style={{ left: tipLeft, width: tipW, top: 0 }}
-            className="pointer-events-none absolute z-10 rounded-lg border border-[#2a2c33] bg-[#0f1115] px-3 py-2 text-xs leading-snug text-gray-100 shadow-lg"
-          >
-            <span className="block font-semibold text-white">{formatWeekdayDate(lang, tip.match.kickoff)}</span>
-            <span className="block">{t(tip.match.home ? 'playerPage.chart.vsHome' : 'playerPage.chart.vsAway', { opponent: tip.match.opponent.name })}</span>
-            <span className="block">{t('playerPage.chart.result', { for: tip.match.goalsFor, against: tip.match.goalsAgainst })}</span>
-            <span className="block font-semibold">{name}: {fullValue(tip)}</span>
-          </div>
-        )}
       </div>
-      <p className="mt-2 text-xs text-gray-400">
-        {t('playerPage.chart.hint')}
-        {series.skipped > 0 && ` ${t('playerPage.chart.skipped', { count: series.skipped })}`}
-      </p>
+      {/* The match details sit in a fixed line under the chart, never over it. */}
+      <div role="status" className="mt-2 min-h-[2.75rem] rounded-lg border border-[#2a2c33] bg-[#0f1115] px-3 py-2 text-xs leading-snug text-gray-100">
+        {tip ? (
+          <>
+            <span className="font-semibold text-white">{formatWeekdayDate(lang, tip.match.kickoff)}</span>
+            {' · '}{t(tip.match.home ? 'playerPage.chart.vsHome' : 'playerPage.chart.vsAway', { opponent: tip.match.opponent.name })}
+            {' · '}{t('playerPage.chart.result', { for: tip.match.goalsFor, against: tip.match.goalsAgainst })}
+            {' · '}<span className="font-semibold">{name}: {fullValue(tip)}</span>
+          </>
+        ) : <span className="text-gray-400">{t('playerPage.chart.hint')}</span>}
+      </div>
+      {series.skipped > 0 && <p className="mt-2 text-xs text-gray-400">{t('playerPage.chart.skipped', { count: series.skipped })}</p>}
       <div className="sr-only">
         <p>{t(summaryKey, { metric: name, count: bars.length, total: endText })}</p>
         <ul>
