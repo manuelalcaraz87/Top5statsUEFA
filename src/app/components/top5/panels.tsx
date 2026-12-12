@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { Category, Top5Entry } from './top5Data';
 import { formatScore } from './charts';
 import { formatWeight, ingredientName, listFromEntryKey } from '../../services/scoresService';
+import type { Ingredient, ScoreList } from '../../services/scoresService';
 import { formatOneDecimal } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
 
@@ -78,6 +79,45 @@ function signed(n: number): string {
   return t(n > 0 ? 'whyPanel.adjustmentUp' : 'whyPanel.adjustmentDown', { value: formatOneDecimal(pageLanguage(), Math.abs(n)) });
 }
 
+/** One bar per ingredient (name, weight, score, a grey mark at 50). Used by "Why this score" here and on the player page. */
+export function IngredientBars({ ingredients, list, colour }: { ingredients: Ingredient[]; list: ScoreList | null; colour: string }) {
+  return (
+    <ul className="space-y-3">
+      {ingredients.map(item => (
+        <li key={item.key}>
+          <div className="mb-1 flex items-start justify-between gap-3">
+            <span className="min-w-0">
+              <span className="block text-sm leading-tight text-gray-100">{ingredientName(item, list, true)}</span>
+              <span className="block text-xs leading-tight text-gray-400">{t('whyPanel.weightOfScore', { weight: formatWeight(item.weight) })}</span>
+            </span>
+            <span className="text-sm font-bold tabular-nums text-white">{formatOneDecimal(pageLanguage(), item.score)}</span>
+          </div>
+          <div
+            role="meter"
+            aria-label={t('whyPanel.meterLabel', { label: ingredientName(item, list), weight: formatWeight(item.weight) })}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={item.score}
+            aria-valuetext={t('scores.outOf100', { score: formatOneDecimal(pageLanguage(), item.score) })}
+            className="relative h-2 rounded-full"
+            style={{ backgroundColor: TRACK }}
+          >
+            <div
+              className="h-full rounded-full"
+              style={{ width: `${Math.min(100, Math.max(0, item.score))}%`, backgroundColor: colour }}
+            />
+            <span
+              className="absolute -bottom-1 -top-1 left-1/2 w-0.5 -translate-x-1/2"
+              style={{ backgroundColor: MARK }}
+              aria-hidden="true"
+            />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** "Why this score": one bar per ingredient of the chosen row, with a mark at 50. */
 export function WhyPanel({ entry, rank, category }: { entry: Top5Entry; rank: number; category: Category }) {
   const ingredients = entry.ingredients ?? [];
@@ -90,39 +130,7 @@ export function WhyPanel({ entry, rank, category }: { entry: Top5Entry; rank: nu
       {ingredients.length === 0 ? (
         <p className="text-sm text-gray-400">{t('common.noCurrentData')}</p>
       ) : (
-        <ul className="space-y-3">
-          {ingredients.map(item => (
-            <li key={item.key}>
-              <div className="mb-1 flex items-start justify-between gap-3">
-                <span className="min-w-0">
-                  <span className="block text-sm leading-tight text-gray-100">{ingredientName(item, list, true)}</span>
-                  <span className="block text-xs leading-tight text-gray-400">{t('whyPanel.weightOfScore', { weight: formatWeight(item.weight) })}</span>
-                </span>
-                <span className="text-sm font-bold tabular-nums text-white">{formatOneDecimal(pageLanguage(), item.score)}</span>
-              </div>
-              <div
-                role="meter"
-                aria-label={t('whyPanel.meterLabel', { label: ingredientName(item, list), weight: formatWeight(item.weight) })}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={item.score}
-                aria-valuetext={t('scores.outOf100', { score: formatOneDecimal(pageLanguage(), item.score) })}
-                className="relative h-2 rounded-full"
-                style={{ backgroundColor: TRACK }}
-              >
-                <div
-                  className="h-full rounded-full"
-                  style={{ width: `${Math.min(100, Math.max(0, item.score))}%`, backgroundColor: category.colour }}
-                />
-                <span
-                  className="absolute -bottom-1 -top-1 left-1/2 w-0.5 -translate-x-1/2"
-                  style={{ backgroundColor: MARK }}
-                  aria-hidden="true"
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
+        <IngredientBars ingredients={ingredients} list={list} colour={category.colour} />
       )}
       {hasAdjustment && (
         <p className="mt-3 flex items-baseline justify-between gap-3 border-t border-[#2a2c33] pt-3 text-sm">

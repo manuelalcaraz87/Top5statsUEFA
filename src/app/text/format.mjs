@@ -61,3 +61,19 @@ export function formatWeightNumber(language, weight) {
   const rounded = Math.round(weight * 10) / 10;
   return Number.isInteger(rounded) ? formatNumber(language, rounded) : formatOneDecimal(language, rounded);
 }
+
+/** "21 Nov 2026"; with utc, read in UTC (for a plain day such as 2026-11-21). */
+export function formatDate(language, date, utc = false) {
+  return asDate(date).toLocaleDateString(localeFor(language),
+    { day: 'numeric', month: 'short', year: 'numeric', ...(utc ? { timeZone: 'UTC' } : {}) });
+}
+
+/** "Nov", in UTC. */
+export function formatMonth(language, date) {
+  return asDate(date).toLocaleDateString(localeFor(language), { month: 'short', timeZone: 'UTC' });
+}
+
+/** "24 Nov", read in UTC (for a plain day). */
+export function formatDayMonthUtc(language, date) {
+  return asDate(date).toLocaleDateString(localeFor(language), { day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
