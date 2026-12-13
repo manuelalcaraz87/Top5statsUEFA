@@ -468,6 +468,7 @@
     "roles": {
       "label": "Role"
     },
+    "notRankedAsIn": "Not ranked as a {role} in {competition}.",
     "notRankedIn": "Not ranked in {competition}: he has played fewer than half of his team's minutes there",
     "byCompetition": {
       "heading": "By competition",

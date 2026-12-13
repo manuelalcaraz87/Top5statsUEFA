@@ -71,6 +71,18 @@ export function viewsOf(file, matches) {
   return VIEWS.filter(v => (file.views[v] && ROLE_ORDER.some(r => file.views[v][r])) || (v !== 'overall' && fromMatches.has(v)));
 }
 
+/**
+ * Why a view has no entry for the chosen role: null when it has one; { type: 'otherRole', role } when he is
+ * ranked (or was) as another role there (a ranked one is preferred); { type: 'minutes' } when he has no entry of any role there.
+ */
+export function noEntryReason(file, view, role) {
+  const roles = file.views[view] ?? {};
+  if (roles[role]) return null;
+  const others = ROLE_ORDER.filter(r => roles[r]);
+  const other = others.find(r => roles[r].ranked) ?? others[0];
+  return other ? { type: 'otherRole', role: other } : { type: 'minutes' };
+}
+
 /** The address search of a player page: ?c= for a competition and ?r= for a role other than the default; '' for neither. */
 export function pageSearch(view, role, fallbackRole) {
   const parts = [];

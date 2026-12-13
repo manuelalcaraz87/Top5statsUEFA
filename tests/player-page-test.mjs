@@ -1,7 +1,7 @@
 // Checks the player page's rules that need no screen (src/app/data/playerPage.mjs):
 //   node tests/player-page-test.mjs
 import {
-  mainCategory, viewFromParam, viewSlug, METRICS, buildSeries, stepSeries, monthStarts, threeLetterCode, darken, matchesOfView, sharedZeroScales, metricsFor,
+  noEntryReason, mainCategory, viewFromParam, viewSlug, METRICS, buildSeries, stepSeries, monthStarts, threeLetterCode, darken, matchesOfView, sharedZeroScales, metricsFor,
   rolesOf, defaultRole, roleFromParam, viewsOf, pageSearch, roleLinkSearch, workedOutStats, withDidNotPlay,
 } from '../src/app/data/playerPage.mjs';
 import { clickChoosesCard } from '../src/app/data/cardClick.mjs';
@@ -75,6 +75,12 @@ check('?r= picks a role he has; a role he lacks or nonsense falls to the default
 check('address search: ?c= and ?r= side by side; the default role and all competitions add nothing',
   pageSearch('spain', 'creator', 'striker') === '?c=la-liga&r=creator' && pageSearch('overall', 'creator', 'striker') === '?r=creator' && pageSearch('overall', 'striker', 'striker') === '' && pageSearch('champions-league', 'striker', 'striker') === '?c=champions-league');
 check('a link from a list carries ?r= of that list; clubs and unknown lists carry nothing', roleLinkSearch('creators') === '?r=creator' && roleLinkSearch('goalkeepers') === '?r=goalkeeper' && roleLinkSearch('clubs') === '');
+
+check('no entry for the role: another role there -> point to it (a ranked one first); no entry of any role -> the minutes notice',
+  same(noEntryReason({ views: { spain: { striker: { ranked: false }, creator: { ranked: true } } } }, 'spain', 'defender'), { type: 'otherRole', role: 'creator' })
+  && same(noEntryReason({ views: { spain: { striker: { ranked: true } } } }, 'spain', 'creator'), { type: 'otherRole', role: 'striker' })
+  && same(noEntryReason(file, 'champions-league', 'creator'), { type: 'minutes' })
+  && noEntryReason(file, 'spain', 'creator') === null);
 
 // ── Round 2: gaps in the score line ─────────────────────────────────────────
 const gapped = stepSeries([['2026-08-24', 70], ['2026-09-10', 75], ['2026-10-18', null], ['2026-10-25', 60], ['2026-11-10', null]], '2026-11-20');

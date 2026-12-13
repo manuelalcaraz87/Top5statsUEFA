@@ -29,6 +29,7 @@ export function rolesOf(file: { views: Record<string, Partial<Record<Category, u
 export function defaultRole(position: string | null, roles: Category[]): Category;
 export function roleFromParam(param: string | null, position: string | null, roles: Category[]): Category;
 export function viewsOf(file: { views: Record<string, Partial<Record<Category, unknown>>> }, matches: { views: string[] }[] | null | undefined): string[];
+export function noEntryReason(file: { views: Record<string, Partial<Record<Category, { ranked?: boolean }>>> }, view: string, role: Category): { type: 'otherRole'; role: Category } | { type: 'minutes' } | null;
 export function pageSearch(view: string, role: Category, fallbackRole: Category): string;
 export function roleLinkSearch(tabId: string): string;
 export function workedOutStats(role: Category, matches: ChartMatch[]): Record<string, number>;

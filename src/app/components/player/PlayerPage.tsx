@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { addressPath, entityPageInfo, entityPath, LEAGUE_ADDRESSES } from '../../data/addresses.mjs';
 import {
-  STAT_KEYS, TAB_OF_CATEGORY, ROLE_ORDER, defaultRole, leagueCodeOfView, matchesOfView, pageSearch, roleFromParam, rolesOf, viewFromParam, viewsOf,
+  STAT_KEYS, TAB_OF_CATEGORY, ROLE_ORDER, defaultRole, leagueCodeOfView, matchesOfView, noEntryReason, pageSearch, roleFromParam, rolesOf, viewFromParam, viewsOf,
   withDidNotPlay, workedOutStats,
   type Category as RoleCategory,
 } from '../../data/playerPage.mjs';
@@ -124,6 +124,7 @@ export function PlayerPage({ addressName }: { addressName: string }) {
   const tabId = TAB_OF_CATEGORY[category];
   const cat = CATEGORIES[tabId];
   const colour = cat.colour;
+  const missing = entry ? null : noEntryReason(player, view, category);
   const ranked = !!entry?.ranked;
   const rankedNow = entry && entry.ranked ? entry : null;
   const source = entry ? (entry.ranked ? entry : entry.lastRanked) : null;
@@ -252,7 +253,19 @@ export function PlayerPage({ addressName }: { addressName: string }) {
       )}
       {!entry && (
         <div role="status" className="mb-4 rounded-xl border border-[#3a3d46] bg-[#1b1d23] p-4">
-          <p className="text-sm text-gray-200">{t('playerPage.notRankedIn', { competition: viewName(view) })}</p>
+          {missing && missing.type === 'otherRole' ? (
+            <p className="text-sm text-gray-200">
+              {t('playerPage.notRankedAsIn', { role: cat.noun, competition: viewName(view) })}{' '}
+              <Link
+                to={{ pathname: entityPath('player', addressName), search: searchOf(view, missing.role) }}
+                className="font-semibold text-white underline underline-offset-2"
+              >
+                {t('playerPage.alsoRanked.link', { role: CATEGORIES[TAB_OF_CATEGORY[missing.role]].noun })}
+              </Link>
+            </p>
+          ) : (
+            <p className="text-sm text-gray-200">{t('playerPage.notRankedIn', { competition: viewName(view) })}</p>
+          )}
         </div>
       )}
 
