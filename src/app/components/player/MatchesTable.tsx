@@ -60,28 +60,35 @@ export function MatchesTable({ category, matches, clubAddresses }: {
                   const leagueCode = leagueCodeOfView(m.competition);
                   const outcome = m.goalsFor > m.goalsAgainst ? 'W' : m.goalsFor < m.goalsAgainst ? 'L' : 'D';
                   const linked = clubAddresses.has(m.opponent.addressName);
+                  const missed = !!(m as ChartMatch).didNotPlay;
                   return (
-                    <tr key={m.kickoff} className="border-b border-[#2a2c33] last:border-0">
-                      <td className="whitespace-nowrap px-3 py-2.5 text-gray-200">{formatWeekdayDate(lang, m.kickoff)}</td>
+                    <tr key={m.kickoff} className={`border-b border-[#2a2c33] last:border-0 ${missed ? 'bg-[#101216] text-gray-400' : ''}`}>
+                      <td className={`whitespace-nowrap px-3 py-2.5 ${missed ? 'text-gray-400' : 'text-gray-200'}`}>{formatWeekdayDate(lang, m.kickoff)}</td>
                       <td className="px-3 py-2.5">
                         {linked
-                          ? <Link to={entityPath('club', m.opponent.addressName)} className="font-medium text-white underline-offset-2 hover:underline">{m.opponent.name}</Link>
-                          : <span className="font-medium text-white">{m.opponent.name}</span>}
+                          ? <Link to={entityPath('club', m.opponent.addressName)} className={`font-medium underline-offset-2 hover:underline ${missed ? 'text-gray-300' : 'text-white'}`}>{m.opponent.name}</Link>
+                          : <span className={`font-medium ${missed ? 'text-gray-300' : 'text-white'}`}>{m.opponent.name}</span>}
                         <span className="block text-xs text-gray-400">
                           {t(m.home ? 'playerPage.matches.home' : 'playerPage.matches.away')}
                           {!isClub && leagueCode && ` · ${t(`leagues.${leagueCode}.name`)}`}
                         </span>
                       </td>
                       {isClub && <td className="whitespace-nowrap px-3 py-2.5 text-gray-200">{leagueCode ? t(`leagues.${leagueCode}.name`) : '–'}</td>}
-                      <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-gray-100">
+                      <td className={`whitespace-nowrap px-3 py-2.5 tabular-nums ${missed ? 'text-gray-400' : 'text-gray-100'}`}>
                         <span className="sr-only">{t(`form.${outcome === 'W' ? 'won' : outcome === 'D' ? 'drew' : 'lost'}`)} </span>
                         <span aria-hidden="true" className="mr-1.5 font-semibold text-gray-400">{t(`form.${outcome}`)}</span>
                         {formatNumber(lang, m.goalsFor)}–{formatNumber(lang, m.goalsAgainst)}
                       </td>
-                      <td className="px-3 py-2.5 text-right tabular-nums text-gray-100">
-                        {formatNumber(lang, 'points' in m ? m.points : (m as MatchRow).minutes)}
-                      </td>
-                      {columns.map(c => <td key={c.id} className="px-3 py-2.5 text-right tabular-nums text-gray-100">{cell(c, m)}</td>)}
+                      {missed ? (
+                        <td colSpan={1 + columns.length} className="px-3 py-2.5 text-right italic text-gray-400">{t('playerPage.matches.didNotPlay')}</td>
+                      ) : (
+                        <>
+                          <td className="px-3 py-2.5 text-right tabular-nums text-gray-100">
+                            {formatNumber(lang, 'points' in m ? m.points : (m as MatchRow).minutes)}
+                          </td>
+                          {columns.map(c => <td key={c.id} className="px-3 py-2.5 text-right tabular-nums text-gray-100">{cell(c, m)}</td>)}
+                        </>
+                      )}
                     </tr>
                   );
                 })}

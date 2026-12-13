@@ -5,7 +5,7 @@ import { formatDayMonth, formatOneDecimal } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
 import { OpponentsMeter } from '../top5/charts';
 import { IngredientBars, signed } from '../top5/panels';
-import { OpponentsInfo, formatStat } from '../top5/shared';
+import { OpponentsInfo, formatStatGrouped } from '../top5/shared';
 
 // Parts the player page and the club page share, so the two pages stay alike.
 
@@ -34,7 +34,7 @@ export function StatTiles({ keys, label, stats }: { keys: string[]; label: (key:
         {keys.map(key => (
           <div key={key} className={`${CARD} min-w-0`}>
             <dt className="text-[11px] leading-tight text-gray-400">{label(key)}</dt>
-            <dd className="mt-1 text-2xl font-bold tabular-nums text-white">{formatStat(stats[key] ?? null)}</dd>
+            <dd className="mt-1 text-2xl font-bold tabular-nums text-white">{formatStatGrouped(stats[key] ?? null)}</dd>
           </div>
         ))}
       </dl>

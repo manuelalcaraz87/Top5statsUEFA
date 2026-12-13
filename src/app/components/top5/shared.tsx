@@ -9,7 +9,7 @@ import {
 } from '../../services/scoresService';
 import type { Ingredient, ScoreList, ScoresFile } from '../../services/scoresService';
 import type { Category, CategoryData, CategoryId, StatValue, Top5Entry } from './top5Data';
-import { formatDateTime, formatNumber, formatWeekdayDateTime } from '../../text/format.mjs';
+import { formatDateTime, formatGrouped, formatNumber, formatWeekdayDateTime } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
 
 // Building blocks shared by the Top 5 tabs.
@@ -19,6 +19,11 @@ export const DASH = '–';
 export function formatStat(value: StatValue): string {
   if (value === null || value === '') return DASH;
   return typeof value === 'number' ? formatNumber(pageLanguage(), value) : String(value);
+}
+
+/** Like formatStat, with a thousands separator from 1,000 up (for the big numbers on a page's stat cards). */
+export function formatStatGrouped(value: StatValue): string {
+  return typeof value === 'number' ? formatGrouped(pageLanguage(), value) : formatStat(value);
 }
 
 /** Which matches the scores include and when they were last checked, in the visitor's local time. */
@@ -237,7 +242,7 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
                     <ClubCrest club={entry.club} size={28} />
                     <div className="min-w-0">
                       <p className="truncate font-medium text-gray-100">
-                        <EntityLink kind={category.id === 'clubs' ? 'club' : 'player'} addressName={entry.addressName}>{entry.name}</EntityLink>
+                        <EntityLink kind={category.id === 'clubs' ? 'club' : 'player'} addressName={entry.addressName} role={category.id}>{entry.name}</EntityLink>
                       </p>
                       <div className="mt-0.5 flex items-center gap-1.5">
                         {entry.club !== entry.name && (

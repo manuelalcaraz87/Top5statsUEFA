@@ -2,15 +2,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { addressPath, entityPageInfo, entityPath, LEAGUE_ADDRESSES } from '../../data/addresses.mjs';
 import {
-  STAT_KEYS, TAB_OF_CATEGORY, VIEWS, leagueCodeOfView, mainCategory, matchesOfView, viewFromParam, viewSlug,
+  STAT_KEYS, TAB_OF_CATEGORY, ROLE_ORDER, defaultRole, leagueCodeOfView, matchesOfView, pageSearch, roleFromParam, rolesOf, viewFromParam, viewsOf,
+  withDidNotPlay, workedOutStats,
   type Category as RoleCategory,
 } from '../../data/playerPage.mjs';
 import {
-  loadClubsIndex, loadPlayer, loadPlayerMatches, loadPlayersIndex, useLoaded,
-  type PlayerFile, type ViewEntry,
+  loadClubMatches, loadClubsIndex, loadPlayer, loadPlayerMatches, loadPlayersIndex, useLoaded,
+  type ViewEntry,
 } from '../../services/playerData';
-import { leagueIdForCompetition, opponentsFacedOf, type ScoreList } from '../../services/scoresService';
-import { formatDate, formatDayMonth, formatOneDecimal } from '../../text/format.mjs';
+import { leagueIdForCompetition, type ScoreList } from '../../services/scoresService';
+import { formatDate } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
 import { ClubCrest } from '../ClubCrest';
 import { LeagueBadge } from '../LeagueBadge';
@@ -18,9 +19,8 @@ import { NoCurrentData } from '../NoCurrentData';
 import { NotFound } from '../NotFound';
 import { CATEGORIES } from '../top5/top5Data';
 import { withAlpha } from '../top5/categoryColours';
-import { OpponentsMeter, ScoreRing, formatScore } from '../top5/charts';
-import { IngredientBars } from '../top5/panels';
-import { HowCalculatedText, OpponentsInfo, formatStat } from '../top5/shared';
+import { ScoreRing, formatScore } from '../top5/charts';
+import { HowCalculatedText } from '../top5/shared';
 import { LastMatch, CARD, StatTiles, WhyThisScore, rankText, viewName } from './PageParts';
 import { MatchesTable } from './MatchesTable';
 import { SeasonChart } from './SeasonChart';
@@ -31,7 +31,6 @@ import { SeasonChart } from './SeasonChart';
 
 const GOLD = '#f4c95d';
 const GREY = '#6b7280';
-const ROLES: RoleCategory[] = ['striker', 'creator', 'defender', 'goalkeeper'];
 
 /** Sets the browser tab's title and the canonical link for a page that is loaded from data. */
 export function usePageHead(info: { title: string; canonical: string } | null) {
@@ -66,16 +65,6 @@ export function LoadError({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-const hasAny = (file: PlayerFile, view: string) => !!file.views[view] && ROLES.some(r => file.views[view][r]);
-
-/** The entry shown for a view: his main role, or the only role he has there. */
-function entryIn(file: PlayerFile, view: string, main: RoleCategory): { category: RoleCategory; entry: ViewEntry } | null {
-  const roles = file.views[view];
-  if (!roles) return null;
-  const category = roles[main] ? main : ROLES.find(r => roles[r]);
-  return category ? { category, entry: roles[category]! } : null;
-}
-
 const scoreOf = (e: ViewEntry) => (e.ranked ? e.score : e.lastRanked.score);
 
 export function PlayerPage({ addressName }: { addressName: string }) {
@@ -87,49 +76,74 @@ export function PlayerPage({ addressName }: { addressName: string }) {
   const clubs = useLoaded('clubs-index', loadClubsIndex, attempt);
 
   const player = file.state === 'ready' ? file.data : null;
+  // His current club's match list, for the matches he did not play. If it cannot be loaded his own matches are shown, as before.
+  const clubAddress = player?.club.addressName ?? '';
+  const clubMatchesFile = useLoaded(`club-matches:${clubAddress}`, () => (clubAddress ? loadClubMatches(clubAddress) : Promise.reject({ status: 0 })), attempt);
   usePageHead(player ? entityPageInfo('player', addressName, player.name) : null);
   useEffect(() => { window.scrollTo(0, 0); }, [addressName]);
 
   const clubAddresses = useMemo(() => new Set(clubs.state === 'ready' ? clubs.data.clubs.map(c => c.addressName) : []), [clubs]);
   const allMatches = matchesFile.state === 'ready' ? matchesFile.data.matches : null;
+  const clubMatches = clubMatchesFile.state === 'ready' ? clubMatchesFile.data.matches : null;
+
+  const roles = player ? rolesOf(player) : [];
+  const fallbackRole = player ? defaultRole(player.position, roles) : 'creator';
+  const role = player ? roleFromParam(params.get('r'), player.position, roles) : fallbackRole;
+
+  // A ?r= that names his default role is the same page as no ?r=: tidy the address (the canonical link never has it).
+  const rParam = params.get('r');
+  useEffect(() => {
+    if (rParam && player && role === fallbackRole) {
+      setParams(prev => { const next = new URLSearchParams(prev); next.delete('r'); return next; }, { replace: true });
+    }
+  }, [rParam, role, fallbackRole, player, setParams]);
+
+  const views = player ? viewsOf(player, allMatches) : [];
+  const wanted = viewFromParam(params.get('c'), views);
+  const view = views.includes(wanted) ? wanted : views[0];
+  const viewMatches = useMemo(() => (allMatches ? matchesOfView(allMatches, view) : []), [allMatches, view]);
+  const shownMatches = useMemo(
+    () => (allMatches ? withDidNotPlay(allMatches, viewMatches, clubMatches, view) : viewMatches),
+    [allMatches, viewMatches, clubMatches, view],
+  );
+  const workedOut = useMemo(() => workedOutStats(role, viewMatches), [role, viewMatches]);
 
   // Not in the index, or no page file at all: the site's not-found page.
   if (index.state === 'ready' && !index.data.players.some(p => p.addressName === addressName)) return <NotFound />;
   if (file.state === 'notFound') return <NotFound />;
   if (file.state === 'error') return <LoadError onRetry={() => setAttempt(a => a + 1)} />;
-  if (!player || index.state === 'loading') {
+  // A ?c= can name a competition only his match list knows about, so wait for it before choosing.
+  if (!player || index.state === 'loading' || (params.get('c') && matchesFile.state === 'loading')) {
     return <div className="mx-auto max-w-[1800px] p-4 sm:p-6"><NoCurrentData loading /></div>;
   }
+  if (views.length === 0) return <div className="mx-auto max-w-[1800px] p-4 sm:p-6"><NoCurrentData /></div>;
 
   const lang = pageLanguage();
-  const main = mainCategory(player.position);
-  const views = VIEWS.filter(v => hasAny(player, v));
-  // A player with no all-competitions view (a Champions League club's player) opens on the view he has.
-  const wanted = viewFromParam(params.get('c'), views);
-  const view = views.includes(wanted) ? wanted : views[0];
-  const shown = entryIn(player, view, main);
-  if (!shown) return <div className="mx-auto max-w-[1800px] p-4 sm:p-6"><NoCurrentData /></div>;
-  const { category, entry } = shown;
+  const category = role;
+  const entry: ViewEntry | null = player.views[view]?.[category] ?? null;
   const tabId = TAB_OF_CATEGORY[category];
   const cat = CATEGORIES[tabId];
   const colour = cat.colour;
-  const ranked = entry.ranked;
-  const rankedNow = entry.ranked ? entry : null;
-  const source = entry.ranked ? entry : entry.lastRanked;
+  const ranked = !!entry?.ranked;
+  const rankedNow = entry && entry.ranked ? entry : null;
+  const source = entry ? (entry.ranked ? entry : entry.lastRanked) : null;
 
   // The league: from the competition the file names, else from a domestic view he has.
   const leagueCode = [...views.map(v => {
-    const e = player.views[v][category];
+    const e = player.views[v]?.[category];
     return e && e.ranked ? leagueIdForCompetition(e.competition) : '';
   }), ...views.map(v => (v !== 'overall' && v !== 'champions-league' ? leagueCodeOfView(v) ?? '' : ''))].find(Boolean) ?? '';
   const leagueSlug = LEAGUE_ADDRESSES.find(l => l.code === leagueCode)?.slug;
 
-  const viewMatches = allMatches ? matchesOfView(allMatches, view) : [];
   const lastDay = viewMatches.length ? viewMatches[viewMatches.length - 1].kickoff.slice(0, 10) : undefined;
-  const chooseView = (v: string) => setParams(viewSlug(v) ? { c: viewSlug(v) } : {});
-  const searchOf = (v: string) => (viewSlug(v) ? `?c=${viewSlug(v)}` : '');
+  const go = (v: string, r: RoleCategory) => setParams(new URLSearchParams(pageSearch(v, r, fallbackRole)));
+  const searchOf = (v: string, r: RoleCategory = role) => pageSearch(v, r, fallbackRole);
 
-  const creator = category !== 'creator' ? player.views[view]?.creator : undefined;
+  // Stat cards: his page file's numbers, or (in a competition he is not ranked in) those worked out from his match list.
+  const statKeys = source ? STAT_KEYS[category] : STAT_KEYS[category].filter(k => k in workedOut);
+  const stats: Record<string, string | number | null> = source ? source.stats : workedOut;
+
+  const otherRoles = roles.filter(r => r !== role && player.views[view]?.[r]);
   const otherViews = views.filter(v => v !== view);
 
   return (
@@ -164,64 +178,91 @@ export function PlayerPage({ addressName }: { addressName: string }) {
               <ClubCrest club={player.club.name} size={24} />
               <Link to={entityPath('club', player.club.addressName)} className="text-gray-200 underline-offset-2 hover:underline">{player.club.name}</Link>
             </p>
+            {roles.length > 1 && (
+              <div role="group" aria-label={t('playerPage.roles.label')} className="mt-4 flex flex-wrap gap-2">
+                {ROLE_ORDER.filter(r => roles.includes(r)).map(r => {
+                  const on = r === role;
+                  const roleColour = CATEGORIES[TAB_OF_CATEGORY[r]].colour;
+                  return (
+                    <button
+                      key={r}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => go(view, r)}
+                      className="min-h-[44px] rounded-lg border px-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                      style={{ borderColor: on ? roleColour : '#2a2c33', backgroundColor: on ? withAlpha(roleColour, 0.22) : 'transparent' }}
+                    >
+                      {CATEGORIES[TAB_OF_CATEGORY[r]].leaderLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             {views.length > 1 && (
               <div role="group" aria-label={t('playerPage.competitions.label')} className="mt-4 flex flex-wrap gap-2">
                 {views.map(v => {
-                  const e = entryIn(player, v, main);
+                  const e = player.views[v]?.[category];
                   const on = v === view;
                   return (
                     <button
                       key={v}
                       type="button"
                       aria-pressed={on}
-                      onClick={() => chooseView(v)}
+                      onClick={() => go(v, role)}
                       className="min-h-[44px] rounded-lg border px-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
                       style={{ borderColor: on ? colour : '#2a2c33', backgroundColor: on ? withAlpha(colour, 0.22) : 'transparent' }}
                     >
                       {viewName(v)}
-                      {e && <span className="ml-2 tabular-nums text-gray-300">{formatScore(scoreOf(e.entry))}</span>}
+                      {e && <span className="ml-2 tabular-nums text-gray-300">{formatScore(scoreOf(e))}</span>}
                     </button>
                   );
                 })}
               </div>
             )}
           </div>
-          <div className="flex items-center gap-4 sm:flex-col sm:items-center sm:gap-2">
-            <ScoreRing
-              score={source.score}
-              colour={!ranked ? GREY : rankedNow!.rank === 1 ? GOLD : colour}
-              gold={!!rankedNow && rankedNow.rank === 1}
-              size={96}
-              label={ranked ? undefined : t('playerPage.lastTopScore')}
-            />
-            <div className="min-w-0 text-sm sm:text-center">
-              {rankedNow ? (
-                <>
-                  <p className="font-semibold text-white">{rankText(rankedNow.rank, cat.noun, view)}</p>
-                  {rankedNow.score > 90 && <p className="mt-1 text-gray-300">{t('playerPage.aboveBest')}</p>}
-                </>
-              ) : (
-                <p className="font-semibold text-gray-200">{formatDate(lang, `${entry.lastRanked.date}T12:00:00Z`, true)}</p>
-              )}
+          {source && entry && (
+            <div className="flex items-center gap-4 sm:flex-col sm:items-center sm:gap-2">
+              <ScoreRing
+                score={source.score}
+                colour={!ranked ? GREY : rankedNow!.rank === 1 ? GOLD : colour}
+                gold={!!rankedNow && rankedNow.rank === 1}
+                size={96}
+                label={ranked ? undefined : t('playerPage.lastTopScore')}
+              />
+              <div className="min-w-0 text-sm sm:text-center">
+                {rankedNow ? (
+                  <>
+                    <p className="font-semibold text-white">{rankText(rankedNow.rank, cat.noun, view)}</p>
+                    {rankedNow.score > 90 && <p className="mt-1 text-gray-300">{t('playerPage.aboveBest')}</p>}
+                  </>
+                ) : (
+                  !entry.ranked && <p className="font-semibold text-gray-200">{formatDate(lang, `${entry.lastRanked.date}T12:00:00Z`, true)}</p>
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </header>
 
-      {!ranked && (
+      {entry && !entry.ranked && (
         <div role="status" className="mb-4 rounded-xl border border-[#3a3d46] bg-[#1b1d23] p-4">
           <h2 className="text-display text-base text-white">{t('playerPage.notRanked.heading')}</h2>
           <p className="mt-1 text-sm text-gray-300">{t('playerPage.notRanked.body', { date: formatDate(lang, `${entry.lastRanked.date}T12:00:00Z`, true) })}</p>
+        </div>
+      )}
+      {!entry && (
+        <div role="status" className="mb-4 rounded-xl border border-[#3a3d46] bg-[#1b1d23] p-4">
+          <p className="text-sm text-gray-200">{t('playerPage.notRankedIn', { competition: viewName(view) })}</p>
         </div>
       )}
 
       {rankedNow && <LastMatch entry={rankedNow} club={player.club.name} matches={allMatches} />}
 
       {/* Season stats */}
-      <StatTiles keys={STAT_KEYS[category]} label={key => t(`stats.${tabId}.${key}`)} stats={source.stats} />
+      {statKeys.length > 0 && <StatTiles keys={statKeys} label={key => t(`stats.${tabId}.${key}`)} stats={stats} />}
 
       {/* This season + Why this score */}
-      <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+      <div className={`mb-4 grid grid-cols-1 gap-4 ${entry ? 'lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]' : ''}`}>
         <div className="min-w-0">
           {matchesFile.state === 'error'
             ? <p className={`${CARD} text-sm text-gray-300`}>{t('playerPage.matchesError')}</p>
@@ -230,47 +271,58 @@ export function PlayerPage({ addressName }: { addressName: string }) {
                 category={category}
                 colour={colour}
                 roleNoun={cat.noun}
-                history={entry.history}
-                matches={viewMatches}
+                history={entry ? entry.history : []}
+                matches={shownMatches}
                 lastDay={lastDay}
+                hasScore={!!entry}
               />
             )}
         </div>
-        <WhyThisScore ingredients={source.ingredients} list={view as ScoreList} colour={colour} noun={cat.noun} opponents={source} />
+        {source && <WhyThisScore ingredients={source.ingredients} list={view as ScoreList} colour={colour} noun={cat.noun} opponents={source} />}
       </div>
 
       <div className="mb-4">
         {matchesFile.state === 'loading'
           ? <NoCurrentData loading />
           : matchesFile.state === 'ready'
-            ? <MatchesTable category={category} matches={viewMatches} clubAddresses={clubAddresses} />
+            ? <MatchesTable category={category} matches={shownMatches} clubAddresses={clubAddresses} />
             : <p className={`${CARD} text-sm text-gray-300`}>{t('playerPage.matchesError')}</p>}
       </div>
 
-      {(creator || otherViews.length > 0) && (
+      {(otherRoles.length > 0 || otherViews.length > 0) && (
         <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-          {creator && (
-            <section className={CARD} aria-labelledby="creator-heading">
-              <h2 id="creator-heading" className="text-display mb-3 text-base text-white">{t('playerPage.alsoCreator.heading')}</h2>
-              <div className="flex items-center gap-4">
-                <ScoreRing
-                  score={scoreOf(creator)}
-                  colour={creator.ranked ? CATEGORIES.creators.colour : GREY}
-                  size={64}
-                  label={creator.ranked ? undefined : t('playerPage.lastTopScore')}
-                />
-                <p className="text-sm text-gray-200">
-                  {creator.ranked ? rankText(creator.rank, CATEGORIES.creators.noun, view) : t('playerPage.notRanked.heading')}
-                </p>
-              </div>
-            </section>
-          )}
+          {otherRoles.map(r => {
+            const other = player.views[view]![r]!;
+            const otherCat = CATEGORIES[TAB_OF_CATEGORY[r]];
+            return (
+              <section key={r} className={CARD} aria-labelledby={`also-${r}-heading`}>
+                <h2 id={`also-${r}-heading`} className="text-display mb-3 text-base text-white">{t('playerPage.alsoRanked.heading', { role: otherCat.noun })}</h2>
+                <Link
+                  to={{ pathname: entityPath('player', addressName), search: searchOf(view, r) }}
+                  className="-m-2 flex min-h-[44px] items-center gap-4 rounded-lg p-2 hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                >
+                  <ScoreRing
+                    score={scoreOf(other)}
+                    colour={other.ranked ? otherCat.colour : GREY}
+                    size={64}
+                    label={other.ranked ? undefined : t('playerPage.lastTopScore')}
+                  />
+                  <span className="min-w-0 text-sm">
+                    <span className="block text-gray-200">
+                      {other.ranked ? rankText(other.rank, otherCat.noun, view) : t('playerPage.notRanked.heading')}
+                    </span>
+                    <span className="mt-1 block font-semibold text-white underline underline-offset-2">{t('playerPage.alsoRanked.link', { role: otherCat.noun })}</span>
+                  </span>
+                </Link>
+              </section>
+            );
+          })}
           {otherViews.length > 0 && (
             <section className={CARD} aria-labelledby="by-comp-heading">
               <h2 id="by-comp-heading" className="text-display mb-3 text-base text-white">{t('playerPage.byCompetition.heading')}</h2>
               <ul className="divide-y divide-[#2a2c33]">
                 {otherViews.map(v => {
-                  const e = entryIn(player, v, main)!;
+                  const e = player.views[v]?.[category];
                   return (
                     <li key={v}>
                       <Link
@@ -279,8 +331,12 @@ export function PlayerPage({ addressName }: { addressName: string }) {
                       >
                         <span>{viewName(v)}</span>
                         <span className="text-right tabular-nums text-gray-300">
-                          {formatScore(scoreOf(e.entry))}
-                          <span className="ml-2 text-gray-400">{e.entry.ranked ? t('playerPage.byCompetition.rank', { rank: e.entry.rank }) : t('playerPage.byCompetition.notRanked')}</span>
+                          {e ? (
+                            <>
+                              {formatScore(scoreOf(e))}
+                              <span className="ml-2 text-gray-400">{e.ranked ? t('playerPage.byCompetition.rank', { rank: e.rank }) : t('playerPage.byCompetition.notRanked')}</span>
+                            </>
+                          ) : <span className="text-gray-400">{t('playerPage.byCompetition.notRankedThere')}</span>}
                         </span>
                       </Link>
                     </li>
@@ -292,7 +348,7 @@ export function PlayerPage({ addressName }: { addressName: string }) {
         </div>
       )}
 
-      <HowCalculatedText id={tabId} inCompetition={view !== 'overall'} list={view as ScoreList} ingredients={source.ingredients.length ? source.ingredients : null} />
+      {source && <HowCalculatedText id={tabId} inCompetition={view !== 'overall'} list={view as ScoreList} ingredients={source.ingredients.length ? source.ingredients : null} />}
     </main>
   );
 }

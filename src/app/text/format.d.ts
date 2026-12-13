@@ -6,6 +6,7 @@ export function formatDayMonth(language: string, date: When): string;
 export function formatDateTime(language: string, date: When): string;
 export function formatWeekdayDateTime(language: string, date: When): string;
 export function formatNumber(language: string, n: number): string;
+export function formatGrouped(language: string, n: number): string;
 export function formatOneDecimal(language: string, n: number): string;
 export function formatWeightNumber(language: string, weight: number): string;
 export function formatDate(language: string, date: When, utc?: boolean): string;

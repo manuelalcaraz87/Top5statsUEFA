@@ -51,6 +51,12 @@ export function formatNumber(language, n) {
   return withDecimalSign(language, String(n));
 }
 
+/** Like formatNumber, but 1,000 and over get the language's thousands separator: 1313 -> "1,313". */
+export function formatGrouped(language, n) {
+  if (Math.abs(n) < 1000) return formatNumber(language, n);
+  return new Intl.NumberFormat(localeFor(language), { useGrouping: true, maximumFractionDigits: 10 }).format(n);
+}
+
 /** One decimal: 92.5 -> "92.5", 70 -> "70.0". */
 export function formatOneDecimal(language, n) {
   return withDecimalSign(language, n.toFixed(1));

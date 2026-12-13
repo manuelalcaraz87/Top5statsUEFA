@@ -73,6 +73,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
                     <EntityLink
                       kind={category.id === 'clubs' ? 'club' : 'player'}
                       addressName={entry.addressName}
+                      role={category.id}
                       className="block max-w-full truncate rounded text-left text-base font-bold text-white"
                     >
                       {entry.name}
