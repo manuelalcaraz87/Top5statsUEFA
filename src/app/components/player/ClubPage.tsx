@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { addressPath, entityPageInfo, entityPath, LEAGUE_ADDRESSES } from '../../data/addresses.mjs';
 import {
-  STAT_KEYS, TAB_OF_CATEGORY, VIEWS, matchesOfView, viewFromParam, viewSlug,
+  STAT_KEYS, TAB_OF_CATEGORY, VIEWS, matchesOfView, roleLinkSearch, viewFromParam, viewSlug,
   type Category as RoleCategory,
 } from '../../data/playerPage.mjs';
 import { loadClub, loadClubMatches, loadClubsIndex, useLoaded, type ClubView } from '../../services/playerData';
@@ -70,9 +70,10 @@ export function ClubPage({ addressName }: { addressName: string }) {
   const crumbLeague = homeLeague || 'ucl';
   const crumbSlug = LEAGUE_ADDRESSES.find(l => l.code === crumbLeague)?.slug;
 
-  const chartMatches = allMatches ? matchesOfView(allMatches, view) : [];
-  // The table of the all-competitions view lists every match; a league or the Champions League lists its own.
-  const tableMatches = allMatches ? (view === 'overall' ? allMatches : chartMatches) : [];
+  // The all-competitions view shows every match in the chart and the table (the chart's running total counts league matches only);
+  // a league or the Champions League shows its own.
+  const chartMatches = allMatches ? (view === 'overall' ? allMatches : matchesOfView(allMatches, view)) : [];
+  const tableMatches = chartMatches;
   const lastDay = chartMatches.length ? chartMatches[chartMatches.length - 1].kickoff.slice(0, 10) : undefined;
   const chooseView = (v: string) => setParams(viewSlug(v) ? { c: viewSlug(v) } : {});
 
@@ -170,6 +171,7 @@ export function ClubPage({ addressName }: { addressName: string }) {
                 history={entry.history}
                 matches={chartMatches}
                 lastDay={lastDay}
+                leagueTotalOnly={view === 'overall'}
               />
             )}
         </div>
@@ -195,7 +197,7 @@ export function ClubPage({ addressName }: { addressName: string }) {
               <li key={role} className="flex">
                 {leader ? (
                   <Link
-                    to={entityPath('player', leader.addressName)}
+                    to={{ pathname: entityPath('player', leader.addressName), search: roleLinkSearch(tabId) }}
                     className="flex w-full flex-col rounded-xl border border-[#2a2c33] border-t-4 bg-[#16181d] p-4 transition-colors hover:bg-[#1b1e24] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
                     style={{ borderTopColor: roleCat.colour }}
                   >

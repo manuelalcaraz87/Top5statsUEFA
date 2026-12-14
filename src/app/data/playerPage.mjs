@@ -40,6 +40,63 @@ export function mainCategory(position) {
 /** The tab id of the lists (strikers ...) for a file category (striker ...). */
 export const TAB_OF_CATEGORY = { striker: 'strikers', creator: 'creators', defender: 'defenders', goalkeeper: 'goalkeepers' };
 
+/** The file category (striker ...) of a list's tab id (strikers ...). */
+export const CATEGORY_OF_TAB = { strikers: 'striker', creators: 'creator', defenders: 'defender', goalkeepers: 'goalkeeper' };
+
+/** The roles in the order the page lists them. */
+export const ROLE_ORDER = ['striker', 'creator', 'defender', 'goalkeeper'];
+
+/** The roles a player file has an entry for, in any competition, in the page's order. */
+export function rolesOf(file) {
+  return ROLE_ORDER.filter(r => Object.values(file.views).some(roles => roles && roles[r]));
+}
+
+/** The role the page opens on: his main role, or (if he has no entry as that) the first role he has. */
+export function defaultRole(position, roles) {
+  const main = mainCategory(position);
+  return roles.length === 0 || roles.includes(main) ? main : roles[0];
+}
+
+/** The role a ?r= word names, if he has that role; otherwise the default role. */
+export function roleFromParam(param, position, roles) {
+  return roles.includes(param) ? param : defaultRole(position, roles);
+}
+
+/**
+ * The competition buttons: every view his page file has an entry in, plus every
+ * competition (not "all competitions") with at least one match in his match file.
+ */
+export function viewsOf(file, matches) {
+  const fromMatches = new Set((matches ?? []).flatMap(m => m.views));
+  return VIEWS.filter(v => (file.views[v] && ROLE_ORDER.some(r => file.views[v][r])) || (v !== 'overall' && fromMatches.has(v)));
+}
+
+/**
+ * Why a view has no entry for the chosen role: null when it has one; { type: 'otherRole', role } when he is
+ * ranked (or was) as another role there (a ranked one is preferred); { type: 'minutes' } when he has no entry of any role there.
+ */
+export function noEntryReason(file, view, role) {
+  const roles = file.views[view] ?? {};
+  if (roles[role]) return null;
+  const others = ROLE_ORDER.filter(r => roles[r]);
+  const other = others.find(r => roles[r].ranked) ?? others[0];
+  return other ? { type: 'otherRole', role: other } : { type: 'minutes' };
+}
+
+/** The address search of a player page: ?c= for a competition and ?r= for a role other than the default; '' for neither. */
+export function pageSearch(view, role, fallbackRole) {
+  const parts = [];
+  if (viewSlug(view)) parts.push(`c=${viewSlug(view)}`);
+  if (role && role !== fallbackRole) parts.push(`r=${role}`);
+  return parts.length ? `?${parts.join('&')}` : '';
+}
+
+/** The address search of a link to a player from a list of a category (a tab id: strikers ...). */
+export function roleLinkSearch(tabId) {
+  const role = CATEGORY_OF_TAB[tabId];
+  return role ? `?r=${role}` : '';
+}
+
 /** The five season stats of each category, in the order of the lists' columns. */
 export const STAT_KEYS = {
   striker: ['goals', 'minutesPerGoal', 'shotsOnTarget', 'assists', 'minutesPlayed'],
@@ -99,6 +156,38 @@ export const TABLE_METRICS = {
   goalkeeper: ['saves', 'savePct', 'goalsConceded', 'cleanSheets'],
 };
 
+// The season stat cards that can be worked out from a match list: counts, minutes,
+// and percentages from their two counts. (Minutes per goal and goals conceded per
+// match are not among them.) Season stat key -> chart metric id.
+const WORKED_OUT = {
+  goals: 'goals', shotsOnTarget: 'shotsOnTarget', assists: 'assists', keyPasses: 'keyPasses', minutesPlayed: 'minutes',
+  successfulDribbles: 'dribbles', passAccuracyPct: 'passAccuracy',
+  tackles: 'tackles', interceptions: 'interceptions', duelsWonPct: 'duelsWonPct', blocks: 'blocks', teamCleanSheets: 'teamCleanSheets',
+  saves: 'saves', savePct: 'savePct', cleanSheets: 'cleanSheets',
+};
+
+/**
+ * The season stats of a role that can be worked out from a player's own matches
+ * (never the "did not play" rows): { statKey: number }, only for the keys that can be.
+ * A percentage is one decimal. A match with no figure for a stat is left out of it.
+ */
+export function workedOutStats(role, matches) {
+  const played = matches.filter(m => !m.didNotPlay);
+  const out = {};
+  for (const key of STAT_KEYS[role]) {
+    if (key === 'matchesPlayed') {
+      if (played.length) out[key] = played.length;
+      continue;
+    }
+    const metric = METRICS[role].find(m => m.id === WORKED_OUT[key]);
+    if (!metric) continue;
+    const { total } = buildSeries(played, metric);
+    if (total === null) continue;
+    out[key] = metric.kind === 'percent' ? Math.round(total * 10) / 10 : total;
+  }
+  return out;
+}
+
 /** Category is a player role or "club". */
 export function metricsFor(category) {
   return METRICS[category] ?? [];
@@ -112,30 +201,68 @@ export function matchesOfView(matches, view) {
 /**
  * One metric over a list of matches (oldest first): a bar per match that has a
  * value, and the running line.
- * Returns { kind, bars: [{ match, value, num?, den?, running }], total, skipped }
+ * Returns { kind, bars: [{ match, value, num?, den?, running, counted }], total, skipped }
  * where `running` is the running total (count) or the season's running percentage so far,
  * `total` is the last running value (null with no bars), and `skipped` counts matches left out.
+ * A "did not play" row (match.didNotPlay) is an empty slot: value null, the line carries on level.
+ * `options.counts(match)` false means the match is drawn but not added to the running figure
+ * (a club's Champions League matches next to its league total).
  */
-export function buildSeries(matches, metric) {
+export function buildSeries(matches, metric, options = {}) {
   const bars = [];
   let sum = 0;
   let numSum = 0;
   let denSum = 0;
   let skipped = 0;
+  let running = null; // the line's last value
   for (const match of matches) {
+    if (match.didNotPlay) { bars.push({ match, value: null, running, counted: false }); continue; }
     const read = metric.read(match);
+    const counted = options.counts ? options.counts(match) : true;
     if (metric.kind === 'count') {
       if (read === null) { skipped++; continue; }
-      sum += read;
-      bars.push({ match, value: read, running: sum });
+      if (counted) sum += read;
+      running = counted ? sum : (running ?? 0);
+      bars.push({ match, value: read, running, counted });
     } else {
       if (read === null || read.den <= 0) { skipped++; continue; }
-      numSum += read.num;
-      denSum += read.den;
-      bars.push({ match, value: (100 * read.num) / read.den, num: read.num, den: read.den, running: (100 * numSum) / denSum });
+      if (counted) { numSum += read.num; denSum += read.den; }
+      running = denSum > 0 ? (100 * numSum) / denSum : running;
+      bars.push({ match, value: (100 * read.num) / read.den, num: read.num, den: read.den, running, counted });
     }
   }
-  return { kind: metric.kind, bars, total: bars.length ? bars[bars.length - 1].running : null, skipped };
+  const last = [...bars].reverse().find(b => b.running !== null);
+  return { kind: metric.kind, bars, total: last ? last.running : null, skipped };
+}
+
+// ── "Did not play" rows ─────────────────────────────────────────────────────
+
+const matchKey = m => `${m.kickoff}|${m.opponent.addressName}`;
+
+/**
+ * A player's matches of a view with a "did not play" row for each match of his
+ * club that is missing from his file, from his first appearance for the club on.
+ * A match of his counts as an appearance for the club when its kick-off and
+ * opponent match a club match. `all` is his whole match file, `inView` the
+ * matches of the chosen view (oldest first), `clubMatches` the club's whole list
+ * and `view` the chosen view. With no club list, or no appearance for the club,
+ * it returns `inView` as it is. The result is oldest first.
+ */
+export function withDidNotPlay(all, inView, clubMatches, view) {
+  if (!clubMatches || clubMatches.length === 0) return inView;
+  const clubKeys = new Set(clubMatches.map(matchKey));
+  const times = all.filter(m => clubKeys.has(matchKey(m))).map(m => Date.parse(m.kickoff));
+  if (times.length === 0) return inView;
+  const first = Math.min(...times);
+  const have = new Set(all.map(matchKey));
+  const inChosenView = view === 'overall' ? clubMatches : clubMatches.filter(c => c.views.includes(view));
+  const missing = inChosenView
+    .filter(c => Date.parse(c.kickoff) >= first && !have.has(matchKey(c)))
+    .map(c => ({
+      kickoff: c.kickoff, competition: c.competition, views: ['overall', c.competition], opponent: c.opponent, home: c.home,
+      goalsFor: c.goalsFor, goalsAgainst: c.goalsAgainst, minutes: 0, stats: {}, didNotPlay: true,
+    }));
+  return [...inView, ...missing].sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
 }
 
 // ── The score history ───────────────────────────────────────────────────────
@@ -145,7 +272,9 @@ export const dayMs = day => Date.parse(`${day}T00:00:00Z`);
 
 /**
  * The stepped line of a history ([[day, score], ...], null score = not ranked from that day).
- * Returns { segments: [{ points: [{ t, score }, ...], until }], points: [...], start, end } with times in ms (UTC).
+ * Returns { segments: [{ points: [{ t, score }, ...], until }], points: [...], gaps, start, end } with times in ms (UTC).
+ * `gaps` is one { from, to, score } per null stretch that follows a score: from the day the null
+ * begins to the next ranked day (or `end`), at the last score before it.
  * Each segment is a run of ranked days; the line holds a score until the next change
  * and then until `until`: the day a null begins a gap, or `end` for the last run. A null leaves a gap.
  * `end` is at least the last day in the history; `lastDay` (a day string) can push it later.
@@ -154,7 +283,7 @@ export function stepSeries(history, lastDay) {
   const points = history.map(([day, score]) => ({ t: dayMs(day), score }));
   const times = points.map(p => p.t);
   if (lastDay) times.push(dayMs(lastDay));
-  if (!times.length) return { segments: [], points: [], start: 0, end: 0 };
+  if (!times.length) return { segments: [], points: [], gaps: [], start: 0, end: 0 };
   const first = new Date(Math.min(...times));
   const start = Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1);
   const end = Math.max(...times) + 3 * DAY;
@@ -165,7 +294,13 @@ export function stepSeries(history, lastDay) {
     if (!run) { run = { points: [], until: end }; segments.push(run); }
     run.points.push(p);
   }
-  return { segments, points: points.filter(p => p.score !== null), start, end };
+  const gaps = [];
+  segments.forEach((run, i) => {
+    if (run.until === end) return;
+    const next = segments[i + 1];
+    gaps.push({ from: run.until, to: next ? next.points[0].t : end, score: run.points[run.points.length - 1].score });
+  });
+  return { segments, points: points.filter(p => p.score !== null), gaps, start, end };
 }
 
 /**

@@ -407,7 +407,8 @@
     "includes": "Includes {value} from the Champions League",
     "matchesError": "The match list for this club could not be loaded.",
     "season": {
-      "scoreNote": "The line steps when the club's Top5 Score changes after a match."
+      "scoreNote": "The line steps when the club's Top5 Score changes after a match.",
+      "championsNote": "Champions League matches are shown but not added to the league total. They count toward the score through a separate adjustment."
     },
     "best": {
       "heading": "{club}'s best in each role",
@@ -460,11 +461,18 @@
     "why": {
       "heading": "Why this score"
     },
-    "alsoCreator": {
-      "heading": "Also ranked as a creator"
+    "alsoRanked": {
+      "heading": "Also ranked as a {role}",
+      "link": "Show this page as a {role}"
     },
+    "roles": {
+      "label": "Role"
+    },
+    "notRankedAsIn": "Not ranked as a {role} in {competition}.",
+    "notRankedIn": "Not ranked in {competition}: he has played fewer than half of his team's minutes there",
     "byCompetition": {
       "heading": "By competition",
+      "notRankedThere": "Not ranked",
       "rank": "No. {rank}",
       "notRanked": "Not currently ranked"
     },
@@ -476,7 +484,8 @@
       "scoreNote": "The line steps when his Top5 Score changes after a match. A gap means he was not ranked.",
       "scoreSummary": "Top5 Score over the season, {count} changes. Highest {high} on {highDate}, lowest {low} on {lowDate}, latest {now} on {nowDate}.",
       "scorePoint": "{date}: {score}",
-      "scoreGap": "{date}: not ranked from this day"
+      "scoreGap": "{date}: not ranked from this day",
+      "notRankedLabel": "not ranked"
     },
     "metric": {
       "points": "Points",
@@ -503,6 +512,9 @@
       "league": "League",
       "championsLeague": "Champions League",
       "runningTotal": "Running total",
+      "leagueTotal": "League total",
+      "didNotPlay": "Did not play",
+      "lineDidNotPlay": "{date}, {opponent}, {for}–{against}: did not play",
       "seasonSoFar": "Season so far",
       "percentOf": "{value}% ({num} of {den})",
       "vsHome": "v {opponent} (home)",
@@ -524,6 +536,7 @@
       "opponent": "Opponent",
       "result": "Result",
       "minutes": "Min",
+      "didNotPlay": "Did not play",
       "home": "Home",
       "away": "Away",
       "showFewer": "Show only the latest {count}",
