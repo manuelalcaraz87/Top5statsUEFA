@@ -1,0 +1,597 @@
+{
+  "pages": {
+    "homeTitle": "Top5Stats – Estadísticas Top 5 de las ligas europeas",
+    "description": "Top5Stats es un sitio independiente que muestra los 5 mejores clubes, delanteros, creadores, defensas y porteros de las 5 principales ligas de Europa y de la Champions League.",
+    "title": {
+      "league": "{league} · Top5Stats",
+      "player": "{name} · Top5 Score · Top5Stats",
+      "club": "{name} · Top5Stats",
+      "tab": {
+        "clubs": "Clubes · Top5Stats",
+        "strikers": "Delanteros · Top5Stats",
+        "creators": "Creadores · Top5Stats",
+        "defenders": "Defensas · Top5Stats",
+        "goalkeepers": "Porteros · Top5Stats"
+      },
+      "leagueTab": {
+        "clubs": "Clubes de {league} · Top5Stats",
+        "strikers": "Delanteros de {league} · Top5Stats",
+        "creators": "Creadores de {league} · Top5Stats",
+        "defenders": "Defensas de {league} · Top5Stats",
+        "goalkeepers": "Porteros de {league} · Top5Stats"
+      }
+    }
+  },
+  "notFound": {
+    "title": "Página no encontrada · Top5Stats",
+    "heading": "Página no encontrada",
+    "body": "No encontramos la página que buscas.",
+    "homeLink": "Ir a la página de inicio de Top5Stats"
+  },
+  "underConstruction": {
+    "badge": "Próximamente",
+    "heading": "En construcción",
+    "body": "Estamos preparando la próxima experiencia de día de partido. Vuelve pronto."
+  },
+  "footer": {
+    "notice": "Top5Stats es un sitio de estadísticas independiente. No está afiliado, avalado ni patrocinado por ninguna liga, club, jugador ni por la UEFA. Todos los nombres se usan únicamente como identificación. Datos: football-data.org, API-Football. Contamos las visitas con Cloudflare Web Analytics, que no usa cookies."
+  },
+  "common": {
+    "noCurrentData": "Sin datos actuales",
+    "loading": "Cargando…",
+    "listSeparator": ", ",
+    "topScore": "Top5 Score",
+    "opponentsFaced": "Rivales enfrentados"
+  },
+  "tabs": {
+    "top5": "Top 5",
+    "clubs": "Clubes",
+    "strikers": "Delanteros",
+    "creators": "Creadores",
+    "defenders": "Defensas",
+    "goalkeepers": "Porteros"
+  },
+  "leagues": {
+    "la-liga": { "name": "La Liga", "chip": "ESP" },
+    "epl": { "name": "Premier League", "chip": "ING" },
+    "serie-a": { "name": "Serie A", "chip": "ITA" },
+    "bundesliga": { "name": "Bundesliga", "chip": "ALE" },
+    "ligue-1": { "name": "Ligue 1", "chip": "FRA" },
+    "ucl": { "name": "Champions League", "chip": "EUR" }
+  },
+  "categories": {
+    "clubs": { "label": "Clubes", "leaderLabel": "Club", "noun": "club" },
+    "strikers": { "label": "Delanteros", "leaderLabel": "Delantero", "noun": "delantero" },
+    "creators": { "label": "Creadores", "leaderLabel": "Creador", "noun": "creador" },
+    "defenders": { "label": "Defensas", "leaderLabel": "Defensa", "noun": "defensa" },
+    "goalkeepers": { "label": "Porteros", "leaderLabel": "Portero", "noun": "portero" }
+  },
+  "stats": {
+    "clubs": {
+      "points": "Puntos",
+      "wonDrawnLost": "Ganados, empatados, perdidos",
+      "goalsScored": "Goles anotados",
+      "goalsConceded": "Goles recibidos",
+      "cleanSheets": "Porterías en cero"
+    },
+    "clubsHome": {
+      "points": "Puntos en liga",
+      "wonDrawnLost": "Marca en liga",
+      "goalsScored": "Goles anotados en liga",
+      "goalsConceded": "Goles recibidos en liga",
+      "cleanSheets": "Porterías en cero en liga"
+    },
+    "strikers": {
+      "goals": "Goles",
+      "minutesPerGoal": "Minutos por gol",
+      "shotsOnTarget": "Tiros a gol",
+      "assists": "Asistencias",
+      "minutesPlayed": "Minutos jugados"
+    },
+    "creators": {
+      "assists": "Asistencias",
+      "keyPasses": "Pases clave",
+      "passAccuracyPct": "Precisión de pase %",
+      "successfulDribbles": "Regates completados",
+      "minutesPlayed": "Minutos jugados"
+    },
+    "defenders": {
+      "tackles": "Entradas",
+      "interceptions": "Intercepciones",
+      "duelsWonPct": "Duelos ganados %",
+      "blocks": "Bloqueos",
+      "teamCleanSheets": "Porterías en cero del equipo"
+    },
+    "goalkeepers": {
+      "saves": "Atajadas",
+      "savePct": "% de atajadas",
+      "cleanSheets": "Porterías en cero",
+      "goalsConcededPerMatch": "Goles recibidos por partido",
+      "matchesPlayed": "Partidos jugados"
+    }
+  },
+  "ordinal": {
+    "one": "N.º {ordinal}",
+    "other": "N.º {ordinal}"
+  },
+  "matchStrip": {
+    "ariaLabel": "Partidos",
+    "heading": "Partidos",
+    "live": "En vivo",
+    "legend": "La barra y el número muestran la fuerza de cada club.",
+    "waking": "Activando los datos en vivo, esto puede tardar uno o dos minutos.",
+    "noMatchesSoon": "No hay partidos en los próximos días",
+    "noMatches": "No hay partidos",
+    "matchday": "Jornada {matchday}",
+    "jumpToCompetition": "Ir a un torneo",
+    "cardsSideways": "Tarjetas de partidos, desliza hacia los lados",
+    "leagueCardsSideways": "Tarjetas de partidos de {league}, desliza hacia los lados",
+    "groupLabel": "Partidos de {league}",
+    "position": "{first} de {total}",
+    "positionRange": "{first}–{last} de {total}",
+    "previousMatches": "Partidos anteriores",
+    "nextMatches": "Partidos siguientes",
+    "previousInGroup": {
+      "one": "Partido anterior, {league}",
+      "other": "{count} partidos anteriores, {league}"
+    },
+    "nextInGroup": {
+      "one": "Partido siguiente, {league}",
+      "other": "{count} partidos siguientes, {league}"
+    },
+    "refresh": "Actualizar",
+    "refreshLabel": "Actualizar partidos",
+    "chip": {
+      "count": "{league} · {count}",
+      "loading": "{league} · cargando",
+      "error": "{league} · sin datos actuales",
+      "none": "{league} · sin partidos"
+    },
+    "chipLabel": {
+      "count": {
+        "one": "{league}, {count} partido. Ir a {league}",
+        "other": "{league}, {count} partidos. Ir a {league}"
+      },
+      "loading": "{league}, cargando. Ir a {league}",
+      "error": "{league}, sin datos actuales. Ir a {league}",
+      "none": "{league}, sin partidos. Ir a {league}"
+    }
+  },
+  "matchCard": {
+    "today": "Hoy {time}",
+    "tomorrow": "Mañana {time}",
+    "dayAndTime": "{day} {time}",
+    "provisionalDate": "{date} (provisional)",
+    "timeToBeConfirmed": "Horario por confirmar",
+    "awaitingScore": "{time} · esperando resultado",
+    "fullTime": "Final",
+    "suspended": "Suspendido",
+    "postponed": "Pospuesto",
+    "cancelled": "Cancelado",
+    "strengthTitle": "Fuerza {value} de 100"
+  },
+  "live": {
+    "halfTime": "Medio tiempo",
+    "extraTime": "Tiempos extra",
+    "extraTimeAt": "Tiempos extra {minute}",
+    "extraTimeBreak": "Descanso de tiempos extra",
+    "penalties": "Penales",
+    "liveAt": "En vivo {minute}",
+    "estimatedMinute": "Minuto calculado a partir de la hora de inicio",
+    "minute": "{minute}'",
+    "minuteWithAdded": "{minute}+{added}'",
+    "firstHalfAdded": "45+'",
+    "secondHalfAdded": "90+'"
+  },
+  "matchPanel": {
+    "strength": "Fuerza {value}",
+    "summary": "{home} vs. {away}",
+    "description": "Duelos clave y jugadores del ranking para {home} vs. {away}.",
+    "descriptionWithView": "Duelos clave y jugadores del ranking para {home} vs. {away}, según las listas de {competition}.",
+    "versus": "vs.",
+    "keyMatchups": "Duelos clave",
+    "championsLeagueOnly": "Solo partidos de Champions League",
+    "matchups": {
+      "strikerVsDefender": "Delantero local contra defensa visitante",
+      "defenderVsStriker": "Defensa local contra delantero visitante",
+      "creators": "Creadores",
+      "goalkeepers": "Porteros"
+    },
+    "didNotPlay": "No jugó en este partido",
+    "thisMatch": "En este partido: {stats}",
+    "statPart": "{label} {value}",
+    "statSeparator": " · ",
+    "penaltiesSaved": "Penales atajados {value}",
+    "newInRanking": "Nuevo en el ranking",
+    "rankUnchanged": "Sin cambio de posición, {rank}",
+    "rankMoved": "Posición {before} → {rank}",
+    "scoreMoved": "Top5 Score {before} → {after}",
+    "newLeader": "{club}: ahora es su mejor {role}, por delante de {player}",
+    "rankIn": "{rank} en {competition}",
+    "rankedHeading": "En el top 20 de {competition}",
+    "bestPlayerNote": "El mejor jugador es el de mayor Top5 Score del club esta temporada, no según la alineación de hoy.",
+    "notes": {
+      "live": "Las calificaciones son de antes de este partido.",
+      "notIncluded": "Las calificaciones todavía no incluyen este partido. Se actualizan unas dos horas después del final."
+    }
+  },
+  "timeline": {
+    "heading": "Minuto a minuto",
+    "empty": "Todavía no hay goles ni tarjetas rojas",
+    "line": "{minute} {event}",
+    "lineWithPlayer": "{minute} {event} · {player}",
+    "events": {
+      "goal": "Gol",
+      "penalty_goal": "Gol de penal",
+      "own_goal": "Autogol",
+      "missed_penalty": "Penal fallado",
+      "red_card": "Tarjeta roja"
+    }
+  },
+  "matchStats": {
+    "heading": "Estadísticas del partido",
+    "possession": "Posesión",
+    "shots": "Tiros",
+    "shotsOnTarget": "Tiros a gol",
+    "corners": "Tiros de esquina",
+    "fouls": "Faltas",
+    "saves": "Atajadas"
+  },
+  "topTab": {
+    "currentLeaders": "Líderes actuales",
+    "bestInEurope": "Los mejores de Europa hoy",
+    "leadersBlurb": "Líderes por Top5 Score en las cinco ligas y la Champions League."
+  },
+  "categoryView": {
+    "title": "Top 5: {category}",
+    "leagueTable": "Tabla de {league}",
+    "playerScoreNote": "La calificación de un jugador aquí puede ser distinta a la de la página de inicio, que compara las cinco ligas."
+  },
+  "clubExtras": {
+    "lastFiveLeague": "Últimos cinco partidos de liga",
+    "lastFiveChampions": "Últimos cinco partidos",
+    "resultsSummary": "{results}, el más reciente al final",
+    "championsLeague": "Champions League",
+    "record": "{record} · {points} pts",
+    "scoreUp": "· calificación +{value}",
+    "scoreDown": "· calificación −{value}",
+    "adjustmentTitle": "Los resultados de Champions League suman hasta 3 puntos a la calificación o restan hasta 1.5."
+  },
+  "form": {
+    "W": "G",
+    "D": "E",
+    "L": "P",
+    "won": "ganó",
+    "drew": "empató",
+    "lost": "perdió"
+  },
+  "rankedCards": {
+    "rankLabel": "Número {rank}",
+    "chooseLabel": "{name}, ver por qué esta calificación",
+    "chartsLabel": "Gráficas de esta lista"
+  },
+  "table": {
+    "rank": "#",
+    "name": "Nombre",
+    "asOf": "Tabla actualizada: {time}",
+    "asOfChecking": "Tabla actualizada: {time}. Buscando cifras en vivo…"
+  },
+  "rankMarker": {
+    "new": "Nuevo",
+    "up": "▲{places}",
+    "down": "▼{places}",
+    "wasBefore": "Antes de {home} vs. {away} ({date}) era {rank}",
+    "wasBeforeNoDate": "Antes de {home} vs. {away} era {rank}",
+    "wasBeforeLatest": "Antes del último partido era {rank}",
+    "notRankedBefore": "Sin clasificación antes de {home} vs. {away} ({date})",
+    "notRankedBeforeNoDate": "Sin clasificación antes de {home} vs. {away}",
+    "notRankedBeforeLatest": "Sin clasificación antes del último partido"
+  },
+  "scores": {
+    "lastUpdated": "Última actualización: {time}",
+    "includesUpTo": "Incluye partidos hasta {date}",
+    "updatedHourly": "Se actualiza cada hora después de los partidos · última revisión {time}",
+    "weight": "{value}%",
+    "outOf100": "{score} de 100"
+  },
+  "opponents": {
+    "easy": "Fáciles",
+    "average": "Promedio",
+    "hard": "Difíciles",
+    "meter": "{level} ({steps} de 3)",
+    "infoButton": "¿Qué significa Rivales enfrentados?",
+    "infoTitle": "Rivales enfrentados",
+    "info": "Qué tan duro ha sido el calendario hasta ahora, comparado con los demás de esta lista. Difíciles = el tercio más duro, Promedio = el tercio de en medio, Fáciles = el tercio más accesible. Contra rivales más duros, cada acción vale más en la calificación."
+  },
+  "wherePanel": {
+    "title": {
+      "one": "Dónde está el mejor",
+      "other": "Dónde están los {count} mejores"
+    },
+    "typical": "Típico 50",
+    "description": "Escala de 0 a 100. 50 es el {noun} típico de la temporada pasada. {items}.",
+    "item": "Número {rank}, {name}: {score}",
+    "itemSeparator": ". ",
+    "summary": {
+      "one": "El punto es el mejor de la lista: {scores}. La marca gris es 50, el {noun} típico de la temporada pasada.",
+      "other": "Cada punto es uno de los {count} mejores: {scores}. La marca gris es 50, el {noun} típico de la temporada pasada."
+    }
+  },
+  "whyPanel": {
+    "title": "Por qué {name} tiene {score} de calificación",
+    "rankLabel": "Número {rank} de la lista.",
+    "weightOfScore": "{weight} de la calificación",
+    "meterLabel": "{label}, {weight} de la calificación",
+    "adjustment": "Ajuste por Champions League",
+    "adjustmentNone": "Sin cambio",
+    "adjustmentUp": "+{value} puntos",
+    "adjustmentDown": "−{value} puntos",
+    "note": "Cada barra va de 0 a 100. La marca gris es 50, el {noun} típico de la temporada pasada en ese rubro.",
+    "radarAxis": "{name} · {weight}",
+    "radarTypical": "típico",
+    "radarDescription": "Gráfica de araña de los cinco mejores. Selección actual: {name}. Cada eje va de 0 a 100: {values}.",
+    "radarValue": "{name}, {weight} de la calificación: {score}",
+    "chipsLabel": "Elige a quién resaltar en la gráfica",
+    "radarNote": "Cada eje va de 0 en el centro a 100 en el borde. El anillo es 50, el {role} típico de la temporada pasada en ese rubro.",
+    "radarNoteWithAdjustment": "Cada eje va de 0 en el centro a 100 en el borde. El anillo es 50, el {role} típico de la temporada pasada en ese rubro. El ajuste por Champions League se suma después de ponderar los ejes.",
+    "noteWithAdjustment": "Cada barra va de 0 a 100. La marca gris es 50, el {noun} típico de la temporada pasada en ese rubro. El ajuste por Champions League se suma después de ponderar las barras."
+  },
+  "streakBadge": {
+    "spoken": "{label}. {detail}"
+  },
+  "explanations": {
+    "heading": "Cómo se calcula",
+    "club": "Clasificamos a todos los clubes por sus resultados en liga, diferencia de goles y forma reciente, con ajustes por el nivel de la liga y los rivales, y sumamos cinco partidos promedio para que nadie sea juzgado por dos o tres resultados. El club típico de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90. Después, los resultados de Champions League suman hasta 3 puntos o restan hasta 1.5.",
+    "clubLeague": "Clasificamos a todos los clubes por sus resultados en liga, diferencia de goles y forma reciente, con ajustes por los rivales, y sumamos cinco partidos promedio para que nadie sea juzgado por dos o tres resultados. El club típico de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90. Solo cuentan los partidos de este torneo.",
+    "clubChampionsLeague": "Clasificamos a todos los clubes por sus resultados y diferencia de goles en la Champions League, con ajustes por los rivales. El club típico de la Champions League de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90. Solo cuentan los partidos de Champions League.",
+    "player": "Calificamos a cada jugador por lo que hace cada 90 minutos, y las acciones contra rivales más duros y en ligas más fuertes valen más. El jugador típico de esa posición la temporada pasada tiene 50 y el mejor de la temporada pasada, 90, así que una calificación solo cambia cuando juega. A un jugador con pocos minutos se le acerca al promedio hasta que juegue más.",
+    "playerCompetition": "Calificamos a cada jugador por lo que hace cada 90 minutos, y las acciones contra rivales más duros y en ligas más fuertes valen más. El jugador típico de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90. Solo cuentan los partidos de este torneo. A un jugador con pocos minutos se le acerca al promedio hasta que juegue más.",
+    "playerMinutes": "Los jugadores necesitan al menos la mitad de los minutos de su equipo para entrar en la clasificación.",
+    "combined": "Aquí las calificaciones combinan los partidos de liga y de Champions League.",
+    "opponentsHeading": "Rivales enfrentados",
+    "opponents": {
+      "clubs": "Calificamos a cada rival por los puntos que gana por partido. Esta etiqueta muestra si los rivales que ha enfrentado este club están en el tercio más duro, el de en medio o el más accesible.",
+      "strikers": "Calificamos la defensa de cada rival por los goles que recibe y los puntos que gana. Esta etiqueta muestra si las defensas que ha enfrentado este jugador están en el tercio más duro, el de en medio o el más accesible. Un gol o una asistencia contra una defensa dura vale más.",
+      "creators": "Calificamos la defensa de cada rival por los goles que recibe y los puntos que gana. Esta etiqueta muestra si las defensas que ha enfrentado este jugador están en el tercio más duro, el de en medio o el más accesible. Un gol o una asistencia contra una defensa dura vale más.",
+      "defenders": "Calificamos el ataque de cada rival por los goles que anota y los puntos que gana. Esta etiqueta muestra si los ataques que ha enfrentado este jugador están en el tercio más duro, el de en medio o el más accesible. Frenar un ataque fuerte vale más, y recibir un gol de ese ataque pesa menos.",
+      "goalkeepers": "Calificamos el ataque de cada rival por los goles que anota y los puntos que gana. Esta etiqueta muestra si los ataques que ha enfrentado este jugador están en el tercio más duro, el de en medio o el más accesible. Frenar un ataque fuerte vale más, y recibir un gol de ese ataque pesa menos."
+    },
+    "opponentsNote": "Describe el calendario, no el rendimiento, y se va emparejando conforme avanza la temporada.",
+    "streakHeading": "Insignias de racha",
+    "streak": "Una insignia marca una racha vigente, como goles en tres o más partidos seguidos. Las insignias usan resultados reales y nunca cambian el Top5 Score."
+  },
+  "badges": {
+    "won-straight": {
+      "label": "{count} victorias seguidas",
+      "detailOverall": "Ganó sus últimos {count} partidos de liga y Champions League",
+      "detailIn": "Ganó sus últimos {count} partidos de {competition}"
+    },
+    "unbeaten": {
+      "label": "{count} partidos sin perder",
+      "detailOverall": "Sin perder en sus últimos {count} partidos de liga y Champions League",
+      "detailIn": "Sin perder en sus últimos {count} partidos de {competition}"
+    },
+    "scored-straight": {
+      "label": "Anotó en {count} partidos seguidos",
+      "detailOverall": "Anotó en cada uno de sus últimos {count} partidos jugados en liga y Champions League",
+      "detailIn": "Anotó en cada uno de sus últimos {count} partidos jugados en {competition}"
+    },
+    "ended-clean-sheet-run": {
+      "label": "Cortó una racha de {count} porterías en cero",
+      "detail": "Anotó contra {opponent}, que llevaba {count} porterías en cero seguidas"
+    },
+    "clean-sheets-straight": {
+      "label": "{count} porterías en cero seguidas",
+      "detailOverall": "Su equipo no recibió gol en ninguno de sus últimos {count} partidos jugados en liga y Champions League",
+      "detailIn": "Su equipo no recibió gol en ninguno de sus últimos {count} partidos jugados en {competition}"
+    }
+  },
+  "ingredients": {
+    "leaguePointsPerGame": "Puntos por partido en liga",
+    "goalDifferencePerGame": "Diferencia de goles por partido",
+    "goalDifferencePerGameChampionsLeague": "Diferencia de goles por partido en Champions League",
+    "lastFivePoints": "Puntos en los últimos cinco partidos de liga",
+    "pointsPerGame": "Puntos por partido en Champions League",
+    "strikerGoals90": "Goles cada 90 min (penal = ½)",
+    "shotsOn90": "Tiros a gol cada 90 min",
+    "assists90": "Asistencias cada 90 min",
+    "keyPasses90": "Pases clave cada 90 min",
+    "dribbles90": "Regates completados cada 90 min",
+    "passAccuracyPct": "Precisión de pase %",
+    "teamConcededPerMatch": "Goles recibidos por el equipo por partido",
+    "tacklesInterceptions90": "Entradas + intercepciones cada 90 min",
+    "duelsWonPct": "Duelos ganados %",
+    "blocks90": "Bloqueos cada 90 min",
+    "goalsAssists90": "Goles + asistencias cada 90 min",
+    "foulsCards90": "Faltas + tarjetas cada 90 min",
+    "savePct": "% de atajadas",
+    "keeperConceded90": "Goles recibidos cada 90 min",
+    "cleanSheetRate": "% de porterías en cero",
+    "saves90": "Atajadas cada 90 min"
+  },
+  "ingredientsShort": {
+    "strikerGoals90": "Goles cada 90 min"
+  },
+  "clubPage": {
+    "lastFive": "Últimos cinco en liga",
+    "lastFiveChampions": "Últimos cinco en Champions League",
+    "includes": "Incluye {value} de la Champions League",
+    "matchesError": "No se pudo cargar la lista de partidos de este club.",
+    "season": {
+      "scoreNote": "La línea cambia de nivel cuando el Top5 Score del club se modifica después de un partido.",
+      "championsNote": "Los partidos de Champions League se muestran, pero no se suman al total en liga. Cuentan para la calificación mediante un ajuste aparte."
+    },
+    "best": {
+      "heading": "{club}: los mejores en cada posición",
+      "none": "Todavía no hay jugador en la clasificación"
+    },
+    "squad": {
+      "heading": "Plantilla",
+      "players": {
+        "one": "{count} jugador",
+        "other": "{count} jugadores"
+      },
+      "score": "Top5 Score",
+      "notRanked": "Sin clasificación",
+      "lastRanked": "última clasificación: {date}",
+      "rank": {
+        "europe": "N.º {rank} en Europa",
+        "league": "N.º {rank} en {league}",
+        "championsLeague": "N.º {rank} en la Champions League"
+      },
+      "minutes": "{minutes} min",
+      "share": "{share}% de los minutos del club",
+      "shareBar": "Porcentaje de los minutos del club: {share}%. Un jugador entra en la clasificación a partir de 50%.",
+      "creator": "Creador {score}",
+      "creatorLabel": "{name}: vista como creador, Top5 Score {score}",
+      "rule": "Un jugador entra en la clasificación cuando ha jugado al menos la mitad de los minutos de su equipo.",
+      "unscored": {
+        "one": "{count} jugador más ha jugado esta temporada, pero no lo suficiente para tener calificación.",
+        "other": "{count} jugadores más han jugado esta temporada, pero no lo suficiente para tener calificación."
+      }
+    },
+    "matches": {
+      "competition": "Torneo",
+      "points": "Puntos"
+    }
+  },
+  "playerPage": {
+    "loadError": {
+      "heading": "No se pudo cargar esta página",
+      "body": "Los datos de esta página no están disponibles en este momento. Revisa tu conexión e inténtalo de nuevo.",
+      "retry": "Intentar de nuevo"
+    },
+    "breadcrumb": "Ruta de navegación",
+    "competitions": {
+      "label": "Torneos",
+      "all": "Todos los torneos"
+    },
+    "lastTopScore": "Último Top5 Score",
+    "rank": {
+      "europe": "N.º {rank} en Europa como {role}",
+      "league": "N.º {rank} en {league} como {role}",
+      "championsLeague": "N.º {rank} en la Champions League como {role}"
+    },
+    "aboveBest": "Más de 90: mejor que el mejor de la temporada pasada",
+    "notRanked": {
+      "heading": "Sin clasificación por ahora",
+      "body": "Ha jugado menos de la mitad de los minutos de su equipo esta temporada, así que por ahora no aparece en la clasificación. Las cifras de abajo son del {date}, el último día que estuvo clasificado. Esta página volverá a la normalidad en cuanto vuelva a cumplir el requisito."
+    },
+    "lastMatch": {
+      "label": "Último partido",
+      "line": "{home} {homeGoals}–{awayGoals} {away} · {competition} · {date}",
+      "lineNoCompetition": "{home} {homeGoals}–{awayGoals} {away} · {date}",
+      "score": "Calificación {before} → {now}",
+      "scoreNow": "Calificación {now}",
+      "still": "sigue como N.º {rank}",
+      "up": "subió desde el N.º {rank}",
+      "down": "bajó desde el N.º {rank}",
+      "newInRankings": "nuevo en la clasificación",
+      "didNotPlay": "no jugó",
+      "separator": " · "
+    },
+    "stats": {
+      "heading": "Estadísticas de la temporada"
+    },
+    "matchesError": "No se pudo cargar la lista de partidos de este jugador.",
+    "why": {
+      "heading": "Por qué esta calificación"
+    },
+    "alsoRanked": {
+      "heading": "También clasificado como {role}",
+      "link": "Ver esta página como {role}"
+    },
+    "roles": {
+      "label": "Posición"
+    },
+    "notRankedAsIn": "Sin clasificación como {role} en {competition}.",
+    "notRankedIn": "Sin clasificación en {competition}: ha jugado menos de la mitad de los minutos de su equipo ahí",
+    "byCompetition": {
+      "heading": "Por torneo",
+      "notRankedThere": "Sin clasificación",
+      "rank": "N.º {rank}",
+      "notRanked": "Sin clasificación por ahora"
+    },
+    "season": {
+      "heading": "Esta temporada",
+      "buttons": "Elige qué muestra la gráfica",
+      "bestLine": "el mejor de la temporada pasada",
+      "typicalLine": "{role} típico de la temporada pasada",
+      "scoreNote": "La línea cambia de nivel cuando su Top5 Score se modifica después de un partido. Un hueco significa que no estaba clasificado.",
+      "scoreSummary": {
+        "one": "Top5 Score durante la temporada, {count} cambio. Máximo {high} el {highDate}, mínimo {low} el {lowDate}, más reciente {now} el {nowDate}.",
+        "other": "Top5 Score durante la temporada, {count} cambios. Máximo {high} el {highDate}, mínimo {low} el {lowDate}, más reciente {now} el {nowDate}."
+      },
+      "scorePoint": "{date}: {score}",
+      "scoreGap": "{date}: sin clasificación a partir de este día",
+      "notRankedLabel": "sin clasificación"
+    },
+    "metric": {
+      "points": "Puntos",
+      "goalDifference": "Diferencia de goles",
+      "goalsScored": "Goles anotados",
+      "goals": "Goles",
+      "shotsOnTarget": "Tiros a gol",
+      "assists": "Asistencias",
+      "keyPasses": "Pases clave",
+      "minutes": "Minutos",
+      "dribbles": "Regates completados",
+      "passAccuracy": "Precisión de pase",
+      "tackles": "Entradas",
+      "interceptions": "Intercepciones",
+      "duelsWonPct": "Duelos ganados %",
+      "blocks": "Bloqueos",
+      "teamCleanSheets": "Porterías en cero del equipo",
+      "saves": "Atajadas",
+      "savePct": "% de atajadas",
+      "goalsConceded": "Goles recibidos",
+      "cleanSheets": "Porterías en cero"
+    },
+    "chart": {
+      "league": "Liga",
+      "championsLeague": "Champions League",
+      "runningTotal": "Total acumulado",
+      "leagueTotal": "Total en liga",
+      "didNotPlay": "No jugó",
+      "lineDidNotPlay": "{date}, {opponent}, {for}–{against}: no jugó",
+      "seasonSoFar": "Temporada hasta ahora",
+      "percentOf": "{value}% ({num} de {den})",
+      "vsHome": "vs. {opponent} (local)",
+      "vsAway": "vs. {opponent} (visitante)",
+      "result": "Resultado {for}–{against}",
+      "hint": "Toca una barra o pasa el cursor sobre ella para ver el partido.",
+      "skipped": {
+        "one": "Se omite 1 partido porque no tiene este dato.",
+        "other": "Se omiten {count} partidos porque no tienen este dato."
+      },
+      "summaryCount": {
+        "one": "{metric} en {count} partido, con total acumulado. Total de la temporada: {total}.",
+        "other": "{metric} en cada uno de {count} partidos, con total acumulado. Total de la temporada: {total}."
+      },
+      "summaryPercent": {
+        "one": "{metric} en {count} partido, con la temporada hasta ahora. Temporada hasta ahora: {total}%.",
+        "other": "{metric} en cada uno de {count} partidos, con la temporada hasta ahora. Temporada hasta ahora: {total}%."
+      },
+      "line": "{date}, {opponent}, {for}–{against}: {metric} {value}"
+    },
+    "matches": {
+      "heading": "Partidos",
+      "scrollLabel": "Tabla de partidos, se desliza hacia los lados",
+      "date": "Fecha",
+      "opponent": "Rival",
+      "result": "Resultado",
+      "minutes": "Min",
+      "didNotPlay": "No jugó",
+      "home": "Local",
+      "away": "Visitante",
+      "showFewer": {
+        "one": "Mostrar solo el más reciente",
+        "other": "Mostrar solo los {count} más recientes"
+      },
+      "showAll": {
+        "one": "Mostrar {count} partido",
+        "other": "Mostrar los {count} partidos"
+      }
+    }
+  }
+}

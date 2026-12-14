@@ -2,12 +2,13 @@
 //   - every key used in the code exists in src/app/text/en.json
 //   - every key in en.json is used somewhere in the code
 //   - index.html's title and description match the wording file
-//   - if src/app/text/es.json exists: it has exactly the same keys and
-//     placeholders as en.json (this is how a translation is checked)
+//   - src/app/text/es.json exists and has exactly the same keys and
+//     placeholders as en.json (this is how a translation is checked), and
+//     gives singular and plural forms wherever en.json does
 // Keys are looked up with t('a.b'), tryText, hasText or tRich. A key built in
 // code, such as t(`leagues.${id}.name`), counts as a pattern: it must match at
 // least one key, and it marks every key it matches as used.
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LEAGUE_ADDRESSES, TAB_ADDRESSES } from '../src/app/data/addresses.mjs';
@@ -92,12 +93,22 @@ if (!indexHtml.includes(`<title>${esc(en.get('pages.homeTitle')[0])}</title>`)) 
 if (!indexHtml.includes(`<meta name="description" content="${esc(en.get('pages.description')[0])}"`)) fail('index.html: the description is not pages.description');
 
 // ── Translations: same keys, same placeholders ──────────────────────────────
-const translations = existsSync(textDir) ? readdirSync(textDir).filter(f => /^[a-z]{2}\.json$/.test(f) && f !== 'en.json') : [];
+const translations = readdirSync(textDir).filter(f => /^[a-z]{2}\.json$/.test(f) && f !== 'en.json');
+if (!translations.includes('es.json')) fail('es.json is missing');
 for (const file of translations) {
-  const other = leaves(JSON.parse(readFileSync(join(textDir, file), 'utf8')));
+  const messages = JSON.parse(readFileSync(join(textDir, file), 'utf8'));
+  const other = leaves(messages);
   for (const key of keys) {
     if (!other.has(key)) fail(`${file}: missing ${key}`);
-    else if (placeholders(other.get(key)) !== placeholders(en.get(key))) fail(`${file}: ${key} has different placeholders from en.json`);
+    else {
+      // A translation may add plural forms of its own. Its singular form may leave a number out ("the best one"),
+      // but the text as a whole, and its "other" form, must have exactly the English placeholders.
+      const forms = other.get(key);
+      const wanted = placeholders(en.get(key));
+      const parsed = key.split('.').reduce((node, part) => node[part], messages);
+      if (placeholders(forms) !== wanted || (typeof parsed !== 'string' && placeholders([parsed.other]) !== wanted)) fail(`${file}: ${key} has different placeholders from en.json`);
+      if (en.get(key).length > 1 && (typeof parsed === 'string' || !('one' in parsed))) fail(`${file}: ${key} needs a singular ("one") and a plural ("other") form`);
+    }
   }
   for (const key of other.keys()) if (!en.has(key)) fail(`${file}: ${key} is not in en.json`);
 }
