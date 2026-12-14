@@ -2,33 +2,46 @@
 
 All 425 texts from `src/app/text/en.json` are translated in `src/app/text/es.json`. Nothing on the site uses the Spanish file yet.
 
-## Texts I was unsure about
+## Owner decisions
 
-Please look at these first, roughly in order of importance.
+The points raised in the first review are settled:
 
-1. **Calling the visitor "tú".** The rule "ustedes, never vosotros" covers talking to several people. The site talks to one visitor, so I used "tú" ("Revisa tu conexión", "la página que buscas", "Vuelve pronto"), as most Mexican sites do. Say if you want "usted".
-2. **"Score" = "calificación".** "Top5 Score" stays in English. Everywhere else "score" is "calificación" (from the glossary's "Por qué esta calificación").
-3. **"Competition" = "torneo"** ("Todos los torneos", "Por torneo"). The other option is "competencia".
-4. **"Ranking" / "clasificación".** The glossary says "Sin clasificación", so ranked = "clasificado". In the match panel I kept "ranking" ("Nuevo en el ranking"), which Mexican fans also say.
-5. **League names without "la".** "N.º 2 en Premier League", "Partidos de Champions League". Mexican writing usually says "en la Premier League" but "en La Liga", and one sentence cannot do both. Without the article all leagues are acceptable, and it matches the glossary's "en La Liga".
-6. **Short league tags:** ENG → "ING", GER → "ALE". ESP, ITA, FRA and EUR are unchanged.
-7. **Form letters** G, E, P, as requested (`form.W`, `form.D`, `form.L`).
-8. **"League record"** → "Marca en liga" (`stats.clubsHome.wonDrawnLost`).
-9. **"Timeline"** → "Minuto a minuto".
-10. **"Matchday"** → "Jornada". **"Home / away"** → "Local / Visitante".
-11. **"Per 90"** → "cada 90 min" (for example "Goles cada 90 min").
-12. **"Key matchups"** → "Duelos clave". **"Spider graph"** → "Gráfica de araña". **"Streak badges"** → "Insignias de racha".
-13. **"Strength"** (of a club) → "Fuerza". **"Waking up live data"** → "Activando los datos en vivo".
-14. **"Table as of {time}"** → "Tabla actualizada: {time}".
-15. **The club "best in each role" heading** is "{club}: los mejores en cada posición", which avoids guessing "de", "del" or "de la" before a club name. "Now {club}'s best {role}" is handled the same way.
-16. **Gender:** like the English ("he", "his"), the Spanish treats players as men. All five role words are masculine, so "como {role}" and "el {role} típico" read correctly for every role.
+- "Competition" is "torneo".
+- "Clasificación" is used everywhere, never "ranking".
+- "League record" is "Récord en liga".
+- League names in sentences stay as they are for now (see "Needs a code change").
+- Everything else is accepted as written, including "tú" for the visitor and "calificación" for "score".
 
-## Sentences that need a code change to read correctly in Spanish
+## Needs a code change
 
-| Key | Problem | What the code would need |
-| --- | --- | --- |
-| `playerPage.notRankedAsIn` | When "All competitions" is selected, the sentence becomes "Sin clasificación como delantero en Todos los torneos." (capital T in the middle, and unnatural wording). English has the same capital letters. | A separate sentence for the all-competitions view. |
-| `playerPage.notRankedIn` | Same problem: "Sin clasificación en Todos los torneos: …", and "ahí" does not fit. | A separate sentence for the all-competitions view. |
+### 1. Each competition needs its own phrase for "in {competition}"
+
+One shared sentence cannot put the right words in front of every name. Each competition, and each all-inclusive view, needs its own phrase:
+
+- en la Premier League
+- en La Liga
+- en la Serie A
+- en la Bundesliga
+- en la Ligue 1
+- en la Champions League
+- en Europa
+- en todos los torneos
+
+Keys that put a competition placeholder after "en":
+
+| Key | Spanish now |
+| --- | --- |
+| `matchPanel.rankIn` | {rank} en {competition} |
+| `badges.scored-straight.detailIn` | Anotó en cada uno de sus últimos {count} partidos jugados en {competition} |
+| `badges.clean-sheets-straight.detailIn` | Su equipo no recibió gol en ninguno de sus últimos {count} partidos jugados en {competition} |
+| `clubPage.squad.rank.league` | N.º {rank} en {league} |
+| `playerPage.rank.league` | N.º {rank} en {league} como {role} |
+| `playerPage.notRankedAsIn` | Sin clasificación como {role} en {competition}. |
+| `playerPage.notRankedIn` | Sin clasificación en {competition}: ha jugado menos de la mitad de los minutos de su equipo ahí |
+
+### 2. The "All competitions" view
+
+`playerPage.notRankedAsIn` and `playerPage.notRankedIn` currently read "… en Todos los torneos" when "All competitions" is selected (capital T in the middle of the sentence, and in the second one "ahí" does not fit). They need the "en todos los torneos" wording above, in a sentence of its own.
 
 ## Needed when Spanish is switched on (not part of this task)
 
@@ -118,7 +131,7 @@ Please look at these first, roughly in order of importance.
 | `stats.clubs.goalsConceded` | Goals conceded | Goles recibidos |
 | `stats.clubs.cleanSheets` | Clean sheets | Porterías en cero |
 | `stats.clubsHome.points` | League points | Puntos en liga |
-| `stats.clubsHome.wonDrawnLost` | League record | Marca en liga |
+| `stats.clubsHome.wonDrawnLost` | League record | Récord en liga |
 | `stats.clubsHome.goalsScored` | League goals scored | Goles anotados en liga |
 | `stats.clubsHome.goalsConceded` | League goals conceded | Goles recibidos en liga |
 | `stats.clubsHome.cleanSheets` | League clean sheets | Porterías en cero en liga |
@@ -394,8 +407,8 @@ Please look at these first, roughly in order of importance.
 | `ordinal` | _one:_ {ordinal}st<br>_two:_ {ordinal}nd<br>_few:_ {ordinal}rd<br>_other:_ {ordinal}th | _one:_ N.º {ordinal}<br>_other:_ N.º {ordinal} |
 | `matchPanel.strength` | Strength {value} | Fuerza {value} |
 | `matchPanel.summary` | {home} v {away} | {home} vs. {away} |
-| `matchPanel.description` | Key matchups and ranked players for {home} v {away}. | Duelos clave y jugadores del ranking para {home} vs. {away}. |
-| `matchPanel.descriptionWithView` | Key matchups and ranked players for {home} v {away}, from the {competition} lists. | Duelos clave y jugadores del ranking para {home} vs. {away}, según las listas de {competition}. |
+| `matchPanel.description` | Key matchups and ranked players for {home} v {away}. | Duelos clave y jugadores de la clasificación para {home} vs. {away}. |
+| `matchPanel.descriptionWithView` | Key matchups and ranked players for {home} v {away}, from the {competition} lists. | Duelos clave y jugadores de la clasificación para {home} vs. {away}, según las listas de {competition}. |
 | `matchPanel.versus` | v | vs. |
 | `matchPanel.keyMatchups` | Key matchups | Duelos clave |
 | `matchPanel.championsLeagueOnly` | Champions League matches only | Solo partidos de Champions League |
@@ -408,7 +421,7 @@ Please look at these first, roughly in order of importance.
 | `matchPanel.statPart` | {label} {value} | {label} {value} |
 | `matchPanel.statSeparator` |  ·  |  ·  |
 | `matchPanel.penaltiesSaved` | Penalties saved {value} | Penales atajados {value} |
-| `matchPanel.newInRanking` | New in the ranking | Nuevo en el ranking |
+| `matchPanel.newInRanking` | New in the ranking | Nuevo en la clasificación |
 | `matchPanel.rankUnchanged` | Rank unchanged, {rank} | Sin cambio de posición, {rank} |
 | `matchPanel.rankMoved` | Rank {before} → {rank} | Posición {before} → {rank} |
 | `matchPanel.scoreMoved` | Top5 Score {before} → {after} | Top5 Score {before} → {after} |

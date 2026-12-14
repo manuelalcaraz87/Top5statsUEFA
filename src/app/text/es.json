@@ -76,7 +76,7 @@
     },
     "clubsHome": {
       "points": "Puntos en liga",
-      "wonDrawnLost": "Marca en liga",
+      "wonDrawnLost": "Récord en liga",
       "goalsScored": "Goles anotados en liga",
       "goalsConceded": "Goles recibidos en liga",
       "cleanSheets": "Porterías en cero en liga"
@@ -186,8 +186,8 @@
   "matchPanel": {
     "strength": "Fuerza {value}",
     "summary": "{home} vs. {away}",
-    "description": "Duelos clave y jugadores del ranking para {home} vs. {away}.",
-    "descriptionWithView": "Duelos clave y jugadores del ranking para {home} vs. {away}, según las listas de {competition}.",
+    "description": "Duelos clave y jugadores de la clasificación para {home} vs. {away}.",
+    "descriptionWithView": "Duelos clave y jugadores de la clasificación para {home} vs. {away}, según las listas de {competition}.",
     "versus": "vs.",
     "keyMatchups": "Duelos clave",
     "championsLeagueOnly": "Solo partidos de Champions League",
@@ -202,7 +202,7 @@
     "statPart": "{label} {value}",
     "statSeparator": " · ",
     "penaltiesSaved": "Penales atajados {value}",
-    "newInRanking": "Nuevo en el ranking",
+    "newInRanking": "Nuevo en la clasificación",
     "rankUnchanged": "Sin cambio de posición, {rank}",
     "rankMoved": "Posición {before} → {rank}",
     "scoreMoved": "Top5 Score {before} → {after}",
