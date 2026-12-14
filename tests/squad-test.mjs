@@ -1,0 +1,52 @@
+// Checks the club page's Squad rules (src/app/data/squad.mjs) and their wording:
+//   node tests/squad-test.mjs
+import { readFileSync } from 'node:fs';
+import { squadGroups, squadRow, unscoredCount, shareOf } from '../src/app/data/squad.mjs';
+import { t } from '../src/app/text/text.mjs';
+
+let failures = 0;
+const check = (label, ok) => { console.log(`${ok ? 'pass' : 'FAIL'}  ${label}`); if (!ok) failures++; };
+
+const p = (role, extra = {}) => ({ id: 1, addressName: 'x-1', name: 'X', position: 'F', role, ranked: true, score: 80, rank: 2, minutes: 1313, minutesShare: 88, ...extra });
+
+const ranked = squadRow(p('striker'), 'champions-league');
+check('ranked: score, rank, no date, no creator link', ranked.state === 'ranked' && ranked.score === 80 && ranked.rank === 2 && ranked.lastRankedDate === null && ranked.creatorScore === null);
+check('the link carries ?c= for the view', squadRow(p('striker'), 'spain').search === '?c=la-liga' && squadRow(p('striker'), 'overall').search === '' && ranked.search === '?c=champions-league');
+
+const off = squadRow(p('defender', { ranked: false, rank: null, score: 78.3, lastRankedDate: '2026-11-21', minutesShare: 35 }), 'overall');
+check('not ranked: last score and date, no rank', off.state === 'unranked' && off.score === 78.3 && off.rank === null && off.lastRankedDate === '2026-11-21' && off.share === 35);
+
+const never = squadRow(p('creator', { ranked: false, rank: null, score: null, lastRankedDate: null, minutesShare: 45 }), 'overall');
+check('null score: dash state, no rank, no date', never.state === 'never' && never.score === null && never.rank === null && never.lastRankedDate === null);
+
+const withCreator = squadRow(p('striker', { creatorScore: 88.2, creatorRank: 2 }), 'spain');
+check('creator link opens his creator view in the same competition', withCreator.creatorScore === 88.2 && withCreator.creatorSearch === '?c=la-liga&r=creator' && squadRow(p('striker', { creatorScore: 50, creatorRank: 9 }), 'overall').creatorSearch === '?r=creator');
+check('no creator rank (not ranked as a creator now): no creator link', squadRow(p('striker', { creatorScore: 48.7, creatorRank: null }), 'overall').creatorScore === null && squadRow(p('striker', { creatorScore: 48.7 }), 'overall').creatorScore === null);
+check('a creator never gets a creator link', squadRow(p('creator', { creatorScore: 70, creatorRank: 3 }), 'overall').creatorScore === null);
+
+check('share is a whole number from 0 to 100', shareOf({ minutesShare: 100 }) === 100 && shareOf({ minutesShare: 140 }) === 100 && shareOf({ minutesShare: -3 }) === 0 && shareOf({}) === 0);
+
+const entry = { squad: [p('goalkeeper', { id: 1 }), p('defender', { id: 2 }), p('defender', { id: 3 }), p('striker', { id: 4 })], unscoredPlayers: 9 };
+const g = squadGroups(entry);
+check('four groups in the given order, empty groups left out, file order kept', g.groups.map(x => x.role).join() === 'goalkeeper,defender,striker' && g.groups[1].players.map(x => x.id).join() === '2,3' && g.count === 4);
+check('an old file (no squad) or an empty one shows nothing', squadGroups({}) === null && squadGroups(null) === null && squadGroups({ squad: [] }) === null && squadGroups({ squad: 'x' }) === null);
+
+const sentence = n => t('clubPage.squad.unscored', { count: n });
+check('count sentence: plural', unscoredCount({ unscoredPlayers: 9 }) === 9 && sentence(9) === '9 more have played this season but not enough to be scored.');
+check('count sentence: singular', sentence(1) === '1 more has played this season but not enough to be scored.');
+check('count sentence: left out for 0 or a missing number', unscoredCount({ unscoredPlayers: 0 }) === 0 && unscoredCount({}) === 0 && unscoredCount({ unscoredPlayers: null }) === 0);
+check('wording: rule line and rank lines', t('clubPage.squad.rule') === "A player is ranked once he has played at least half of his team's minutes."
+  && t('clubPage.squad.rank.europe', { rank: 2 }) === 'No. 2 in Europe' && t('clubPage.squad.rank.league', { rank: 3, league: 'La Liga' }) === 'No. 3 in La Liga'
+  && t('clubPage.squad.rank.championsLeague', { rank: 4 }) === 'No. 4 in the Champions League' && t('clubPage.squad.players', { count: 17 }) === '17 players');
+
+// The real files, when they were downloaded next to the test (SQUAD_FILES=a.json,b.json).
+for (const file of (process.env.SQUAD_FILES ?? '').split(',').filter(Boolean)) {
+  const club = JSON.parse(readFileSync(file, 'utf8'));
+  for (const [view, e] of Object.entries(club.views)) {
+    const groups = squadGroups(e);
+    check(`${club.addressName} ${view}: squad groups`, groups && groups.count === e.squad.length && e.squad.every(x => { const r = squadRow(x, view); return r.share === x.minutesShare && (r.state === 'ranked') === (x.ranked && x.score !== null); }));
+  }
+}
+
+if (failures) { console.error(`${failures} check(s) failed`); process.exit(1); }
+console.log('all squad checks passed');
