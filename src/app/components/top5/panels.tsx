@@ -3,6 +3,8 @@ import type { Category, Top5Entry } from './top5Data';
 import { formatScore } from './charts';
 import { formatWeight, ingredientName, listFromEntryKey } from '../../services/scoresService';
 import type { Ingredient, ScoreList } from '../../services/scoresService';
+import { SpiderGraph } from './SpiderGraph';
+import { withAlpha } from './categoryColours';
 import { formatOneDecimal } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
 
@@ -118,17 +120,61 @@ export function IngredientBars({ ingredients, list, colour }: { ingredients: Ing
   );
 }
 
-/** "Why this score": one bar per ingredient of the chosen row, with a mark at 50. */
-export function WhyPanel({ entry, rank, category }: { entry: Top5Entry; rank: number; category: Category }) {
+/** Name chips under the spider graph: choosing one changes which entry is bold. */
+function EntryChips({ entries, chosenIndex, onChoose, colour }: { entries: Top5Entry[]; chosenIndex: number; onChoose: (key: string) => void; colour: string }) {
+  return (
+    <div role="group" aria-label={t('whyPanel.chipsLabel')} className="mt-3 flex flex-wrap gap-2">
+      {entries.map((entry, index) => {
+        const on = index === chosenIndex;
+        return (
+          <button
+            key={entry.key}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChoose(entry.key)}
+            title={entry.name}
+            className="inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-full border-2 px-3 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            style={{ borderColor: on ? colour : '#3a3d46', backgroundColor: on ? withAlpha(colour, 0.22) : 'transparent', fontWeight: on ? 700 : 400 }}
+          >
+            {on && <span aria-hidden="true" style={{ color: colour }}>✓</span>}
+            <span className="truncate">{entry.name}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** "Why {name} scores {score}": a spider graph of all five (three or more ingredients), otherwise one bar per ingredient. */
+export function WhyPanel({ entries, chosenIndex, onChoose, category }: { entries: Top5Entry[]; chosenIndex: number; onChoose: (key: string) => void; category: Category }) {
+  const entry = entries[chosenIndex];
+  const rank = chosenIndex + 1;
   const ingredients = entry.ingredients ?? [];
   const title = t('whyPanel.title', { name: entry.name, score: formatScore(entry.top5Score) });
   const list = listFromEntryKey(entry.key);
   const hasAdjustment = entry.clAdjustment !== null && entry.clAdjustment !== undefined;
+  const spider = ingredients.length >= 3;
   return (
     <Panel title={title} live>
       <p className="sr-only">{t('whyPanel.rankLabel', { rank })}</p>
       {ingredients.length === 0 ? (
         <p className="text-sm text-gray-400">{t('common.noCurrentData')}</p>
+      ) : spider ? (
+        <>
+          <SpiderGraph entries={entries} chosenIndex={chosenIndex} ingredients={ingredients} list={list} colour={category.colour} />
+          <EntryChips entries={entries} chosenIndex={chosenIndex} onChoose={onChoose} colour={category.colour} />
+          <ul className="mt-4 space-y-1.5 border-t border-[#2a2c33] pt-3">
+            {ingredients.map(item => (
+              <li key={item.key} className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="min-w-0 text-gray-100">
+                  {ingredientName(item, list, true)}
+                  <span className="text-xs text-gray-400">{` · ${t('whyPanel.weightOfScore', { weight: formatWeight(item.weight) })}`}</span>
+                </span>
+                <span className="font-bold tabular-nums text-white">{formatOneDecimal(pageLanguage(), item.score)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : (
         <IngredientBars ingredients={ingredients} list={list} colour={category.colour} />
       )}
@@ -140,7 +186,9 @@ export function WhyPanel({ entry, rank, category }: { entry: Top5Entry; rank: nu
       )}
       {ingredients.length > 0 && (
         <p className="mt-3 text-sm text-gray-300">
-          {t(hasAdjustment ? 'whyPanel.noteWithAdjustment' : 'whyPanel.note', { noun: category.noun })}
+          {spider
+            ? t(hasAdjustment ? 'whyPanel.radarNoteWithAdjustment' : 'whyPanel.radarNote', { role: category.noun })
+            : t(hasAdjustment ? 'whyPanel.noteWithAdjustment' : 'whyPanel.note', { noun: category.noun })}
         </p>
       )}
     </Panel>
