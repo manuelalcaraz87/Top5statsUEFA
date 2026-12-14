@@ -421,6 +421,31 @@
       "heading": "{club}'s best in each role",
       "none": "No ranked player yet"
     },
+    "squad": {
+      "heading": "Squad",
+      "players": {
+        "one": "{count} player",
+        "other": "{count} players"
+      },
+      "score": "Top5 Score",
+      "notRanked": "Not ranked",
+      "lastRanked": "last ranked {date}",
+      "rank": {
+        "europe": "No. {rank} in Europe",
+        "league": "No. {rank} in {league}",
+        "championsLeague": "No. {rank} in the Champions League"
+      },
+      "minutes": "{minutes} min",
+      "share": "{share}% of the club's minutes",
+      "shareBar": "Share of the club's minutes: {share}%. A player is ranked from 50%.",
+      "creator": "Creator {score}",
+      "creatorLabel": "{name}: creator view, Top5 Score {score}",
+      "rule": "A player is ranked once he has played at least half of his team's minutes.",
+      "unscored": {
+        "one": "{count} more has played this season but not enough to be scored.",
+        "other": "{count} more have played this season but not enough to be scored."
+      }
+    },
     "matches": {
       "competition": "Competition",
       "points": "Points"

@@ -23,6 +23,7 @@ import { MatchesTable } from './MatchesTable';
 import { CARD, LastMatch, StatTiles, WhyThisScore, rankText, viewName } from './PageParts';
 import { LoadError, usePageHead } from './PlayerPage';
 import { SeasonChart } from './SeasonChart';
+import { SquadSection } from './SquadSection';
 
 // The club page. Like the player page it reads only the site's own published
 // files under /data/ (the index, this club's page file and its match list); it
@@ -235,6 +236,8 @@ export function ClubPage({ addressName }: { addressName: string }) {
           })}
         </ul>
       </section>
+
+      <SquadSection entry={entry} view={view} />
 
       <div className="mb-4">
         {matchesFile.state === 'loading'

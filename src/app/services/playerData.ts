@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import type { Ingredient, ScoreBadge, ScoreChange } from './scoresService';
 import type { Category, ClubMatchRow, MatchRow } from '../data/playerPage.mjs';
+import type { SquadPlayer } from '../data/squad.mjs';
 
 const BASE = import.meta.env.DEV ? 'https://top5stats.com/data' : '/data';
 
@@ -75,6 +76,10 @@ export interface ClubView {
   change: ScoreChange | null;
   history: [string, number | null][];
   leaders: Record<Category, ClubLeaderEntry | null>;
+  /** Every player of the club in this view, goalkeepers first; absent in an old file. */
+  squad?: SquadPlayer[];
+  /** Players who have played this season but not enough to be scored. */
+  unscoredPlayers?: number;
 }
 
 /** A club's page file. A club outside the five leagues has competition null and only the Champions League view. */
