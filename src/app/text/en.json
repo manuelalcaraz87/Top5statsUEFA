@@ -323,6 +323,13 @@
     "adjustmentUp": "+{value} points",
     "adjustmentDown": "−{value} points",
     "note": "Each bar runs from 0 to 100. The grey mark is 50, last season's typical {noun} on that measure.",
+    "radarAxis": "{name} · {weight}",
+    "radarTypical": "typical",
+    "radarDescription": "Spider graph of the top five, with {name} chosen. Each axis runs from 0 to 100: {values}.",
+    "radarValue": "{name}, {weight} of the score: {score}",
+    "chipsLabel": "Choose which entry the graph highlights",
+    "radarNote": "Each axis runs from 0 at the centre to 100 at the edge. The ring is 50, last season's typical {role} on that measure.",
+    "radarNoteWithAdjustment": "Each axis runs from 0 at the centre to 100 at the edge. The ring is 50, last season's typical {role} on that measure. The Champions League adjustment is added after the axes are weighted.",
     "noteWithAdjustment": "Each bar runs from 0 to 100. The grey mark is 50, last season's typical {noun} on that measure. The Champions League adjustment is added after the bars are weighted."
   },
   "streakBadge": {

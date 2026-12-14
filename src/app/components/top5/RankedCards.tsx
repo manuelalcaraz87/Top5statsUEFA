@@ -17,7 +17,6 @@ import { clickChoosesCard } from '../../data/cardClick.mjs';
 export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.lastFiveLeague') }: { category: Category; entries: Top5Entry[]; lastFiveLabel?: string }) {
   const [chosenKey, setChosenKey] = useState<string | null>(null);
   const chosenIndex = Math.max(0, entries.findIndex(e => e.key === chosenKey));
-  const chosen = entries[chosenIndex];
   const fractions = statBarFractions(entries.map(e => e.stats), category.lowerIsBetter);
   const { colour } = category;
 
@@ -136,7 +135,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
 
       <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto" aria-label={t('rankedCards.chartsLabel')}>
         <WherePanel entries={entries} category={category} />
-        <WhyPanel entry={chosen} rank={chosenIndex + 1} category={category} />
+        <WhyPanel entries={entries} chosenIndex={chosenIndex} onChoose={setChosenKey} category={category} />
       </aside>
     </div>
   );
