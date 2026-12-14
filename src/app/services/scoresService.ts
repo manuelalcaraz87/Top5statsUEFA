@@ -182,6 +182,8 @@ export function badgeText(badge: ScoreBadge, list: ScoreList): { label: string; 
     count: typeof badge.count === 'number' ? badge.count : undefined,
     opponent: badge.opponent,
     competition: league ? t(`leagues.${league}.name`) : undefined,
+    // The "in ..." phrase of the competition; Spanish needs a different article for each.
+    inCompetition: league ? t(`in.${league}`) : undefined,
   };
   const detail = tryText(`badges.${badge.key}.${list === 'overall' ? 'detailOverall' : 'detailIn'}`, params)
     ?? tryText(`badges.${badge.key}.detail`, params);
@@ -195,9 +197,10 @@ const OPPONENT_STEPS: Record<string, number> = { easy: 1, average: 2, hard: 3 };
 
 export function opponentsFacedOf(entry: { opponentsFaced?: string; opponentsFacedCode?: string } | null | undefined): OpponentsFaced | null {
   if (!entry || !entry.opponentsFaced) return null;
-  const code = entry.opponentsFacedCode ?? '';
+  // An older file without a code: its English word, in lower case, is the code.
+  const code = entry.opponentsFacedCode ?? entry.opponentsFaced.toLowerCase();
   if (code in OPPONENT_STEPS && hasText(`opponents.${code}`)) return { label: t(`opponents.${code}`), steps: OPPONENT_STEPS[code] };
-  // Older file without a code: the file's own word.
+  // A word the site does not know: the file's own.
   return { label: entry.opponentsFaced, steps: OPPONENT_STEPS[entry.opponentsFaced.toLowerCase()] ?? 0 };
 }
 

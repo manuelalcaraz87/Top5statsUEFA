@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { addressPath, LEAGUE_ADDRESSES, TAB_ADDRESSES } from '../data/addresses.mjs';
+import { addressPath, LEAGUE_ADDRESSES, tabSlug } from '../data/addresses.mjs';
 import { CATEGORIES, useTop5Data, type Top5League } from './top5/top5Data';
 import { NEUTRAL_COLOUR } from './top5/categoryColours';
 import { t } from '../text/text.mjs';
@@ -43,7 +43,7 @@ export function TopStatsSection({ league, tab: activeTab }: { league?: Top5Leagu
             return (
               <Link
                 key={tab.id}
-                to={addressPath(leagueSlug, TAB_ADDRESSES.find(t => t.id === tab.id)!.slug)}
+                to={addressPath(leagueSlug, tabSlug(tab.id))}
                 aria-current={active ? 'page' : undefined}
                 className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70 sm:px-6 ${
                   active ? 'bg-[#1a1a1a] text-white' : 'border-transparent text-gray-300 hover:bg-[#252525] hover:text-white'

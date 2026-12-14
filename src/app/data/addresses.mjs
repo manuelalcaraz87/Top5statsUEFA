@@ -2,12 +2,25 @@
 // post-build step (scripts/make-pages.mjs) and its test. Plain JavaScript so
 // both Node and the app can import it.
 
-import { t } from '../text/text.mjs';
+import { pageLanguage, t } from '../text/text.mjs';
 
 // Internal league codes (epl, ucl, ...) are used all over the code and are NOT
 // renamed. `slug` is the word used in the web address.
 
+// Every address exists twice: in English at the root and in Spanish under /es/.
+// The functions below work with the path *inside* a language ("/la-liga/clubes/");
+// publicPath() puts the language's prefix in front ("/es/la-liga/clubes/").
+// Their `language` argument defaults to the language of the page.
+
 export const SITE_URL = 'https://top5stats.com';
+
+export const LANGUAGES = ['en', 'es'];
+const LANGUAGE_PREFIX = { en: '', es: '/es' };
+
+/** "/la-liga/" -> "/es/la-liga/" for Spanish; unchanged for English. */
+export function publicPath(path, language = pageLanguage()) {
+  return LANGUAGE_PREFIX[language] + path;
+}
 
 export const LEAGUE_ADDRESSES = [
   { code: 'la-liga',    slug: 'la-liga' },
@@ -18,31 +31,34 @@ export const LEAGUE_ADDRESSES = [
   { code: 'ucl',        slug: 'champions-league' },
 ];
 
-// The "Top 5" tab is the plain address (empty slug).
+// The "Top 5" tab is the plain address (empty words).
 export const TAB_ADDRESSES = [
-  { id: 'top5',        slug: '' },
-  { id: 'clubs',       slug: 'clubs' },
-  { id: 'strikers',    slug: 'strikers' },
-  { id: 'creators',    slug: 'creators' },
-  { id: 'defenders',   slug: 'defenders' },
-  { id: 'goalkeepers', slug: 'goalkeepers' },
+  { id: 'top5',        slugs: { en: '',            es: '' } },
+  { id: 'clubs',       slugs: { en: 'clubs',       es: 'clubes' } },
+  { id: 'strikers',    slugs: { en: 'strikers',    es: 'delanteros' } },
+  { id: 'creators',    slugs: { en: 'creators',    es: 'creadores' } },
+  { id: 'defenders',   slugs: { en: 'defenders',   es: 'defensas' } },
+  { id: 'goalkeepers', slugs: { en: 'goalkeepers', es: 'porteros' } },
 ];
 
-export const HOME_TITLE = t('pages.homeTitle');
-
-/** Path like "/la-liga/strikers/" for a league slug ('' = home) and tab slug ('' = Top 5). */
-export function addressPath(leagueSlug = '', tabSlug = '') {
-  return '/' + [leagueSlug, tabSlug].filter(Boolean).map(s => s + '/').join('');
+/** The address word of a tab ('' for Top 5). */
+export function tabSlug(tabId, language = pageLanguage()) {
+  return TAB_ADDRESSES.find(tab => tab.id === tabId).slugs[language];
 }
 
-/** Every address on the site, each ending in a slash. */
-export function allAddresses() {
+/** Path like "/la-liga/strikers/" for a league slug ('' = home) and tab slug ('' = Top 5). */
+export function addressPath(leagueSlug = '', tabWord = '') {
+  return '/' + [leagueSlug, tabWord].filter(Boolean).map(s => s + '/').join('');
+}
+
+/** Every address of one language, each ending in a slash (without the language's prefix). */
+export function allAddresses(language = pageLanguage()) {
   const leagueSlugs = ['', ...LEAGUE_ADDRESSES.map(l => l.slug)];
-  return leagueSlugs.flatMap(l => TAB_ADDRESSES.map(t => addressPath(l, t.slug)));
+  return leagueSlugs.flatMap(l => TAB_ADDRESSES.map(tab => addressPath(l, tab.slugs[language])));
 }
 
 /** Turns a URL path into { league, tab }, or null if it is not one of our addresses. */
-export function parseAddress(pathname) {
+export function parseAddress(pathname, language = pageLanguage()) {
   const parts = pathname.split('/').filter(Boolean);
   if (parts.length > 2) return null;
   let league = null;
@@ -51,51 +67,75 @@ export function parseAddress(pathname) {
     parts.shift();
   }
   if (parts.length > 1) return null;
-  const tab = parts.length ? TAB_ADDRESSES.find(t => t.slug && t.slug === parts[0]) : TAB_ADDRESSES[0];
+  const tab = parts.length ? TAB_ADDRESSES.find(t => t.slugs[language] && t.slugs[language] === parts[0]) : TAB_ADDRESSES[0];
   if (!tab) return null;
   return { league, tab };
 }
 
-/** Page title and canonical link for one address. */
-export function pageInfo(league, tab) {
-  const canonical = SITE_URL + addressPath(league?.slug ?? '', tab.slug);
-  const leagueName = league ? t(`leagues.${league.code}.name`) : '';
+/**
+ * What goes in the page's head: its canonical link (never with parameters) and the
+ * links to the same page in each language. x-default points at English.
+ */
+function headLinks(pathOf, language) {
+  const url = l => SITE_URL + publicPath(pathOf(l), l);
+  return {
+    canonical: url(language),
+    alternates: [...LANGUAGES.map(l => ({ hreflang: l, href: url(l) })), { hreflang: 'x-default', href: url('en') }],
+  };
+}
+
+/** Title, description, canonical link and language links for one address. */
+export function pageInfo(league, tab, language = pageLanguage()) {
+  const leagueName = league ? t(`leagues.${league.code}.name`, {}, language) : '';
   let title;
-  if (tab.id === 'top5') title = league ? t('pages.title.league', { league: leagueName }) : HOME_TITLE;
-  else title = league ? t(`pages.title.leagueTab.${tab.id}`, { league: leagueName }) : t(`pages.title.tab.${tab.id}`);
-  return { title, canonical };
+  if (tab.id === 'top5') title = league ? t('pages.title.league', { league: leagueName }, language) : t('pages.homeTitle', {}, language);
+  else title = league ? t(`pages.title.leagueTab.${tab.id}`, { league: leagueName }, language) : t(`pages.title.tab.${tab.id}`, {}, language);
+  return {
+    title,
+    description: t('pages.description', {}, language),
+    ...headLinks(l => addressPath(league?.slug ?? '', tab.slugs[l]), language),
+  };
 }
 
 // ── Player and club pages ───────────────────────────────────────────────────
-// One page per entry in players-index.json and clubs-index.json (published
-// under /data/). The page file name is the entry's addressName.
+// One page per language per entry in players-index.json and clubs-index.json
+// (published under /data/). The page file name is the entry's addressName.
 
 export const ENTITY_KINDS = [
-  { kind: 'player', folder: 'players', index: 'players-index.json', list: 'players' },
-  { kind: 'club', folder: 'clubs', index: 'clubs-index.json', list: 'clubs' },
+  { kind: 'player', folders: { en: 'players', es: 'jugadores' }, index: 'players-index.json', list: 'players' },
+  { kind: 'club', folders: { en: 'clubs', es: 'clubes' }, index: 'clubs-index.json', list: 'clubs' },
 ];
 
 /** Path like "/players/donyell-malen-249/". */
-export function entityPath(kind, addressName) {
-  const { folder } = ENTITY_KINDS.find(k => k.kind === kind);
-  return `/${folder}/${addressName}/`;
+export function entityPath(kind, addressName, language = pageLanguage()) {
+  const { folders } = ENTITY_KINDS.find(k => k.kind === kind);
+  return `/${folders[language]}/${addressName}/`;
 }
 
 /** Turns a URL path into { kind, addressName }, or null if it is not a player or club address. */
-export function parseEntityAddress(pathname) {
+export function parseEntityAddress(pathname, language = pageLanguage()) {
   const parts = pathname.split('/').filter(Boolean);
   if (parts.length !== 2) return null;
-  const found = ENTITY_KINDS.find(k => k.folder === parts[0]);
+  const found = ENTITY_KINDS.find(k => k.folders[language] === parts[0]);
   if (!found) return null;
   let addressName = parts[1];
   try { addressName = decodeURIComponent(addressName); } catch { return null; }
   return { kind: found.kind, addressName };
 }
 
-/** Page title and canonical link of one player or club page (the canonical never has ?c=). */
-export function entityPageInfo(kind, addressName, name) {
+/** The head of one player or club page (the canonical never has ?c=). */
+export function entityPageInfo(kind, addressName, name, language = pageLanguage()) {
   return {
-    title: t(kind === 'player' ? 'pages.title.player' : 'pages.title.club', { name }),
-    canonical: SITE_URL + entityPath(kind, addressName),
+    title: t(kind === 'player' ? 'pages.title.player' : 'pages.title.club', { name }, language),
+    description: t('pages.description', {}, language),
+    ...headLinks(l => entityPath(kind, addressName, l), language),
   };
+}
+
+/** The same page in the other language, with its prefix; the home page when the address is not one of ours. */
+export function twinPath(pathname, from, to) {
+  const entity = parseEntityAddress(pathname, from);
+  if (entity) return publicPath(entityPath(entity.kind, entity.addressName, to), to);
+  const address = parseAddress(pathname, from);
+  return publicPath(address ? addressPath(address.league?.slug ?? '', address.tab.slugs[to]) : '/', to);
 }

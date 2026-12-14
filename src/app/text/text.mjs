@@ -8,13 +8,19 @@
 // by `count` (or by `ordinal` for 1st, 2nd, 3rd). {name} marks a placeholder.
 // A key missing from the chosen language falls back to English.
 import en from './en.json' with { type: 'json' };
+import es from './es.json' with { type: 'json' };
 import { formatNumber } from './format.mjs';
 
-const MESSAGES = { en };
+const MESSAGES = { en, es };
 
-/** The language of the page. Always English for now. */
+/** The language an address belongs to: everything under /es/ is Spanish, the rest English. */
+export function languageOfPath(pathname) {
+  return /^\/es(\/|$)/.test(pathname) ? 'es' : 'en';
+}
+
+/** The language of the page. It comes from the address only; outside a browser it is English. */
 export function pageLanguage() {
-  return 'en';
+  return typeof location === 'undefined' ? 'en' : languageOfPath(location.pathname);
 }
 
 function find(language, key) {

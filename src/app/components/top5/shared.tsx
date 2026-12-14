@@ -109,7 +109,7 @@ export function OpponentsInfo({ largeTarget = false }: { largeTarget?: boolean }
           role="dialog"
           aria-label={t('opponents.infoTitle')}
           style={{ position: 'fixed', top: pos.top, left: pos.left, width: pos.width }}
-          className="z-50 rounded-lg border border-gray-700 bg-[#111111] p-3 text-left text-xs font-normal normal-case leading-snug tracking-normal text-gray-200 shadow-lg"
+          className="z-50 whitespace-normal rounded-lg border border-gray-700 bg-[#111111] p-3 text-left text-xs font-normal normal-case leading-snug tracking-normal text-gray-200 shadow-lg"
         >
           {t('opponents.info')}
         </div>

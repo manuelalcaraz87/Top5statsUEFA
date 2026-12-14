@@ -28,7 +28,8 @@ function leaves(node, path = '', out = new Map()) {
   }
   return out;
 }
-const placeholders = forms => [...new Set(forms.flatMap(f => [...f.matchAll(/\{(\w+)\}/g)].map(m => m[1])))].sort().join(',');
+// {inCompetition} is a competition with its "in" (en la Serie A); it may stand for English's plain {competition}.
+const placeholders = forms => [...new Set(forms.flatMap(f => [...f.matchAll(/\{(\w+)\}/g)].map(m => (m[1] === 'inCompetition' ? 'competition' : m[1]))))].sort().join(',');
 
 const en = leaves(JSON.parse(readFileSync(join(textDir, 'en.json'), 'utf8')));
 const keys = [...en.keys()];
@@ -80,7 +81,10 @@ for (const p of patterns) {
 for (const key of keys) if (!used.has(key)) fail(`en.json: the key "${key}" is not used in the code`);
 
 // ── Every league and tab in the address list has its words ──────────────────
-for (const { code } of LEAGUE_ADDRESSES) for (const part of ['name', 'chip']) if (!en.has(`leagues.${code}.${part}`)) fail(`en.json: missing leagues.${code}.${part}`);
+for (const { code } of LEAGUE_ADDRESSES) {
+  for (const part of ['name', 'chip']) if (!en.has(`leagues.${code}.${part}`)) fail(`en.json: missing leagues.${code}.${part}`);
+  if (!en.has(`in.${code}`)) fail(`en.json: missing in.${code}`);
+}
 for (const { id } of TAB_ADDRESSES) {
   if (!en.has(`tabs.${id}`)) fail(`en.json: missing tabs.${id}`);
   if (id !== 'top5') for (const key of [`pages.title.tab.${id}`, `pages.title.leagueTab.${id}`, `categories.${id}.label`]) if (!en.has(key)) fail(`en.json: missing ${key}`);

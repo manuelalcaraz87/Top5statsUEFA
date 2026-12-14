@@ -46,7 +46,9 @@ interface Label { lines: string[]; x: number; y: number; anchor: 'start' | 'midd
 
 function layout(texts: string[], width: number, measure: Measure) {
   const n = texts.length;
-  const maxWidth = Math.min(120, Math.max(70, width * 0.3));
+  // Labels wrap between words; the room grows to the longest single word ("intercepciones"), so none is split.
+  const longestWord = Math.max(0, ...texts.flatMap(text => text.split(' ')).map(measure));
+  const maxWidth = Math.max(Math.min(120, Math.max(70, width * 0.3)), Math.min(longestWord, width * 0.4));
   const dirs = texts.map((_, i) => ({ ux: Math.sin((2 * Math.PI * i) / n), uy: -Math.cos((2 * Math.PI * i) / n) }));
   // Keep the "· 50%" with the last word of the name.
   const wrapped = texts.map(text => wrap(text.replace(' · ', ' · '), maxWidth, measure).map(l => l.replace(' ', ' ')));

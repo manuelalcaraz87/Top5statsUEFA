@@ -36,7 +36,7 @@ check('count sentence: plural', unscoredCount({ unscoredPlayers: 9 }) === 9 && s
 check('count sentence: singular', sentence(1) === '1 more has played this season but not enough to be scored.');
 check('count sentence: left out for 0 or a missing number', unscoredCount({ unscoredPlayers: 0 }) === 0 && unscoredCount({}) === 0 && unscoredCount({ unscoredPlayers: null }) === 0);
 check('wording: rule line and rank lines', t('clubPage.squad.rule') === "A player is ranked once he has played at least half of his team's minutes."
-  && t('clubPage.squad.rank.europe', { rank: 2 }) === 'No. 2 in Europe' && t('clubPage.squad.rank.league', { rank: 3, league: 'La Liga' }) === 'No. 3 in La Liga'
+  && t('clubPage.squad.rank.europe', { rank: 2, inCompetition: t('in.europe') }) === 'No. 2 in Europe' && t('clubPage.squad.rank.league', { rank: 3, inCompetition: t('in.la-liga') }) === 'No. 3 in La Liga'
   && t('clubPage.squad.rank.championsLeague', { rank: 4 }) === 'No. 4 in the Champions League' && t('clubPage.squad.players', { count: 17 }) === '17 players');
 
 // The real files, when they were downloaded next to the test (SQUAD_FILES=a.json,b.json).
