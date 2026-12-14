@@ -42,7 +42,7 @@ export function shareOf(player) {
  *   state "ranked":   score and rank
  *   state "unranked": his last score (with the day he was last ranked) and "Not ranked"
  *   state "never":    no score at all (a dash) and "Not ranked"
- * creator is set only when he also has a creator score and creator is not his role.
+ * creator is set only when he also has a creator score with a creator rank (ranked now) and creator is not his role.
  * The search parts are the address searches of his page (?c= for the view) and of his creator view.
  */
 export function squadRow(player, view) {
@@ -55,7 +55,8 @@ export function squadRow(player, view) {
     lastRankedDate: state === 'unranked' && player.lastRankedDate ? player.lastRankedDate : null,
     minutes: isNumber(player.minutes) ? player.minutes : 0,
     share: shareOf(player),
-    creatorScore: player.role !== 'creator' && isNumber(player.creatorScore) ? player.creatorScore : null,
+    // Only a creator entry that is ranked now counts: a score with no creator rank is not current.
+    creatorScore: player.role !== 'creator' && isNumber(player.creatorScore) && isNumber(player.creatorRank) ? player.creatorScore : null,
     search: pageSearch(view, null, null),
     creatorSearch: pageSearch(view, 'creator', null),
   };

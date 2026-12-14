@@ -20,9 +20,9 @@ const never = squadRow(p('creator', { ranked: false, rank: null, score: null, la
 check('null score: dash state, no rank, no date', never.state === 'never' && never.score === null && never.rank === null && never.lastRankedDate === null);
 
 const withCreator = squadRow(p('striker', { creatorScore: 88.2, creatorRank: 2 }), 'spain');
-check('creator link opens his creator view in the same competition', withCreator.creatorScore === 88.2 && withCreator.creatorSearch === '?c=la-liga&r=creator' && squadRow(p('striker', { creatorScore: 50 }), 'overall').creatorSearch === '?r=creator');
-check('creator score without a creator rank still shows', squadRow(p('striker', { creatorScore: 48.7, creatorRank: null }), 'overall').creatorScore === 48.7);
-check('a creator never gets a creator link', squadRow(p('creator', { creatorScore: 70 }), 'overall').creatorScore === null);
+check('creator link opens his creator view in the same competition', withCreator.creatorScore === 88.2 && withCreator.creatorSearch === '?c=la-liga&r=creator' && squadRow(p('striker', { creatorScore: 50, creatorRank: 9 }), 'overall').creatorSearch === '?r=creator');
+check('no creator rank (not ranked as a creator now): no creator link', squadRow(p('striker', { creatorScore: 48.7, creatorRank: null }), 'overall').creatorScore === null && squadRow(p('striker', { creatorScore: 48.7 }), 'overall').creatorScore === null);
+check('a creator never gets a creator link', squadRow(p('creator', { creatorScore: 70, creatorRank: 3 }), 'overall').creatorScore === null);
 
 check('share is a whole number from 0 to 100', shareOf({ minutesShare: 100 }) === 100 && shareOf({ minutesShare: 140 }) === 100 && shareOf({ minutesShare: -3 }) === 0 && shareOf({}) === 0);
 
