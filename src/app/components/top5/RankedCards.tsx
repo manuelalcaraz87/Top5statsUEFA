@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { EntityLink } from '../EntityLink';
 import { LeagueBadge } from '../LeagueBadge';
 import { OpponentsMeter, ScoreRing, ThinBar, statBarFractions } from './charts';
@@ -14,11 +14,33 @@ import { clickChoosesCard } from '../../data/cardClick.mjs';
 // them on a phone). Choosing a card (click, or Enter / Space on its name)
 // switches "Why this score" to that card. The first card is chosen at first.
 
+// The side panels stay in view while the cards scroll, but only while they fit
+// on the screen. Taller than that, they scroll with the page so no row is hidden.
+function useFitsOnScreen() {
+  const ref = useRef<HTMLElement>(null);
+  const [fits, setFits] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => setFits(el.offsetHeight + 32 <= window.innerHeight);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    window.addEventListener('resize', update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, []);
+  return { ref, fits };
+}
+
 export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.lastFiveLeague') }: { category: Category; entries: Top5Entry[]; lastFiveLabel?: string }) {
   const [chosenKey, setChosenKey] = useState<string | null>(null);
   const chosenIndex = Math.max(0, entries.findIndex(e => e.key === chosenKey));
   const fractions = statBarFractions(entries.map(e => e.stats), category.lowerIsBetter);
   const { colour } = category;
+  const aside = useFitsOnScreen();
   // Spanish stat names are longer, so a phone shows two to a row instead of three.
   // This is the only layout choice made by language.
   const phoneColumns = pageLanguage() === 'es' ? 'grid-cols-2' : 'grid-cols-3';
@@ -82,7 +104,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
                       kind={category.id === 'clubs' ? 'club' : 'player'}
                       addressName={entry.addressName}
                       role={category.id}
-                      className="block max-w-full truncate rounded text-left text-base font-bold text-white"
+                      className="line-clamp-2 max-w-full break-words rounded text-left text-base font-bold text-white"
                     >
                       {entry.name}
                     </EntityLink>
@@ -93,15 +115,15 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
                       aria-label={t('rankedCards.chooseLabel', { name: entry.name })}
                       onClick={e => { e.stopPropagation(); choose(); }}
                       onKeyDown={onNameKey}
-                      className="block max-w-full truncate rounded text-left text-base font-bold text-white focus:outline-none focus-visible:underline"
+                      className="block max-w-full rounded text-left text-base font-bold text-white focus:outline-none focus-visible:underline"
                     >
-                      {entry.name}
+                      <span className="line-clamp-2 break-words">{entry.name}</span>
                     </button>
                   )}
                   <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
                     <LeagueBadge league={entry.league} size={18} />
                     {entry.club !== entry.name && (
-                      <EntityLink kind="club" addressName={entry.clubAddressName} className="truncate text-xs text-gray-300">{entry.club}</EntityLink>
+                      <EntityLink kind="club" addressName={entry.clubAddressName} className="line-clamp-2 min-w-0 break-words text-xs text-gray-300">{entry.club}</EntityLink>
                     )}
                     <StreakBadge badge={entry.badge} colour={colour} />
                   </div>
@@ -147,7 +169,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
         })}
       </ol>
 
-      <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto" aria-label={t('rankedCards.chartsLabel')}>
+      <aside ref={aside.ref} className={`space-y-4 lg:self-start ${aside.fits ? 'lg:sticky lg:top-4' : ''}`} aria-label={t('rankedCards.chartsLabel')}>
         <WherePanel entries={entries} category={category} />
         <WhyPanel entries={entries} chosenIndex={chosenIndex} onChoose={setChosenKey} category={category} />
       </aside>
