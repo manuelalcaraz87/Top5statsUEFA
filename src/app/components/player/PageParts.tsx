@@ -25,6 +25,11 @@ export function rankText(rank: number, roleNoun: string, view: string): string {
   return t('playerPage.rank.league', { rank, role: roleNoun, inCompetition: t(`in.${code}`) });
 }
 
+/** The same line for a club. It has its own sentences because Spanish says "N.º 1 entre los clubes de Europa". */
+export function clubRankText(rank: number, view: string): string {
+  return t(`clubPage.rank.${leagueCodeOfView(view) ?? 'europe'}`, { rank });
+}
+
 /** The five season stats, one tile each. */
 export function StatTiles({ keys, label, stats }: { keys: string[]; label: (key: string) => string; stats: Record<string, string | number | null> }) {
   return (

@@ -436,6 +436,15 @@
       "scoreNote": "The line steps when the club's Top5 Score changes after a match.",
       "championsNote": "Champions League matches are shown but not added to the league total. They count toward the score through a separate adjustment."
     },
+    "rank": {
+      "europe": "No. {rank} club in Europe",
+      "la-liga": "No. {rank} club in La Liga",
+      "epl": "No. {rank} club in Premier League",
+      "serie-a": "No. {rank} club in Serie A",
+      "bundesliga": "No. {rank} club in Bundesliga",
+      "ligue-1": "No. {rank} club in Ligue 1",
+      "ucl": "No. {rank} club in the Champions League"
+    },
     "best": {
       "heading": "{club}'s best in each role",
       "none": "No ranked player yet"

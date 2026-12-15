@@ -337,7 +337,7 @@
     }
   },
   "whyPanel": {
-    "title": "Por qué {name} tiene {score} de calificación",
+    "title": "Por qué {name} tiene una calificación de {score}",
     "rankLabel": "Número {rank} de la lista.",
     "weightOfScore": "{weight} de la calificación",
     "meterLabel": "{label}, {weight} de la calificación",
@@ -439,6 +439,15 @@
     "season": {
       "scoreNote": "La línea cambia de nivel cuando el Top5 Score del club se modifica después de un partido.",
       "championsNote": "Los partidos de Champions League se muestran, pero no se suman al total en liga. Cuentan para la calificación mediante un ajuste aparte."
+    },
+    "rank": {
+      "europe": "N.º {rank} entre los clubes de Europa",
+      "la-liga": "N.º {rank} entre los clubes de La Liga",
+      "epl": "N.º {rank} entre los clubes de la Premier League",
+      "serie-a": "N.º {rank} entre los clubes de la Serie A",
+      "bundesliga": "N.º {rank} entre los clubes de la Bundesliga",
+      "ligue-1": "N.º {rank} entre los clubes de la Ligue 1",
+      "ucl": "N.º {rank} entre los clubes de la Champions League"
     },
     "best": {
       "heading": "{club}: los mejores en cada posición",
