@@ -19,16 +19,15 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
   const chosenIndex = Math.max(0, entries.findIndex(e => e.key === chosenKey));
   const fractions = statBarFractions(entries.map(e => e.stats), category.lowerIsBetter);
   const { colour } = category;
-  // Spanish stat names are longer, so their columns are wider: two to a row on a phone,
-  // and on a wide screen the stats keep a row of their own instead of sharing the name's.
-  const layout = pageLanguage() === 'es'
-    ? { card: '', stats: 'grid-cols-2 sm:grid-cols-5', opponents: '', extras: '' }
-    : {
-      card: 'xl:grid-cols-[auto_minmax(0,1.2fr)_auto_minmax(0,3.4fr)_auto] xl:gap-x-5',
-      stats: 'grid-cols-3 sm:grid-cols-5 xl:col-span-1',
-      opponents: 'xl:col-span-1',
-      extras: 'xl:col-span-5',
-    };
+  // Spanish stat names are longer, so a phone shows two to a row instead of three.
+  // This is the only layout choice made by language.
+  const phoneColumns = pageLanguage() === 'es' ? 'grid-cols-2' : 'grid-cols-3';
+  // On a wide screen everything shares one row. The last column is as wide as
+  // "Opponents faced" on one line; a longer wording wraps inside it.
+
+  const faced = t('common.opponentsFaced');
+  const lastWord = faced.lastIndexOf(' ') + 1;
+  const [facedStart, facedEnd] = [faced.slice(0, lastWord), faced.slice(lastWord)];
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -61,7 +60,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
               className="cursor-pointer rounded-xl border-2 bg-[#16181d] p-3 transition-colors hover:bg-[#1b1e24] focus-within:ring-2 focus-within:ring-white/60 sm:p-4"
               style={{ borderColor: isChosen ? colour : '#2a2c33' }}
             >
-              <div className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-4 ${layout.card}`}>
+              <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-4 xl:grid-cols-[auto_minmax(0,1.2fr)_auto_minmax(0,3.4fr)_110px] xl:gap-x-5">
                 <span className="relative">
                   <span
                     className="text-display flex h-9 w-9 items-center justify-center rounded-lg text-lg"
@@ -110,11 +109,12 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
 
                 <ScoreRing score={entry.top5Score} colour={colour} size={68} gold={index === 0} />
 
-                <dl className={`col-span-3 grid gap-x-4 gap-y-3 ${layout.stats}`}>
+                <dl className={`col-span-3 grid gap-x-4 gap-y-3 ${phoneColumns} sm:grid-cols-5 xl:col-span-1`}>
                   {category.statLabels.map((label, i) => (
-                    <div key={label} className="min-w-0">
-                      <dt className="min-h-[2.1em] text-[11px] leading-tight text-gray-400">{label}</dt>
-                      <dd className="mt-0.5 text-lg font-bold tabular-nums leading-tight text-white">
+                    <div key={label} className="flex min-w-0 flex-col">
+                      {/* The name takes any spare height, so the numbers in a row line up. */}
+                      <dt className="min-h-[2.1em] grow text-[11px] leading-tight text-gray-400">{label}</dt>
+                      <dd className="mt-0.5 whitespace-nowrap text-lg font-bold tabular-nums leading-tight text-white">
                         {formatStat(entry.stats[i])}
                       </dd>
                       <div className="mt-1.5">
@@ -124,16 +124,20 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
                   ))}
                 </dl>
 
-                <div className={`col-span-3 ${layout.opponents}`}>
-                  <p className="mb-1 whitespace-nowrap text-[11px] leading-tight text-gray-400">
-                    {t('common.opponentsFaced')}
-                    <span data-keep-choice><OpponentsInfo /></span>
+                <div className="col-span-3 xl:col-span-1">
+                  <p className="mb-1 whitespace-nowrap text-[11px] leading-tight text-gray-400 xl:whitespace-normal">
+                    {facedStart}
+                    {/* The last word and the info button stay together when the label wraps. */}
+                    <span className="whitespace-nowrap">
+                      {facedEnd}
+                      <span data-keep-choice><OpponentsInfo /></span>
+                    </span>
                   </p>
                   <OpponentsMeter level={entry.opponentsFaced} colour={colour} />
                 </div>
 
                 {category.id === 'clubs' && (entry.form || entry.championsLeague) && (
-                  <div className={`col-span-3 border-t border-[#2a2a2a] pt-3 ${layout.extras}`}>
+                  <div className="col-span-3 border-t border-[#2a2a2a] pt-3 xl:col-span-5">
                     <ClubExtras entry={entry} lastFiveLabel={lastFiveLabel} />
                   </div>
                 )}
