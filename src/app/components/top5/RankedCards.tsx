@@ -7,7 +7,7 @@ import { OpponentsInfo, RankMarker, formatStat } from './shared';
 import { StreakBadge } from './StreakBadge';
 import { ClubExtras } from './ClubExtras';
 import type { Category, Top5Entry } from './top5Data';
-import { t } from '../../text/text.mjs';
+import { pageLanguage, t } from '../../text/text.mjs';
 import { clickChoosesCard } from '../../data/cardClick.mjs';
 
 // The ranked cards for a category, with the two side panels beside them (below
@@ -19,6 +19,16 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
   const chosenIndex = Math.max(0, entries.findIndex(e => e.key === chosenKey));
   const fractions = statBarFractions(entries.map(e => e.stats), category.lowerIsBetter);
   const { colour } = category;
+  // Spanish stat names are longer, so their columns are wider: two to a row on a phone,
+  // and on a wide screen the stats keep a row of their own instead of sharing the name's.
+  const layout = pageLanguage() === 'es'
+    ? { card: '', stats: 'grid-cols-2 sm:grid-cols-5', opponents: '', extras: '' }
+    : {
+      card: 'xl:grid-cols-[auto_minmax(0,1.2fr)_auto_minmax(0,3.4fr)_auto] xl:gap-x-5',
+      stats: 'grid-cols-3 sm:grid-cols-5 xl:col-span-1',
+      opponents: 'xl:col-span-1',
+      extras: 'xl:col-span-5',
+    };
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -51,7 +61,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
               className="cursor-pointer rounded-xl border-2 bg-[#16181d] p-3 transition-colors hover:bg-[#1b1e24] focus-within:ring-2 focus-within:ring-white/60 sm:p-4"
               style={{ borderColor: isChosen ? colour : '#2a2c33' }}
             >
-              <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-4 xl:grid-cols-[auto_minmax(0,1.2fr)_auto_minmax(0,3.4fr)_auto] xl:gap-x-5">
+              <div className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-4 ${layout.card}`}>
                 <span className="relative">
                   <span
                     className="text-display flex h-9 w-9 items-center justify-center rounded-lg text-lg"
@@ -100,7 +110,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
 
                 <ScoreRing score={entry.top5Score} colour={colour} size={68} gold={index === 0} />
 
-                <dl className="col-span-3 grid grid-cols-3 gap-x-4 gap-y-3 sm:grid-cols-5 xl:col-span-1">
+                <dl className={`col-span-3 grid gap-x-4 gap-y-3 ${layout.stats}`}>
                   {category.statLabels.map((label, i) => (
                     <div key={label} className="min-w-0">
                       <dt className="min-h-[2.1em] text-[11px] leading-tight text-gray-400">{label}</dt>
@@ -114,7 +124,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
                   ))}
                 </dl>
 
-                <div className="col-span-3 xl:col-span-1">
+                <div className={`col-span-3 ${layout.opponents}`}>
                   <p className="mb-1 whitespace-nowrap text-[11px] leading-tight text-gray-400">
                     {t('common.opponentsFaced')}
                     <span data-keep-choice><OpponentsInfo /></span>
@@ -123,7 +133,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
                 </div>
 
                 {category.id === 'clubs' && (entry.form || entry.championsLeague) && (
-                  <div className="col-span-3 border-t border-[#2a2a2a] pt-3 xl:col-span-5">
+                  <div className={`col-span-3 border-t border-[#2a2a2a] pt-3 ${layout.extras}`}>
                     <ClubExtras entry={entry} lastFiveLabel={lastFiveLabel} />
                   </div>
                 )}

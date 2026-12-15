@@ -22,6 +22,24 @@
       }
     }
   },
+  "in": {
+    "la-liga": "en La Liga",
+    "epl": "en la Premier League",
+    "serie-a": "en la Serie A",
+    "bundesliga": "en la Bundesliga",
+    "ligue-1": "en la Ligue 1",
+    "ucl": "en la Champions League",
+    "europe": "en Europa",
+    "all": "en todos los torneos"
+  },
+  "languageSwitch": {
+    "name": "English",
+    "short": "EN"
+  },
+  "languageOffer": {
+    "message": "¿Prefieres leer en español?",
+    "link": "Ver en español"
+  },
   "notFound": {
     "title": "Página no encontrada · Top5Stats",
     "heading": "Página no encontrada",
@@ -37,6 +55,7 @@
     "notice": "Top5Stats es un sitio de estadísticas independiente. No está afiliado, avalado ni patrocinado por ninguna liga, club, jugador ni por la UEFA. Todos los nombres se usan únicamente como identificación. Datos: football-data.org, API-Football. Contamos las visitas con Cloudflare Web Analytics, que no usa cookies."
   },
   "common": {
+    "close": "Cerrar",
     "noCurrentData": "Sin datos actuales",
     "loading": "Cargando…",
     "listSeparator": ", ",
@@ -207,7 +226,7 @@
     "rankMoved": "Posición {before} → {rank}",
     "scoreMoved": "Top5 Score {before} → {after}",
     "newLeader": "{club}: ahora es su mejor {role}, por delante de {player}",
-    "rankIn": "{rank} en {competition}",
+    "rankIn": "{rank} {inCompetition}",
     "rankedHeading": "En el top 20 de {competition}",
     "bestPlayerNote": "El mejor jugador es el de mayor Top5 Score del club esta temporada, no según la alineación de hoy.",
     "notes": {
@@ -318,7 +337,7 @@
     }
   },
   "whyPanel": {
-    "title": "Por qué {name} tiene {score} de calificación",
+    "title": "Por qué {name} tiene una calificación de {score}",
     "rankLabel": "Número {rank} de la lista.",
     "weightOfScore": "{weight} de la calificación",
     "meterLabel": "{label}, {weight} de la calificación",
@@ -374,7 +393,7 @@
     "scored-straight": {
       "label": "Anotó en {count} partidos seguidos",
       "detailOverall": "Anotó en cada uno de sus últimos {count} partidos jugados en liga y Champions League",
-      "detailIn": "Anotó en cada uno de sus últimos {count} partidos jugados en {competition}"
+      "detailIn": "Anotó en cada uno de sus últimos {count} partidos jugados {inCompetition}"
     },
     "ended-clean-sheet-run": {
       "label": "Cortó una racha de {count} porterías en cero",
@@ -383,7 +402,7 @@
     "clean-sheets-straight": {
       "label": "{count} porterías en cero seguidas",
       "detailOverall": "Su equipo no recibió gol en ninguno de sus últimos {count} partidos jugados en liga y Champions League",
-      "detailIn": "Su equipo no recibió gol en ninguno de sus últimos {count} partidos jugados en {competition}"
+      "detailIn": "Su equipo no recibió gol en ninguno de sus últimos {count} partidos jugados {inCompetition}"
     }
   },
   "ingredients": {
@@ -421,6 +440,15 @@
       "scoreNote": "La línea cambia de nivel cuando el Top5 Score del club se modifica después de un partido.",
       "championsNote": "Los partidos de Champions League se muestran, pero no se suman al total en liga. Cuentan para la calificación mediante un ajuste aparte."
     },
+    "rank": {
+      "europe": "N.º {rank} entre los clubes de Europa",
+      "la-liga": "N.º {rank} entre los clubes de La Liga",
+      "epl": "N.º {rank} entre los clubes de la Premier League",
+      "serie-a": "N.º {rank} entre los clubes de la Serie A",
+      "bundesliga": "N.º {rank} entre los clubes de la Bundesliga",
+      "ligue-1": "N.º {rank} entre los clubes de la Ligue 1",
+      "ucl": "N.º {rank} entre los clubes de la Champions League"
+    },
     "best": {
       "heading": "{club}: los mejores en cada posición",
       "none": "Todavía no hay jugador en la clasificación"
@@ -435,8 +463,8 @@
       "notRanked": "Sin clasificación",
       "lastRanked": "última clasificación: {date}",
       "rank": {
-        "europe": "N.º {rank} en Europa",
-        "league": "N.º {rank} en {league}",
+        "europe": "N.º {rank} {inCompetition}",
+        "league": "N.º {rank} {inCompetition}",
         "championsLeague": "N.º {rank} en la Champions League"
       },
       "minutes": "{minutes} min",
@@ -468,8 +496,8 @@
     },
     "lastTopScore": "Último Top5 Score",
     "rank": {
-      "europe": "N.º {rank} en Europa como {role}",
-      "league": "N.º {rank} en {league} como {role}",
+      "europe": "N.º {rank} {inCompetition} como {role}",
+      "league": "N.º {rank} {inCompetition} como {role}",
       "championsLeague": "N.º {rank} en la Champions League como {role}"
     },
     "aboveBest": "Más de 90: mejor que el mejor de la temporada pasada",
@@ -504,8 +532,10 @@
     "roles": {
       "label": "Posición"
     },
-    "notRankedAsIn": "Sin clasificación como {role} en {competition}.",
-    "notRankedIn": "Sin clasificación en {competition}: ha jugado menos de la mitad de los minutos de su equipo ahí",
+    "notRankedAsIn": "Sin clasificación como {role} {inCompetition}.",
+    "notRankedAsInAll": "Sin clasificación como {role} {inCompetition}.",
+    "notRankedIn": "Sin clasificación {inCompetition}: ha jugado menos de la mitad de los minutos de su equipo ahí",
+    "notRankedInAll": "Sin clasificación {inCompetition}: ha jugado menos de la mitad de los minutos de su equipo",
     "byCompetition": {
       "heading": "Por torneo",
       "notRankedThere": "Sin clasificación",

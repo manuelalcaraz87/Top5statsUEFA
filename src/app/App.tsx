@@ -8,6 +8,8 @@ import { LeagueBadge } from './components/LeagueBadge';
 import { LeaguePage } from './components/LeaguePage';
 import { PlayerPage } from './components/player/PlayerPage';
 import { ClubPage } from './components/player/ClubPage';
+import { LanguageOffer, LanguageSwitch } from './components/LanguageSwitch';
+import { setPageHead } from './data/pageHead';
 import { t } from './text/text.mjs';
 
 // League names come from the wording file, by id.
@@ -35,19 +37,10 @@ export default function App() {
   const selectedLeague = leagues.find(l => l.id === address?.league?.code) ?? leagues[0];
   const activeView: 'home' | 'league' = address?.league ? 'league' : 'home';
 
-  // Each address has its own page title and canonical link.
+  // Each address has its own page title, canonical link and links to the other language.
   useEffect(() => {
-    if (!address) return;
-    const { title, canonical } = pageInfo(address.league, address.tab);
-    document.title = title;
-    let link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (!link) {
-      link = document.createElement('link');
-      link.rel = 'canonical';
-      document.head.appendChild(link);
-    }
-    link.href = canonical;
-  }, [address?.league?.slug, address?.tab.slug]);
+    if (address) setPageHead(pageInfo(address.league, address.tab));
+  }, [address?.league?.slug, address?.tab.id]);
 
   const shouldShowUnderConstruction =
     import.meta.env.VITE_SHOW_UNDER_CONSTRUCTION === 'true';
@@ -127,9 +120,13 @@ export default function App() {
                 </Link>
               ))}
             </div>
+
+            <LanguageSwitch />
           </div>
         </div>
       </nav>
+
+      <LanguageOffer />
 
       {/* Player and club pages: no match strip and no match requests. Only the site's own data files are read. */}
       {entity ? (

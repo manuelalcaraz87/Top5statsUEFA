@@ -4,25 +4,30 @@
 
 // Used when the visitor's browser has no setting in the page's language.
 const DEFAULT_LOCALE = { en: 'en-GB' };
+// Spanish pages always use Mexican formats, whatever the visitor's own Spanish setting is.
+const FIXED_LOCALE = { es: 'es-MX' };
 
-/** The visitor's own setting in this language (e.g. en-US), else the language's default. */
+/** Spanish pages: Mexican. English pages: the visitor's own setting (e.g. en-US), else en-GB. */
 export function localeFor(language) {
+  if (FIXED_LOCALE[language]) return FIXED_LOCALE[language];
   // The browser's own formatting setting first (what it formats with when no locale is given), then its language list.
   const preferred = [new Intl.DateTimeFormat().resolvedOptions().locale, ...(typeof navigator !== 'undefined' ? (navigator.languages ?? []) : [])];
   return preferred.find(l => l && l.toLowerCase().split('-')[0] === language) ?? DEFAULT_LOCALE[language] ?? language;
 }
 
 const asDate = d => (d instanceof Date ? d : new Date(d));
+// es-MX writes "sáb 5 de dic" next to a weekday; the site writes "sáb 5 dic", like "5 dic 2026".
+const plainDay = (language, text) => (language === 'es' ? text.replace(' de ', ' ') : text);
 
 /** "20:00" */
 export function formatTime(language, date) {
-  return asDate(date).toLocaleTimeString(localeFor(language), { hour: '2-digit', minute: '2-digit' });
+  return asDate(date).toLocaleTimeString(localeFor(language), { hour: language === 'es' ? 'numeric' : '2-digit', minute: '2-digit' });
 }
 
 /** "Sat 21 Nov"; with utc, read in UTC instead of the visitor's time zone. */
 export function formatWeekdayDate(language, date, utc = false) {
-  return asDate(date).toLocaleDateString(localeFor(language),
-    { weekday: 'short', day: 'numeric', month: 'short', ...(utc ? { timeZone: 'UTC' } : {}) });
+  return plainDay(language, asDate(date).toLocaleDateString(localeFor(language),
+    { weekday: 'short', day: 'numeric', month: 'short', ...(utc ? { timeZone: 'UTC' } : {}) }));
 }
 
 /** "24 Nov" */
@@ -37,8 +42,8 @@ export function formatDateTime(language, date) {
 
 /** "Sat 21 Nov, 15:00" */
 export function formatWeekdayDateTime(language, date) {
-  return asDate(date).toLocaleString(localeFor(language),
-    { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  return plainDay(language, asDate(date).toLocaleString(localeFor(language),
+    { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }));
 }
 
 function withDecimalSign(language, text) {

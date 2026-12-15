@@ -20,7 +20,7 @@ import { ScoreRing, formatScore } from '../top5/charts';
 import { HowCalculatedText } from '../top5/shared';
 import { CATEGORIES } from '../top5/top5Data';
 import { MatchesTable } from './MatchesTable';
-import { CARD, LastMatch, StatTiles, WhyThisScore, rankText, viewName } from './PageParts';
+import { CARD, LastMatch, StatTiles, WhyThisScore, clubRankText, rankText, viewName } from './PageParts';
 import { LoadError, usePageHead } from './PlayerPage';
 import { SeasonChart } from './SeasonChart';
 import { SquadSection } from './SquadSection';
@@ -142,7 +142,7 @@ export function ClubPage({ addressName }: { addressName: string }) {
           <div className="flex items-center gap-4 sm:flex-col sm:items-center sm:gap-2">
             <ScoreRing score={entry.score} colour={entry.rank === 1 ? GOLD : colour} gold={entry.rank === 1} size={96} />
             <div className="min-w-0 text-sm sm:text-center">
-              <p className="font-semibold text-white">{rankText(entry.rank, cat.noun, view)}</p>
+              <p className="font-semibold text-white">{clubRankText(entry.rank, view)}</p>
               {typeof adjustment === 'number' && adjustment !== 0 && (
                 <p className="mt-1 text-gray-300">
                   {t('clubPage.includes', { value: `${adjustment > 0 ? '+' : '−'}${formatOneDecimal(lang, Math.abs(adjustment))}` })}

@@ -5,7 +5,8 @@ import { ScoreChip } from './top5/charts';
 import { CATEGORIES, type CategoryId } from './top5/top5Data';
 import { formatStat } from './top5/shared';
 import { formatOneDecimal } from '../text/format.mjs';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog';
+import { XIcon } from 'lucide-react';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from './ui/dialog';
 import { tRich } from '../text/rich';
 import { ordinal, pageLanguage, t } from '../text/text.mjs';
 import {
@@ -118,7 +119,7 @@ function PlayerSide({ category, player, align, viewLeague }: { category: PlayerC
             <ScoreChip score={player.score} colour={tab.colour} gold={player.rank === 1} />
             <span className="text-[11px] leading-tight text-gray-400">{t('common.topScore')}</span>
           </div>
-          <p className="text-xs text-gray-200">{viewLeague ? t('matchPanel.rankIn', { rank: ordinal(player.rank), competition: t(`leagues.${viewLeague}.name`) }) : ordinal(player.rank)}</p>
+          <p className="text-xs text-gray-200">{viewLeague ? t('matchPanel.rankIn', { rank: ordinal(player.rank), inCompetition: t(`in.${viewLeague}`) }) : ordinal(player.rank)}</p>
           {changeLines(category, player, tab.noun, tab.statLabels).map(line => (
             <p key={line} className="text-xs text-gray-300">{line}</p>
           ))}
@@ -287,7 +288,7 @@ export function MatchPanel({ match, homeStrength, awayStrength, onClose }: Match
           const card = document.querySelector<HTMLElement>(`[data-match-card="${match.id}"]`);
           if (card) { e.preventDefault(); card.focus(); }
         }}
-        className="left-0 top-0 h-[100dvh] max-h-[100dvh] w-full max-w-none translate-x-0 translate-y-0 content-start gap-5 overflow-y-auto rounded-none border-0 border-[#2a2a2a] bg-[#141414] p-4 text-white sm:left-[50%] sm:top-[50%] sm:h-auto sm:max-h-[90vh] sm:max-w-3xl sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-lg sm:border sm:p-6"
+        className="[&>button:not([data-own-close])]:hidden left-0 top-0 h-[100dvh] max-h-[100dvh] w-full max-w-none translate-x-0 translate-y-0 content-start gap-5 overflow-y-auto rounded-none border-0 border-[#2a2a2a] bg-[#141414] p-4 text-white sm:left-[50%] sm:top-[50%] sm:h-auto sm:max-h-[90vh] sm:max-w-3xl sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-lg sm:border sm:p-6"
       >
         <div className="pr-8">
           <DialogTitle className="sr-only">{summary}</DialogTitle>
@@ -339,6 +340,15 @@ export function MatchPanel({ match, homeStrength, awayStrength, onClose }: Match
         <p className="text-xs text-gray-400">
           {t('matchPanel.bestPlayerNote')}
         </p>
+
+        {/* Stands in for the dialog's own close button (hidden above), whose name is fixed in English. */}
+        <DialogClose
+          data-own-close
+          className="ring-offset-background focus:ring-ring absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
+        >
+          <XIcon />
+          <span className="sr-only">{t('common.close')}</span>
+        </DialogClose>
       </DialogContent>
     </Dialog>
   );

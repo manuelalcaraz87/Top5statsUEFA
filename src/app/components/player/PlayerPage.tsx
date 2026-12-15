@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { addressPath, entityPageInfo, entityPath, LEAGUE_ADDRESSES } from '../../data/addresses.mjs';
+import { addressPath, entityPageInfo, entityPath, LEAGUE_ADDRESSES, type PageInfo } from '../../data/addresses.mjs';
 import {
   STAT_KEYS, TAB_OF_CATEGORY, ROLE_ORDER, defaultRole, leagueCodeOfView, matchesOfView, noEntryReason, pageSearch, roleFromParam, rolesOf, viewFromParam, viewsOf,
   withDidNotPlay, workedOutStats,
@@ -11,6 +11,7 @@ import {
   type ViewEntry,
 } from '../../services/playerData';
 import { leagueIdForCompetition, type ScoreList } from '../../services/scoresService';
+import { setPageHead } from '../../data/pageHead';
 import { formatDate } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
 import { ClubCrest } from '../ClubCrest';
@@ -32,18 +33,10 @@ import { SeasonChart } from './SeasonChart';
 const GOLD = '#f4c95d';
 const GREY = '#6b7280';
 
-/** Sets the browser tab's title and the canonical link for a page that is loaded from data. */
-export function usePageHead(info: { title: string; canonical: string } | null) {
+/** Sets the head (title, canonical link, language links) for a page that is loaded from data. */
+export function usePageHead(info: PageInfo | null) {
   useEffect(() => {
-    if (!info) return;
-    document.title = info.title;
-    let link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (!link) {
-      link = document.createElement('link');
-      link.rel = 'canonical';
-      document.head.appendChild(link);
-    }
-    link.href = info.canonical;
+    if (info) setPageHead(info);
   }, [info?.title, info?.canonical]);
 }
 
@@ -125,6 +118,9 @@ export function PlayerPage({ addressName }: { addressName: string }) {
   const cat = CATEGORIES[tabId];
   const colour = cat.colour;
   const missing = entry ? null : noEntryReason(player, view, category);
+  // "All competitions" has sentences of its own; a single competition has its "in ..." phrase.
+  const viewCode = leagueCodeOfView(view);
+  const inView = t(`in.${viewCode ?? 'all'}`);
   const ranked = !!entry?.ranked;
   const rankedNow = entry && entry.ranked ? entry : null;
   const source = entry ? (entry.ranked ? entry : entry.lastRanked) : null;
@@ -255,7 +251,7 @@ export function PlayerPage({ addressName }: { addressName: string }) {
         <div role="status" className="mb-4 rounded-xl border border-[#3a3d46] bg-[#1b1d23] p-4">
           {missing && missing.type === 'otherRole' ? (
             <p className="text-sm text-gray-200">
-              {t('playerPage.notRankedAsIn', { role: cat.noun, competition: viewName(view) })}{' '}
+              {t(viewCode ? 'playerPage.notRankedAsIn' : 'playerPage.notRankedAsInAll', { role: cat.noun, inCompetition: inView })}{' '}
               <Link
                 to={{ pathname: entityPath('player', addressName), search: searchOf(view, missing.role) }}
                 className="font-semibold text-white underline underline-offset-2"
@@ -264,7 +260,7 @@ export function PlayerPage({ addressName }: { addressName: string }) {
               </Link>
             </p>
           ) : (
-            <p className="text-sm text-gray-200">{t('playerPage.notRankedIn', { competition: viewName(view) })}</p>
+            <p className="text-sm text-gray-200">{t(viewCode ? 'playerPage.notRankedIn' : 'playerPage.notRankedInAll', { inCompetition: inView })}</p>
           )}
         </div>
       )}

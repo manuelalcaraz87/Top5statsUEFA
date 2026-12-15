@@ -20,9 +20,14 @@ export function viewName(view: string): string {
 /** "No. 3 striker in Europe", "No. 3 club in Serie A", "No. 3 club in the Champions League". */
 export function rankText(rank: number, roleNoun: string, view: string): string {
   const code = leagueCodeOfView(view);
-  if (!code) return t('playerPage.rank.europe', { rank, role: roleNoun });
+  if (!code) return t('playerPage.rank.europe', { rank, role: roleNoun, inCompetition: t('in.europe') });
   if (code === 'ucl') return t('playerPage.rank.championsLeague', { rank, role: roleNoun });
-  return t('playerPage.rank.league', { rank, role: roleNoun, league: t(`leagues.${code}.name`) });
+  return t('playerPage.rank.league', { rank, role: roleNoun, inCompetition: t(`in.${code}`) });
+}
+
+/** The same line for a club. It has its own sentences because Spanish says "N.º 1 entre los clubes de Europa". */
+export function clubRankText(rank: number, view: string): string {
+  return t(`clubPage.rank.${leagueCodeOfView(view) ?? 'europe'}`, { rank });
 }
 
 /** The five season stats, one tile each. */

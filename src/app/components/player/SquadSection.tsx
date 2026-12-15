@@ -18,9 +18,9 @@ const LINK = 'inline-flex min-h-[44px] items-center rounded-md underline-offset-
 
 function rankLine(rank: number, view: string): string {
   const code = leagueCodeOfView(view);
-  if (!code) return t('clubPage.squad.rank.europe', { rank });
+  if (!code) return t('clubPage.squad.rank.europe', { rank, inCompetition: t('in.europe') });
   if (code === 'ucl') return t('clubPage.squad.rank.championsLeague', { rank });
-  return t('clubPage.squad.rank.league', { rank, league: t(`leagues.${code}.name`) });
+  return t('clubPage.squad.rank.league', { rank, inCompetition: t(`in.${code}`) });
 }
 
 /** The share of the club's minutes: a bar from 0 to 100% with a mark at 50% and the number beside it. */
@@ -41,6 +41,8 @@ function Row({ player, row, view, colour }: { player: SquadPlayer; row: SquadRow
   const lang = pageLanguage();
   const ranked = row.state === 'ranked';
   const text = ranked ? 'text-gray-100' : 'text-gray-400';
+  // The Spanish status is longer: it stays beside the score, with the last ranked day on its own line.
+  const es = lang === 'es';
   return (
     <li className={`grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-0.5 border-t border-[#2a2c33] py-1.5 first:border-t-0 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1.4fr)_5rem_minmax(0,11rem)_7.5rem] ${text}`}>
       <Link
@@ -53,10 +55,10 @@ function Row({ player, row, view, colour }: { player: SquadPlayer; row: SquadRow
         <span className="min-w-[3.25rem] text-lg font-bold tabular-nums" aria-label={t('clubPage.squad.score')} style={{ color: ranked && row.rank === 1 ? GOLD : undefined }}>
           {formatScore(row.score)}
         </span>
-        <span className="text-sm">
+        <span className={`text-sm ${es ? 'min-w-0 flex-1' : ''}`}>
           {ranked && row.rank !== null ? rankLine(row.rank, view) : t('clubPage.squad.notRanked')}
           {row.state === 'unranked' && row.lastRankedDate && (
-            <span className="block text-xs text-gray-400 sm:inline sm:before:content-['_·_']">
+            <span className={`block text-xs text-gray-400 ${es ? '' : "sm:inline sm:before:content-['_·_']"}`}>
               {t('clubPage.squad.lastRanked', { date: formatDate(lang, row.lastRankedDate, true) })}
             </span>
           )}

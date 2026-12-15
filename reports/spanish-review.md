@@ -1,6 +1,6 @@
 # Spanish wording review (Latin American Spanish, Mexico)
 
-All 425 texts from `src/app/text/en.json` are translated in `src/app/text/es.json`. Nothing on the site uses the Spanish file yet.
+All 447 texts from `src/app/text/en.json` are translated in `src/app/text/es.json`. Spanish pages under `/es/` use the Spanish file.
 
 ## Owner decisions
 
@@ -9,47 +9,41 @@ The points raised in the first review are settled:
 - "Competition" is "torneo".
 - "Clasificación" is used everywhere, never "ranking".
 - "League record" is "Récord en liga".
-- League names in sentences stay as they are for now (see "Needs a code change").
+- Each competition has its own phrase ("en la Premier League"), see the `in.*` texts.
+- A club's rank reads "N.º 1 entre los clubes de Europa" (and the same for each competition).
+- The "why" panel title reads "Por qué {name} tiene una calificación de {score}".
 - Everything else is accepted as written, including "tú" for the visitor and "calificación" for "score".
 
-## Needs a code change
+## Good to know
 
-### 1. Each competition needs its own phrase for "in {competition}"
+- If the data files ever send a badge or score ingredient the site does not know, it shows in English on Spanish pages until a translation is added.
 
-One shared sentence cannot put the right words in front of every name. Each competition, and each all-inclusive view, needs its own phrase:
+## Added when Spanish was switched on (22)
 
-- en la Premier League
-- en La Liga
-- en la Serie A
-- en la Bundesliga
-- en la Ligue 1
-- en la Champions League
-- en Europa
-- en todos los torneos
-
-Keys that put a competition placeholder after "en":
-
-| Key | Spanish now |
-| --- | --- |
-| `matchPanel.rankIn` | {rank} en {competition} |
-| `badges.scored-straight.detailIn` | Anotó en cada uno de sus últimos {count} partidos jugados en {competition} |
-| `badges.clean-sheets-straight.detailIn` | Su equipo no recibió gol en ninguno de sus últimos {count} partidos jugados en {competition} |
-| `clubPage.squad.rank.league` | N.º {rank} en {league} |
-| `playerPage.rank.league` | N.º {rank} en {league} como {role} |
-| `playerPage.notRankedAsIn` | Sin clasificación como {role} en {competition}. |
-| `playerPage.notRankedIn` | Sin clasificación en {competition}: ha jugado menos de la mitad de los minutos de su equipo ahí |
-
-### 2. The "All competitions" view
-
-`playerPage.notRankedAsIn` and `playerPage.notRankedIn` currently read "… en Todos los torneos" when "All competitions" is selected (capital T in the middle of the sentence, and in the second one "ahí" does not fit). They need the "en todos los torneos" wording above, in a sentence of its own.
-
-## Needed when Spanish is switched on (not part of this task)
-
-- `src/app/text/text.mjs` must load `es.json` and choose the page's language.
-- `src/app/text/format.mjs` needs Mexican Spanish (`es-MX`) as the default for Spanish, so dates read "5 dic 2026" and numbers "1,313.5". It currently follows the visitor's own Spanish setting first, so a visitor from Spain would see Spain's formats.
-- Ordinals ("1st", "2nd") are written "N.º 1", "N.º 2" in Spanish.
-- A few texts have singular and plural forms in Spanish where English has only one (for example "1 cambio" / "3 cambios"). The current code already picks the right one.
-- Text that arrives from the data files in English (only used if the site does not recognise a badge or score ingredient) would stay in English.
+| Key | English | Spanish (Mexico) |
+| --- | --- | --- |
+| `in.la-liga` | in La Liga | en La Liga |
+| `in.epl` | in Premier League | en la Premier League |
+| `in.serie-a` | in Serie A | en la Serie A |
+| `in.bundesliga` | in Bundesliga | en la Bundesliga |
+| `in.ligue-1` | in Ligue 1 | en la Ligue 1 |
+| `in.ucl` | in Champions League | en la Champions League |
+| `in.europe` | in Europe | en Europa |
+| `in.all` | in All competitions | en todos los torneos |
+| `languageSwitch.name` | Español | English |
+| `languageSwitch.short` | ES | EN |
+| `languageOffer.message` | Do you prefer Spanish? | ¿Prefieres leer en español? |
+| `languageOffer.link` | See this page in Spanish | Ver en español |
+| `common.close` | Close | Cerrar |
+| `clubPage.rank.europe` | No. {rank} club in Europe | N.º {rank} entre los clubes de Europa |
+| `clubPage.rank.la-liga` | No. {rank} club in La Liga | N.º {rank} entre los clubes de La Liga |
+| `clubPage.rank.epl` | No. {rank} club in Premier League | N.º {rank} entre los clubes de la Premier League |
+| `clubPage.rank.serie-a` | No. {rank} club in Serie A | N.º {rank} entre los clubes de la Serie A |
+| `clubPage.rank.bundesliga` | No. {rank} club in Bundesliga | N.º {rank} entre los clubes de la Bundesliga |
+| `clubPage.rank.ligue-1` | No. {rank} club in Ligue 1 | N.º {rank} entre los clubes de la Ligue 1 |
+| `clubPage.rank.ucl` | No. {rank} club in the Champions League | N.º {rank} entre los clubes de la Champions League |
+| `playerPage.notRankedAsInAll` | Not ranked as a {role} {inCompetition}. | Sin clasificación como {role} {inCompetition}. |
+| `playerPage.notRankedInAll` | Not ranked {inCompetition}: he has played fewer than half of his team's minutes there | Sin clasificación {inCompetition}: ha jugado menos de la mitad de los minutos de su equipo |
 
 ## Navigation (34)
 
@@ -208,8 +202,8 @@ Keys that put a competition placeholder after "en":
 | `playerPage.competitions.label` | Competitions | Torneos |
 | `playerPage.competitions.all` | All competitions | Todos los torneos |
 | `playerPage.lastTopScore` | Last Top5 Score | Último Top5 Score |
-| `playerPage.rank.europe` | No. {rank} {role} in Europe | N.º {rank} en Europa como {role} |
-| `playerPage.rank.league` | No. {rank} {role} in {league} | N.º {rank} en {league} como {role} |
+| `playerPage.rank.europe` | No. {rank} {role} {inCompetition} | N.º {rank} {inCompetition} como {role} |
+| `playerPage.rank.league` | No. {rank} {role} {inCompetition} | N.º {rank} {inCompetition} como {role} |
 | `playerPage.rank.championsLeague` | No. {rank} {role} in the Champions League | N.º {rank} en la Champions League como {role} |
 | `playerPage.aboveBest` | Above 90: better than last season's best | Más de 90: mejor que el mejor de la temporada pasada |
 | `playerPage.notRanked.heading` | Not currently ranked | Sin clasificación por ahora |
@@ -231,8 +225,8 @@ Keys that put a competition placeholder after "en":
 | `playerPage.alsoRanked.heading` | Also ranked as a {role} | También clasificado como {role} |
 | `playerPage.alsoRanked.link` | Show this page as a {role} | Ver esta página como {role} |
 | `playerPage.roles.label` | Role | Posición |
-| `playerPage.notRankedAsIn` | Not ranked as a {role} in {competition}. | Sin clasificación como {role} en {competition}. |
-| `playerPage.notRankedIn` | Not ranked in {competition}: he has played fewer than half of his team's minutes there | Sin clasificación en {competition}: ha jugado menos de la mitad de los minutos de su equipo ahí |
+| `playerPage.notRankedAsIn` | Not ranked as a {role} {inCompetition}. | Sin clasificación como {role} {inCompetition}. |
+| `playerPage.notRankedIn` | Not ranked {inCompetition}: he has played fewer than half of his team's minutes there | Sin clasificación {inCompetition}: ha jugado menos de la mitad de los minutos de su equipo ahí |
 | `playerPage.byCompetition.heading` | By competition | Por torneo |
 | `playerPage.byCompetition.notRankedThere` | Not ranked | Sin clasificación |
 | `playerPage.byCompetition.rank` | No. {rank} | N.º {rank} |
@@ -271,8 +265,8 @@ Keys that put a competition placeholder after "en":
 | `clubPage.squad.score` | Top5 Score | Top5 Score |
 | `clubPage.squad.notRanked` | Not ranked | Sin clasificación |
 | `clubPage.squad.lastRanked` | last ranked {date} | última clasificación: {date} |
-| `clubPage.squad.rank.europe` | No. {rank} in Europe | N.º {rank} en Europa |
-| `clubPage.squad.rank.league` | No. {rank} in {league} | N.º {rank} en {league} |
+| `clubPage.squad.rank.europe` | No. {rank} {inCompetition} | N.º {rank} {inCompetition} |
+| `clubPage.squad.rank.league` | No. {rank} {inCompetition} | N.º {rank} {inCompetition} |
 | `clubPage.squad.rank.championsLeague` | No. {rank} in the Champions League | N.º {rank} en la Champions League |
 | `clubPage.squad.minutes` | {minutes} min | {minutes} min |
 | `clubPage.squad.share` | {share}% of the club's minutes | {share}% de los minutos del club |
@@ -426,7 +420,7 @@ Keys that put a competition placeholder after "en":
 | `matchPanel.rankMoved` | Rank {before} → {rank} | Posición {before} → {rank} |
 | `matchPanel.scoreMoved` | Top5 Score {before} → {after} | Top5 Score {before} → {after} |
 | `matchPanel.newLeader` | Now {club}'s best {role}, ahead of {player} | {club}: ahora es su mejor {role}, por delante de {player} |
-| `matchPanel.rankIn` | {rank} in {competition} | {rank} en {competition} |
+| `matchPanel.rankIn` | {rank} {inCompetition} | {rank} {inCompetition} |
 | `matchPanel.rankedHeading` | Ranked in the {competition} top 20 | En el top 20 de {competition} |
 | `matchPanel.bestPlayerNote` | Best player means the highest Top5 Score at the club this season, not tonight's lineup. | El mejor jugador es el de mayor Top5 Score del club esta temporada, no según la alineación de hoy. |
 | `matchPanel.notes.live` | Scores are from before this match. | Las calificaciones son de antes de este partido. |
@@ -461,12 +455,12 @@ Keys that put a competition placeholder after "en":
 | `badges.unbeaten.detailIn` | Unbeaten in their last {count} {competition} matches | Sin perder en sus últimos {count} partidos de {competition} |
 | `badges.scored-straight.label` | Scored in {count} straight | Anotó en {count} partidos seguidos |
 | `badges.scored-straight.detailOverall` | Scored in each of his last {count} league and Champions League appearances | Anotó en cada uno de sus últimos {count} partidos jugados en liga y Champions League |
-| `badges.scored-straight.detailIn` | Scored in each of his last {count} {competition} appearances | Anotó en cada uno de sus últimos {count} partidos jugados en {competition} |
+| `badges.scored-straight.detailIn` | Scored in each of his last {count} {competition} appearances | Anotó en cada uno de sus últimos {count} partidos jugados {inCompetition} |
 | `badges.ended-clean-sheet-run.label` | Ended a {count}-match clean-sheet run | Cortó una racha de {count} porterías en cero |
 | `badges.ended-clean-sheet-run.detail` | Scored against {opponent}, who had kept {count} clean sheets in a row | Anotó contra {opponent}, que llevaba {count} porterías en cero seguidas |
 | `badges.clean-sheets-straight.label` | {count} clean sheets in a row | {count} porterías en cero seguidas |
 | `badges.clean-sheets-straight.detailOverall` | His team kept a clean sheet in each of his last {count} league and Champions League appearances | Su equipo no recibió gol en ninguno de sus últimos {count} partidos jugados en liga y Champions League |
-| `badges.clean-sheets-straight.detailIn` | His team kept a clean sheet in each of his last {count} {competition} appearances | Su equipo no recibió gol en ninguno de sus últimos {count} partidos jugados en {competition} |
+| `badges.clean-sheets-straight.detailIn` | His team kept a clean sheet in each of his last {count} {competition} appearances | Su equipo no recibió gol en ninguno de sus últimos {count} partidos jugados {inCompetition} |
 
 ## Explanations (62)
 
@@ -485,7 +479,7 @@ Keys that put a competition placeholder after "en":
 | `wherePanel.item` | Number {rank}, {name}: {score} | Número {rank}, {name}: {score} |
 | `wherePanel.itemSeparator` | .  | .  |
 | `wherePanel.summary` | Each dot is one of the top {count}: {scores}. The grey mark is 50, last season's typical {noun}. | _one:_ El punto es el mejor de la lista: {scores}. La marca gris es 50, el {noun} típico de la temporada pasada.<br>_other:_ Cada punto es uno de los {count} mejores: {scores}. La marca gris es 50, el {noun} típico de la temporada pasada. |
-| `whyPanel.title` | Why {name} scores {score} | Por qué {name} tiene {score} de calificación |
+| `whyPanel.title` | Why {name} scores {score} | Por qué {name} tiene una calificación de {score} |
 | `whyPanel.rankLabel` | Number {rank} in the list. | Número {rank} de la lista. |
 | `whyPanel.weightOfScore` | {weight} of score | {weight} de la calificación |
 | `whyPanel.meterLabel` | {label}, {weight} of the score | {label}, {weight} de la calificación |
