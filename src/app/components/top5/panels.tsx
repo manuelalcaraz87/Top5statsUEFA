@@ -3,7 +3,7 @@ import type { Category, Top5Entry } from './top5Data';
 import { formatScore } from './charts';
 import { formatWeight, ingredientName, listFromEntryKey } from '../../services/scoresService';
 import type { Ingredient, ScoreList } from '../../services/scoresService';
-import { SpiderGraph } from './SpiderGraph';
+import { SpiderGraph, SpokeNumber } from './SpiderGraph';
 import { withAlpha } from './categoryColours';
 import { formatOneDecimal } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
@@ -164,9 +164,10 @@ export function WhyPanel({ entries, chosenIndex, onChoose, category }: { entries
           <SpiderGraph entries={entries} chosenIndex={chosenIndex} ingredients={ingredients} list={list} colour={category.colour} />
           <EntryChips entries={entries} chosenIndex={chosenIndex} onChoose={onChoose} colour={category.colour} />
           <ul className="mt-4 space-y-1.5 border-t border-[#2a2c33] pt-3">
-            {ingredients.map(item => (
-              <li key={item.key} className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="min-w-0 text-gray-100">
+            {ingredients.map((item, i) => (
+              <li key={item.key} className="flex items-baseline gap-2 text-sm">
+                <SpokeNumber n={i + 1} />
+                <span className="min-w-0 flex-1 text-gray-100">
                   {ingredientName(item, list, true)}
                   <span className="text-xs text-gray-400">{` · ${t('whyPanel.weightOfScore', { weight: formatWeight(item.weight) })}`}</span>
                 </span>
