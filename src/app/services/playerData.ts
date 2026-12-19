@@ -42,6 +42,8 @@ export interface UnrankedView {
 export type ViewEntry = RankedView | UnrankedView;
 
 export interface PlayerFile {
+  /** "3.0" under rules v3.0; missing under v2.5. */
+  rulesVersion?: string;
   id: number;
   addressName: string;
   name: string;
@@ -88,6 +90,8 @@ export interface ClubView {
 
 /** A club's page file. A club outside the five leagues has competition null and only the Champions League view. */
 export interface ClubFile {
+  /** "3.0" under rules v3.0; missing under v2.5. */
+  rulesVersion?: string;
   id: number;
   addressName: string;
   name: string;

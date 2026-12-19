@@ -10,7 +10,7 @@ import {
   loadClubMatches, loadClubsIndex, loadPlayer, loadPlayerMatches, loadPlayersIndex, useLoaded,
   type ViewEntry,
 } from '../../services/playerData';
-import { leagueIdForCompetition, type ScoreList } from '../../services/scoresService';
+import { leagueIdForCompetition, rulesVersionOfPageFile, type ScoreList } from '../../services/scoresService';
 import { setPageHead } from '../../data/pageHead';
 import { formatDate } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
@@ -21,7 +21,8 @@ import { NotFound } from '../NotFound';
 import { CATEGORIES } from '../top5/top5Data';
 import { withAlpha } from '../top5/categoryColours';
 import { ScoreRing, formatScore } from '../top5/charts';
-import { HowCalculatedFromFile } from '../top5/shared';
+import { HowCalculatedText } from '../top5/shared';
+import { RulesNoteView } from '../RulesNote';
 import { LastMatch, CARD, StatTiles, WhyThisScore, rankText, viewName } from './PageParts';
 import { MatchesTable } from './MatchesTable';
 import { SeasonChart } from './SeasonChart';
@@ -144,6 +145,8 @@ export function PlayerPage({ addressName }: { addressName: string }) {
   const otherViews = views.filter(v => v !== view);
 
   return (
+    <>
+      <RulesNoteView rules={rulesVersionOfPageFile(player)} />
     <main className="mx-auto max-w-[1800px] px-4 py-5 sm:px-6 lg:px-8">
       {/* Breadcrumb */}
       <nav aria-label={t('playerPage.breadcrumb')} className="mb-4 text-sm text-gray-400">
@@ -358,7 +361,8 @@ export function PlayerPage({ addressName }: { addressName: string }) {
         </div>
       )}
 
-      {source && <HowCalculatedFromFile id={tabId} inCompetition={view !== 'overall'} list={view as ScoreList} ingredients={source.ingredients.length ? source.ingredients : null} />}
+      {source && <HowCalculatedText rules={rulesVersionOfPageFile(player)} id={tabId} inCompetition={view !== 'overall'} list={view as ScoreList} ingredients={source.ingredients.length ? source.ingredients : null} />}
     </main>
+    </>
   );
 }

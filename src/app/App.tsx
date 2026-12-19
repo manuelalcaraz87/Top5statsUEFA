@@ -128,7 +128,6 @@ export default function App() {
       </nav>
 
       <LanguageOffer />
-      <RulesNote />
 
       {/* Player and club pages: no match strip and no match requests. Only the site's own data files are read. */}
       {entity ? (
@@ -136,6 +135,7 @@ export default function App() {
       ) : (
       <>
       {/* Match strip: at the top of every page (home and every league page) */}
+      <RulesNote />
       <MatchesSection onlyLeagueId={activeView === 'league' ? selectedLeague.id : undefined} />
 
       {activeView === 'home' ? (

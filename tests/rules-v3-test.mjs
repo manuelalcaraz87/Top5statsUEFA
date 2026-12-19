@@ -48,6 +48,16 @@ try {
   // ── Which rules a file was made under: read from the data, in one place ────
   check('v2.5 fixture is read as rules 2.5, v3.0 fixture as 3.0, no file as 2.5',
     scores.rulesVersionOf(FILES['2.5']) === '2.5' && scores.rulesVersionOf(FILES['3.0']) === '3.0' && scores.rulesVersionOf(null) === '2.5');
+  check('the rulesVersion field decides; the xgDiffPerGame test is only the fallback when the field is missing',
+    FILES['3.0'].rulesVersion === '3.0' && FILES['2.5'].rulesVersion === undefined
+    && scores.rulesVersionOf({ ...FILES['3.0'], rulesVersion: undefined, categories: FILES['3.0'].categories }) === '3.0'
+    && scores.rulesVersionOf({ ...FILES['3.0'], rulesVersion: '2.5' }) === '2.5'
+    && scores.rulesVersionOf({ ...FILES['2.5'], rulesVersion: '3.0' }) === '3.0');
+  check('player and club page files are decided from their own field alone',
+    scores.rulesVersionOfPageFile({ rulesVersion: '3.0', views: {} }) === '3.0' && scores.rulesVersionOfPageFile({ views: {} }) === '2.5'
+    && scores.rulesVersionOfPageFile({ rulesVersion: '2.5' }) === '2.5' && scores.rulesVersionOfPageFile(null) === '2.5');
+  const pageSource = ['PlayerPage', 'ClubPage'].map(n => readFileSync(join(root, `src/app/components/player/${n}.tsx`), 'utf8')).join('\n');
+  check('player and club pages do not use the scores file for wording', !/useScores|useRulesVersion|loadScores|HowCalculatedFromFile|<RulesNote \/>/.test(pageSource));
 
   // ── The words for the new ingredients (the owner's glossary), both languages ─
   const GLOSSARY_ES = {

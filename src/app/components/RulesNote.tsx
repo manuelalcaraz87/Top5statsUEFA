@@ -4,7 +4,7 @@
 // choice is remembered for that day (a new day set later shows it again).
 import { useState } from 'react';
 import { RULES_UPDATED_ON, noteIsDue } from '../data/rulesNote.mjs';
-import { useRulesVersion } from '../services/scoresService';
+import { useRulesVersion, type RulesVersion } from '../services/scoresService';
 import { formatDate } from '../text/format.mjs';
 import { pageLanguage, t } from '../text/text.mjs';
 
@@ -19,10 +19,16 @@ function rememberDismissal(): void {
   try { window.localStorage.setItem(DISMISSED_KEY, RULES_UPDATED_ON); } catch { /* not remembered */ }
 }
 
+/** On the pages that read scores.json anyway: the rules come from that file. */
 export function RulesNote() {
   const { rules, ready } = useRulesVersion();
+  return ready ? <RulesNoteView rules={rules} /> : null;
+}
+
+/** Player and club pages give the rules from their own page file, so they never load scores.json for this. */
+export function RulesNoteView({ rules }: { rules: RulesVersion }) {
   const [closed, setClosed] = useState(wasDismissed);
-  if (!ready || rules !== '3.0' || closed || !noteIsDue(RULES_UPDATED_ON)) return null;
+  if (rules !== '3.0' || closed || !noteIsDue(RULES_UPDATED_ON)) return null;
   return (
     <div data-rules-note className="flex items-center justify-center gap-1 border-b border-gray-800 bg-[#1a1a1a] px-2 text-[11px] text-gray-200 sm:gap-3 sm:px-3 sm:text-xs">
       <p className="min-w-0 py-1">{t('rulesNote.message', { date: formatDate(pageLanguage(), `${RULES_UPDATED_ON}T12:00:00Z`, true) })}</p>

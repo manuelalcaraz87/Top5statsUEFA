@@ -6,7 +6,7 @@ import {
   type Category as RoleCategory,
 } from '../../data/playerPage.mjs';
 import { loadClub, loadClubMatches, loadClubsIndex, useLoaded, type ClubView } from '../../services/playerData';
-import { badgeText, leagueIdForCompetition, type ScoreList } from '../../services/scoresService';
+import { badgeText, leagueIdForCompetition, rulesVersionOfPageFile, type ScoreList } from '../../services/scoresService';
 import { formatOneDecimal } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
 import { ClubCrest } from '../ClubCrest';
@@ -17,7 +17,8 @@ import { ClubExtras } from '../top5/ClubExtras';
 import { StreakBadge } from '../top5/StreakBadge';
 import { withAlpha } from '../top5/categoryColours';
 import { ScoreRing, formatScore } from '../top5/charts';
-import { HowCalculatedFromFile } from '../top5/shared';
+import { HowCalculatedText } from '../top5/shared';
+import { RulesNoteView } from '../RulesNote';
 import { CATEGORIES } from '../top5/top5Data';
 import { MatchesTable } from './MatchesTable';
 import { CARD, LastMatch, StatTiles, WhyThisScore, clubRankText, rankText, viewName } from './PageParts';
@@ -83,6 +84,8 @@ export function ClubPage({ addressName }: { addressName: string }) {
   const labelGroup = view === 'overall' ? 'clubsHome' : 'clubs';
 
   return (
+    <>
+      <RulesNoteView rules={rulesVersionOfPageFile(club)} />
     <main className="mx-auto max-w-[1800px] px-4 py-5 sm:px-6 lg:px-8">
       {/* Breadcrumb */}
       <nav aria-label={t('playerPage.breadcrumb')} className="mb-4 text-sm text-gray-400">
@@ -247,7 +250,8 @@ export function ClubPage({ addressName }: { addressName: string }) {
             : <p className={`${CARD} text-sm text-gray-300`}>{t('clubPage.matchesError')}</p>}
       </div>
 
-      <HowCalculatedFromFile id="clubs" inCompetition={view !== 'overall'} list={view as ScoreList} ingredients={entry.ingredients.length ? entry.ingredients : null} />
+      <HowCalculatedText rules={rulesVersionOfPageFile(club)} id="clubs" inCompetition={view !== 'overall'} list={view as ScoreList} ingredients={entry.ingredients.length ? entry.ingredients : null} />
     </main>
+    </>
   );
 }

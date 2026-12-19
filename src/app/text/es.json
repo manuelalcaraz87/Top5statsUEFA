@@ -406,9 +406,9 @@
   "ingredients": {
     "leaguePointsPerGame": "Puntos por partido en liga",
     "goalDifferencePerGame": "Diferencia de goles por partido",
-    "goalDifferencePerGameChampionsLeague": "Diferencia de goles por partido en Champions League",
+    "goalDifferencePerGameChampionsLeague": "Diferencia de goles por partido en la Champions League",
     "lastFivePoints": "Puntos en los últimos cinco partidos de liga",
-    "pointsPerGame": "Puntos por partido en Champions League",
+    "pointsPerGame": "Puntos por partido en la Champions League",
     "strikerGoals90": "Goles cada 90 min (penal = ½)",
     "shotsOn90": "Tiros a gol cada 90 min",
     "assists90": "Asistencias cada 90 min",
@@ -451,7 +451,7 @@
   },
   "explanationsV3": {
     "clubsHome": "Clasificamos a todos los clubes primero por sus resultados en liga (puntos por partido) y luego por la diferencia de goles, la diferencia de goles esperados, la diferencia de tiros a gol y la forma reciente, con ajustes por el nivel de la liga y los rivales. Sumamos cinco partidos promedio para que nadie sea juzgado por dos o tres partidos, y el club típico de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90. Después, los resultados de Champions League suman hasta 3 puntos o restan hasta 1.5.",
-    "playersHome": "Calificamos a cada jugador por lo que hace cada 90 minutos, y las acciones contra rivales más duros y en ligas más fuertes valen más; además sumamos cinco partidos de juego promedio para que una semana brillante no lo ponga en la cima. El jugador típico de esa posición la temporada pasada tiene 50 y el mejor de la temporada pasada, 90. Una calificación cambia cuando juega, y también puede cambiar un día en que no jugó, cuando nuestro proveedor de datos da por definitivo uno de sus partidos anteriores.",
+    "playersHome": "Calificamos a cada jugador por lo que hace cada 90 minutos, y las acciones contra rivales más duros y en ligas más fuertes valen más; además sumamos cinco partidos de juego promedio para que una semana brillante no lo ponga en la cima. El jugador típico de esa posición la temporada pasada tiene 50 y el mejor de la temporada pasada, 90. Una calificación cambia cuando juega, y también puede cambiar un día en que no jugó, cuando nuestro proveedor de datos confirma las cifras finales de uno de sus partidos anteriores.",
     "clubsLeague": "Clasificamos a todos los clubes por sus resultados (puntos por partido), diferencia de goles, diferencia de goles esperados, diferencia de tiros a gol y forma reciente, con ajustes por los rivales, y sumamos cinco partidos promedio para que nadie sea juzgado por dos o tres partidos. El club típico de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90. Solo cuentan los partidos de este torneo.",
     "playersLeague": "El jugador típico de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90. Solo cuentan los partidos de este torneo.",
     "clubsChampionsLeague": "Clasificamos a todos los clubes por sus resultados en la Champions League (puntos por partido), diferencia de goles, diferencia de goles esperados y diferencia de tiros a gol, con ajustes por los rivales, y sumamos cinco partidos promedio. El club típico de la Champions League de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90. Solo cuentan los partidos de Champions League, y un club marcado con “Pocos partidos” ha jugado menos de ocho esta temporada.",
@@ -470,7 +470,7 @@
   },
   "clubPage": {
     "lastFive": "Últimos cinco en liga",
-    "lastFiveChampions": "Últimos cinco en Champions League",
+    "lastFiveChampions": "Últimos cinco en la Champions League",
     "includes": "Incluye {value} de la Champions League",
     "matchesError": "No se pudo cargar la lista de partidos de este club.",
     "season": {

@@ -104,6 +104,8 @@ export interface ClubLeaders {
 }
 
 export interface ScoresFile {
+  /** "3.0" in every file made under rules v3.0; missing in v2.5 files. */
+  rulesVersion?: string;
   generatedAt: string;
   /** UTC ISO time of the kick-off of the latest match included. Missing in older copies of the file. */
   matchesThrough?: string;
@@ -164,23 +166,34 @@ export function leagueIdForList(list: ScoreList): string | null {
   return ids[list] ?? null;
 }
 
-// ── Which rules a scores file was made under ────────────────────────────────
-// The files carry no version number, so the site reads it from the data: a club
-// entry with an expected-goals-difference ingredient (xgDiffPerGame) means rules
-// v3.0; v2.5 clubs never have one. This is the only place that decides it. Every
-// choice between the v2.5 and the v3.0 wording is made from this answer.
+// ── Which rules a file was made under ───────────────────────────────────────
+// Every file made under rules v3.0 starts with "rulesVersion": "3.0"; a file
+// without the field is v2.5. This is the only place that decides it, and every
+// choice between the v2.5 and the v3.0 wording follows from its answer.
+// Player and club pages decide from their own page file (rulesVersionOfPageFile),
+// so they never need scores.json. For scores.json only, a file with no field is
+// also read from its data as a fallback: a club entry with an expected-goals-
+// difference ingredient (xgDiffPerGame) means v3.0; v2.5 clubs never have one.
 
 export type RulesVersion = '2.5' | '3.0';
 
 const V3_CLUB_INGREDIENT = 'xgDiffPerGame';
 const rulesByFile = new WeakMap<ScoresFile, RulesVersion>();
 
+/** The rules of a player page file or a club page file: its own rulesVersion field, nothing else. */
+export function rulesVersionOfPageFile(file: { rulesVersion?: string } | null | undefined): RulesVersion {
+  return file?.rulesVersion === '3.0' ? '3.0' : '2.5';
+}
+
 export function rulesVersionOf(file: ScoresFile | null | undefined): RulesVersion {
   if (!file) return '2.5';
   let version = rulesByFile.get(file);
   if (!version) {
-    const clubs = file.categories?.club ?? {};
-    version = Object.values(clubs).some(list => list?.some(e => e.ingredients?.some(i => i.key === V3_CLUB_INGREDIENT))) ? '3.0' : '2.5';
+    if (file.rulesVersion !== undefined) version = rulesVersionOfPageFile(file);
+    else {
+      const clubs = file.categories?.club ?? {};
+      version = Object.values(clubs).some(list => list?.some(e => e.ingredients?.some(i => i.key === V3_CLUB_INGREDIENT))) ? '3.0' : '2.5';
+    }
     rulesByFile.set(file, version);
   }
   return version;
