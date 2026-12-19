@@ -31,6 +31,8 @@ export interface Top5Entry {
   opponentsFaced: OpponentsFaced | null;
   /** Exactly five values, in the order of the category's statLabels. */
   stats: StatValue[];
+  /** True when the scores file marks this entry "few matches" (Champions League lists, rules v3.0); false or missing: no mark. */
+  fewMatches?: boolean;
   /** What the score is made of (from the scores file); absent when unknown. */
   ingredients?: Ingredient[] | null;
   /** Champions League adjustment in points; set only for clubs in the overall list. */
@@ -150,6 +152,7 @@ function entryFromFile(id: CategoryId, e: ScoreEntry, listKey: ScoreList, clubAd
     top5Score: e.score,
     opponentsFaced: opponentsFacedOf(e),
     stats: STAT_KEYS[id].map(k => e.stats?.[k] ?? null),
+    fewMatches: e.fewMatches === true,
     ingredients: e.ingredients ?? null,
     clAdjustment: e.championsLeagueAdjustment ?? null,
     badge: firstBadge(e, listKey),
@@ -185,6 +188,7 @@ function clubsFromFile(scores: ScoresFile | null, league: Top5League, listKey: S
         clubAddressName: e.addressName ?? null,
         league: league.id,
         top5Score: e.score,
+        fewMatches: e.fewMatches === true,
         opponentsFaced: opponentsFacedOf(e),
         stats: [points, e.stats?.wonDrawnLost ?? null, scored, conceded, fileNumber(e.stats?.cleanSheets)],
         badge: firstBadge(e, listKey),
@@ -251,6 +255,7 @@ export function useTop5Data(league?: Top5League): Record<CategoryId, CategoryDat
         clubAddressName: hit?.addressName ?? clubAddressName(scores, s.team),
         league: league.id,
         top5Score: hit?.score ?? null,
+        fewMatches: hit?.fewMatches === true,
         opponentsFaced: opponentsFacedOf(hit),
         // Clean sheets are not in the live table, so they come from the file.
         stats: [s.points, `${s.won}–${s.drawn}–${s.lost}`, s.gf, s.ga, fileNumber(hit?.stats?.cleanSheets)],

@@ -17,7 +17,7 @@ import { ClubExtras } from '../top5/ClubExtras';
 import { StreakBadge } from '../top5/StreakBadge';
 import { withAlpha } from '../top5/categoryColours';
 import { ScoreRing, formatScore } from '../top5/charts';
-import { HowCalculatedText } from '../top5/shared';
+import { HowCalculatedFromFile } from '../top5/shared';
 import { CATEGORIES } from '../top5/top5Data';
 import { MatchesTable } from './MatchesTable';
 import { CARD, LastMatch, StatTiles, WhyThisScore, clubRankText, rankText, viewName } from './PageParts';
@@ -140,7 +140,7 @@ export function ClubPage({ addressName }: { addressName: string }) {
             )}
           </div>
           <div className="flex items-center gap-4 sm:flex-col sm:items-center sm:gap-2">
-            <ScoreRing score={entry.score} colour={entry.rank === 1 ? GOLD : colour} gold={entry.rank === 1} size={96} />
+            <ScoreRing score={entry.score} colour={entry.rank === 1 ? GOLD : colour} gold={entry.rank === 1} size={96} fewMatches={entry.fewMatches ? 'club' : undefined} />
             <div className="min-w-0 text-sm sm:text-center">
               <p className="font-semibold text-white">{clubRankText(entry.rank, view)}</p>
               {typeof adjustment === 'number' && adjustment !== 0 && (
@@ -247,7 +247,7 @@ export function ClubPage({ addressName }: { addressName: string }) {
             : <p className={`${CARD} text-sm text-gray-300`}>{t('clubPage.matchesError')}</p>}
       </div>
 
-      <HowCalculatedText id="clubs" inCompetition={view !== 'overall'} list={view as ScoreList} ingredients={entry.ingredients.length ? entry.ingredients : null} />
+      <HowCalculatedFromFile id="clubs" inCompetition={view !== 'overall'} list={view as ScoreList} ingredients={entry.ingredients.length ? entry.ingredients : null} />
     </main>
   );
 }

@@ -129,7 +129,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
                   </div>
                 </div>
 
-                <ScoreRing score={entry.top5Score} colour={colour} size={68} gold={index === 0} />
+                <ScoreRing score={entry.top5Score} colour={colour} size={68} gold={index === 0} fewMatches={entry.fewMatches ? (category.id === 'clubs' ? 'club' : 'player') : undefined} />
 
                 <dl className={`col-span-3 grid gap-x-4 gap-y-3 ${phoneColumns} sm:grid-cols-5 xl:col-span-1`}>
                   {category.statLabels.map((label, i) => (

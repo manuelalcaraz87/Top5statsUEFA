@@ -220,7 +220,6 @@
     "thisMatch": "En este partido: {stats}",
     "statPart": "{label} {value}",
     "statSeparator": " · ",
-    "penaltiesSaved": "Penales atajados {value}",
     "newInRanking": "Nuevo en la clasificación",
     "rankUnchanged": "Sin cambio de posición, {rank}",
     "rankMoved": "Posición {before} → {rank}",
@@ -425,10 +424,49 @@
     "savePct": "% de atajadas",
     "keeperConceded90": "Goles recibidos cada 90 min",
     "cleanSheetRate": "% de porterías en cero",
-    "saves90": "Atajadas cada 90 min"
+    "saves90": "Atajadas cada 90 min",
+    "shots90": "Tiros cada 90 min",
+    "onPitchConceded90": "Goles recibidos por su equipo cada 90 min con él en el campo",
+    "xgDiffPerGame": "Diferencia de goles esperados por partido",
+    "xgDiffPerGameChampionsLeague": "Diferencia de goles esperados por partido en la Champions League",
+    "sotDiffPerGame": "Diferencia de tiros a gol por partido",
+    "sotDiffPerGameChampionsLeague": "Diferencia de tiros a gol por partido en la Champions League"
   },
   "ingredientsShort": {
-    "strikerGoals90": "Goles cada 90 min"
+    "strikerGoals90": "Goles cada 90 min",
+    "shots90": "Tiros cada 90 min",
+    "onPitchConceded90": "Goles recibidos con él cada 90 min",
+    "xgDiffPerGame": "Dif. de goles esperados por partido",
+    "xgDiffPerGameChampionsLeague": "Dif. de goles esperados por partido, Champions League",
+    "sotDiffPerGame": "Dif. de tiros a gol por partido",
+    "sotDiffPerGameChampionsLeague": "Dif. de tiros a gol por partido, Champions League"
+  },
+  "fewMatches": {
+    "mark": "Pocos partidos",
+    "tooltipPlayer": "Su club ha jugado menos de 8 partidos de la Champions League esta temporada.",
+    "tooltipClub": "Este club ha jugado menos de 8 partidos de la Champions League esta temporada."
+  },
+  "rulesNote": {
+    "message": "Las calificaciones se recalcularon con reglas actualizadas el {date}."
+  },
+  "explanationsV3": {
+    "clubsHome": "Clasificamos a todos los clubes primero por sus resultados en liga (puntos por partido) y luego por la diferencia de goles, la diferencia de goles esperados, la diferencia de tiros a gol y la forma reciente, con ajustes por el nivel de la liga y los rivales. Sumamos cinco partidos promedio para que nadie sea juzgado por dos o tres partidos, y el club típico de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90. Después, los resultados de Champions League suman hasta 3 puntos o restan hasta 1.5.",
+    "playersHome": "Calificamos a cada jugador por lo que hace cada 90 minutos, y las acciones contra rivales más duros y en ligas más fuertes valen más; además sumamos cinco partidos de juego promedio para que una semana brillante no lo ponga en la cima. El jugador típico de esa posición la temporada pasada tiene 50 y el mejor de la temporada pasada, 90. Una calificación cambia cuando juega, y también puede cambiar un día en que no jugó, cuando nuestro proveedor de datos da por definitivo uno de sus partidos anteriores.",
+    "clubsLeague": "Clasificamos a todos los clubes por sus resultados (puntos por partido), diferencia de goles, diferencia de goles esperados, diferencia de tiros a gol y forma reciente, con ajustes por los rivales, y sumamos cinco partidos promedio para que nadie sea juzgado por dos o tres partidos. El club típico de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90. Solo cuentan los partidos de este torneo.",
+    "playersLeague": "El jugador típico de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90. Solo cuentan los partidos de este torneo.",
+    "clubsChampionsLeague": "Clasificamos a todos los clubes por sus resultados en la Champions League (puntos por partido), diferencia de goles, diferencia de goles esperados y diferencia de tiros a gol, con ajustes por los rivales, y sumamos cinco partidos promedio. El club típico de la Champions League de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90. Solo cuentan los partidos de Champions League, y un club marcado con “Pocos partidos” ha jugado menos de ocho esta temporada.",
+    "playersChampionsLeague": "El jugador típico de la Champions League de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90. Solo cuentan los partidos de Champions League. Una calificación marcada con “Pocos partidos” viene de menos de ocho partidos de Champions League de su club esta temporada y todavía puede moverse mucho."
+  },
+  "howItWorks": {
+    "clubs": "Clasificamos a todos los clubes primero por sus resultados (puntos por partido), luego por la diferencia de goles, por cuántas ocasiones buenas más crea que concede (goles esperados, la estimación de nuestro proveedor de datos de lo que valían las ocasiones) y por los tiros a gol, con un poco de peso en los últimos cinco partidos. Todo se ajusta por el nivel de la liga y los rivales, y se suman cinco partidos promedio para que nadie sea juzgado por dos o tres partidos. El club típico de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90; después, los resultados de Champions League suman hasta 3 puntos o restan hasta 1.5.",
+    "strikers": "Calificamos a los delanteros por sus goles (un penal cuenta la mitad), tiros a gol y tiros, además de asistencias y pases clave, todo cada 90 minutos. Las acciones contra rivales más duros y en ligas más fuertes valen más, y cada jugador empieza con cinco partidos de juego promedio, así que una semana brillante no lo pone en la cima. El delantero típico de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90.",
+    "creators": "Calificamos a cada jugador por los goles que prepara (las asistencias cuentan más, luego los pases clave), sus regates completados y su precisión de pase, cada 90 minutos. Las acciones contra rivales más duros y en ligas más fuertes valen más, y todos empiezan con cinco partidos de juego promedio. El mediocampista o atacante típico de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90.",
+    "defenders": "Calificamos a los defensas sobre todo por su propio trabajo: entradas e intercepciones, duelos ganados, bloqueos, goles y asistencias, y no meterse en problemas (faltas y tarjetas). Una quinta parte de la calificación es qué tan pocos goles recibió su equipo mientras él estaba en el campo, ajustado por los ataques que enfrentó, y todos empiezan con cinco partidos de juego promedio. El defensa típico de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90.",
+    "goalkeepers": "Calificamos a los porteros por el porcentaje de tiros a gol que atajan, los goles que reciben, sus porterías en cero y sus atajadas, cada 90 minutos. Los tiros de ataques más fuertes valen más, y cada portero empieza con cinco partidos de juego promedio, así que unos cuantos partidos con suerte no lo ponen en la cima. El portero típico de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90.",
+    "limits": {
+      "goalkeepers": "La calificación de un portero todavía depende mucho del equipo que tiene delante: una defensa fuerte deja pasar menos tiros y más fáciles. Ninguna estadística que tenemos separa las dos cosas de forma justa todavía.",
+      "expectedGoals": "Los goles esperados son la estimación de nuestro proveedor de datos de cuántos goles valían las ocasiones de un equipo, no algo que se cuente. La parte de goles esperados de la calificación de un club es tan buena como esa estimación."
+    }
   },
   "clubPage": {
     "lastFive": "Últimos cinco en liga",

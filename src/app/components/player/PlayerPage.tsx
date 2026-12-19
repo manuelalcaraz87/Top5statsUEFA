@@ -21,7 +21,7 @@ import { NotFound } from '../NotFound';
 import { CATEGORIES } from '../top5/top5Data';
 import { withAlpha } from '../top5/categoryColours';
 import { ScoreRing, formatScore } from '../top5/charts';
-import { HowCalculatedText } from '../top5/shared';
+import { HowCalculatedFromFile } from '../top5/shared';
 import { LastMatch, CARD, StatTiles, WhyThisScore, rankText, viewName } from './PageParts';
 import { MatchesTable } from './MatchesTable';
 import { SeasonChart } from './SeasonChart';
@@ -225,6 +225,7 @@ export function PlayerPage({ addressName }: { addressName: string }) {
                 gold={!!rankedNow && rankedNow.rank === 1}
                 size={96}
                 label={ranked ? undefined : t('playerPage.lastTopScore')}
+                fewMatches={rankedNow?.fewMatches ? 'player' : undefined}
               />
               <div className="min-w-0 text-sm sm:text-center">
                 {rankedNow ? (
@@ -357,7 +358,7 @@ export function PlayerPage({ addressName }: { addressName: string }) {
         </div>
       )}
 
-      {source && <HowCalculatedText id={tabId} inCompetition={view !== 'overall'} list={view as ScoreList} ingredients={source.ingredients.length ? source.ingredients : null} />}
+      {source && <HowCalculatedFromFile id={tabId} inCompetition={view !== 'overall'} list={view as ScoreList} ingredients={source.ingredients.length ? source.ingredients : null} />}
     </main>
   );
 }

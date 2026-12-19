@@ -9,6 +9,7 @@ import { LeaguePage } from './components/LeaguePage';
 import { PlayerPage } from './components/player/PlayerPage';
 import { ClubPage } from './components/player/ClubPage';
 import { LanguageOffer, LanguageSwitch } from './components/LanguageSwitch';
+import { RulesNote } from './components/RulesNote';
 import { setPageHead } from './data/pageHead';
 import { t } from './text/text.mjs';
 
@@ -127,6 +128,7 @@ export default function App() {
       </nav>
 
       <LanguageOffer />
+      <RulesNote />
 
       {/* Player and club pages: no match strip and no match requests. Only the site's own data files are read. */}
       {entity ? (

@@ -78,7 +78,9 @@ for (const p of patterns) {
   if (hits.length === 0) fail(`${p.file}: no key in en.json fits \`${p.text}\``);
   hits.forEach(k => used.add(k));
 }
-for (const key of keys) if (!used.has(key)) fail(`en.json: the key "${key}" is not used in the code`);
+// Texts written ahead for a page that is still to be built ("How it works"): they may wait unused, in both languages.
+const WAITING_FOR_A_PAGE = ['howItWorks.'];
+for (const key of keys) if (!used.has(key) && !WAITING_FOR_A_PAGE.some(prefix => key.startsWith(prefix))) fail(`en.json: the key "${key}" is not used in the code`);
 
 // ── Every league and tab in the address list has its words ──────────────────
 for (const { code } of LEAGUE_ADDRESSES) {

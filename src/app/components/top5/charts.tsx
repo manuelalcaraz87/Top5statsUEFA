@@ -2,6 +2,10 @@ import { withAlpha } from './categoryColours';
 import { formatOneDecimal } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
 import type { OpponentsFaced } from '../../services/scoresService';
+import { FewMatchesMark } from './FewMatchesMark';
+
+/** Who a "few matches" mark speaks about: a club's own entry, or a player's. */
+export type FewMatches = 'player' | 'club' | undefined;
 
 // Small reusable charts for the Top 5 area. Every one shows its value as real
 // text as well, so nothing depends on colour alone.
@@ -16,7 +20,7 @@ const TRACK = '#2d2f36';
  * Score ring: a ring filled in proportion to the score (out of 100), the score
  * as normal text in the middle and "Top5 Score" underneath.
  */
-export function ScoreRing({ score, colour, size = 72, gold = false, label }: { score: number | null; colour: string; size?: number; gold?: boolean; label?: string }) {
+export function ScoreRing({ score, colour, size = 72, gold = false, label, fewMatches }: { score: number | null; colour: string; size?: number; gold?: boolean; label?: string; fewMatches?: FewMatches }) {
   const radius = 16;
   const circumference = 2 * Math.PI * radius;
   const fraction = score === null ? 0 : Math.min(1, Math.max(0, score / 100));
@@ -45,13 +49,14 @@ export function ScoreRing({ score, colour, size = 72, gold = false, label }: { s
         </span>
       </div>
       <span className="text-[11px] font-semibold leading-none" style={{ color: colour }}>{label ?? t('common.topScore')}</span>
+      {fewMatches && <FewMatchesMark subject={fewMatches} />}
     </div>
   );
 }
 
 /** Compact score for tables: the number in a small chip edged in the category colour. */
-export function ScoreChip({ score, colour, gold = false }: { score: number | null; colour: string; gold?: boolean }) {
-  return (
+export function ScoreChip({ score, colour, gold = false, fewMatches }: { score: number | null; colour: string; gold?: boolean; fewMatches?: FewMatches }) {
+  const chip = (
     <span
       className="text-display inline-block min-w-[3rem] rounded-md border px-2 py-0.5 text-center text-base text-white"
       style={{ borderColor: colour, backgroundColor: withAlpha(colour, 0.16), ...(gold ? { color: '#f4c95d' } : {}) }}
@@ -59,6 +64,8 @@ export function ScoreChip({ score, colour, gold = false }: { score: number | nul
       {formatScore(score)}
     </span>
   );
+  // The mark sits beside the number (it wraps under it on a very narrow space).
+  return fewMatches ? <span className="inline-flex flex-wrap items-center justify-center gap-1.5">{chip}<FewMatchesMark subject={fewMatches} /></span> : chip;
 }
 
 /** Three-step meter (1, 2 or 3 steps filled for easy, average, hard) plus the word. */

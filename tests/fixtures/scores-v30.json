@@ -1,0 +1,595 @@
+{
+ "generatedAt": "2026-12-19T19:27:39.754Z",
+ "matchesThrough": "2026-12-19T15:15:00.000Z",
+ "season": "2026/27",
+ "categories": {
+  "club": {
+   "overall": [
+    {
+     "rank": 1,
+     "id": 529,
+     "addressName": "barcelona",
+     "name": "Barcelona",
+     "club": "Barcelona",
+     "competition": "La Liga",
+     "score": 95.1,
+     "opponentsFaced": "Hard",
+     "opponentsFacedCode": "hard",
+     "stats": {
+      "points": 48,
+      "wonDrawnLost": "16–0–1",
+      "goalsScored": 68,
+      "goalsConceded": 18,
+      "cleanSheets": 5
+     },
+     "ingredients": [
+      {
+       "key": "leaguePointsPerGame",
+       "label": "League points per game",
+       "weight": 45,
+       "score": 92.9
+      },
+      {
+       "key": "goalDifferencePerGame",
+       "label": "Goal difference per game",
+       "weight": 20,
+       "score": 93.3
+      },
+      {
+       "key": "xgDiffPerGame",
+       "label": "Expected goals difference per game",
+       "weight": 15,
+       "score": 99.3
+      },
+      {
+       "key": "sotDiffPerGame",
+       "label": "Shots on target difference per game",
+       "weight": 10,
+       "score": 83.9
+      },
+      {
+       "key": "lastFivePoints",
+       "label": "Points from last five league matches",
+       "weight": 10,
+       "score": 90
+      }
+     ],
+     "badges": [
+      {
+       "key": "won-straight",
+       "count": 10,
+       "label": "Won 10 straight",
+       "detail": "Won each of their last 10 league and Champions League matches"
+      },
+      {
+       "key": "unbeaten",
+       "count": 10,
+       "label": "Unbeaten in 10",
+       "detail": "Unbeaten in their last 10 league and Champions League matches"
+      }
+     ],
+     "form": [
+      "W",
+      "W",
+      "W",
+      "W",
+      "W"
+     ],
+     "championsLeagueAdjustment": 2.4,
+     "change": {
+      "matchKickoff": "2026-12-12T17:30:00.000Z",
+      "opponent": "Malaga",
+      "home": false,
+      "goalsFor": 6,
+      "goalsAgainst": 0,
+      "rankBefore": 1,
+      "scoreBefore": 94.7
+     }
+    }
+   ],
+   "champions-league": [
+    {
+     "rank": 1,
+     "id": 541,
+     "addressName": "real-madrid",
+     "name": "Real Madrid",
+     "club": "Real Madrid",
+     "competition": "La Liga",
+     "score": 84.9,
+     "opponentsFaced": "Hard",
+     "opponentsFacedCode": "hard",
+     "fewMatches": true,
+     "stats": {
+      "points": 18,
+      "wonDrawnLost": "6–0–0",
+      "goalsScored": 22,
+      "goalsConceded": 10,
+      "cleanSheets": 0
+     },
+     "ingredients": [
+      {
+       "key": "pointsPerGame",
+       "label": "Champions League points per game",
+       "weight": 55,
+       "score": 90.6
+      },
+      {
+       "key": "goalDifferencePerGame",
+       "label": "Champions League goal difference per game",
+       "weight": 20,
+       "score": 80.1
+      },
+      {
+       "key": "xgDiffPerGame",
+       "label": "Champions League expected goals difference per game",
+       "weight": 15,
+       "score": 77.6
+      },
+      {
+       "key": "sotDiffPerGame",
+       "label": "Champions League shots on target difference per game",
+       "weight": 10,
+       "score": 74.3
+      }
+     ],
+     "badges": [
+      {
+       "key": "won-straight",
+       "count": 6,
+       "label": "Won 6 straight",
+       "detail": "Won each of their last 6 Champions League matches"
+      },
+      {
+       "key": "unbeaten",
+       "count": 6,
+       "label": "Unbeaten in 6",
+       "detail": "Unbeaten in their last 6 Champions League matches"
+      }
+     ],
+     "form": [
+      "W",
+      "W",
+      "W",
+      "W",
+      "W"
+     ],
+     "change": {
+      "matchKickoff": "2026-12-09T20:00:00.000Z",
+      "opponent": "Arsenal",
+      "home": false,
+      "goalsFor": 4,
+      "goalsAgainst": 2,
+      "rankBefore": 1,
+      "scoreBefore": 80.6
+     }
+    }
+   ]
+  },
+  "striker": {
+   "overall": [
+    {
+     "rank": 1,
+     "id": 249,
+     "addressName": "donyell-malen-249",
+     "name": "Donyell Malen",
+     "club": "AS Roma",
+     "competition": "Serie A",
+     "score": 90.3,
+     "opponentsFaced": "Hard",
+     "opponentsFacedCode": "hard",
+     "stats": {
+      "goals": 19,
+      "minutesPerGoal": 71,
+      "shotsOnTarget": 36,
+      "assists": 5,
+      "minutesPlayed": 1349
+     },
+     "ingredients": [
+      {
+       "key": "strikerGoals90",
+       "label": "Goals per 90 (penalty = ½)",
+       "weight": 45,
+       "score": 99
+      },
+      {
+       "key": "shotsOn90",
+       "label": "Shots on target per 90",
+       "weight": 25,
+       "score": 94
+      },
+      {
+       "key": "shots90",
+       "label": "Shots per 90",
+       "weight": 10,
+       "score": 97.6
+      },
+      {
+       "key": "assists90",
+       "label": "Assists per 90",
+       "weight": 10,
+       "score": 81.4
+      },
+      {
+       "key": "keyPasses90",
+       "label": "Key passes per 90",
+       "weight": 10,
+       "score": 74.9
+      }
+     ],
+     "badges": [],
+     "change": {
+      "matchKickoff": "2026-12-13T11:30:00.000Z",
+      "opponent": "Lazio",
+      "home": false,
+      "goalsFor": 1,
+      "goalsAgainst": 2,
+      "rankBefore": 2,
+      "scoreBefore": 89.8,
+      "played": true,
+      "matchStats": {
+       "goals": 1,
+       "shotsOnTarget": 2,
+       "assists": 0,
+       "minutesPlayed": 90
+      }
+     }
+    }
+   ],
+   "champions-league": [
+    {
+     "rank": 1,
+     "id": 278,
+     "addressName": "kylian-mbappe-278",
+     "name": "Kylian Mbappé",
+     "club": "Real Madrid",
+     "competition": "La Liga",
+     "score": 87.5,
+     "opponentsFaced": "Hard",
+     "opponentsFacedCode": "hard",
+     "fewMatches": true,
+     "stats": {
+      "goals": 8,
+      "minutesPerGoal": 67,
+      "shotsOnTarget": 19,
+      "assists": 2,
+      "minutesPlayed": 537
+     },
+     "ingredients": [
+      {
+       "key": "strikerGoals90",
+       "label": "Goals per 90 (penalty = ½)",
+       "weight": 45,
+       "score": 96.3
+      },
+      {
+       "key": "shotsOn90",
+       "label": "Shots on target per 90",
+       "weight": 25,
+       "score": 96.9
+      },
+      {
+       "key": "shots90",
+       "label": "Shots per 90",
+       "weight": 10,
+       "score": 99
+      },
+      {
+       "key": "assists90",
+       "label": "Assists per 90",
+       "weight": 10,
+       "score": 66.7
+      },
+      {
+       "key": "keyPasses90",
+       "label": "Key passes per 90",
+       "weight": 10,
+       "score": 55.2
+      }
+     ],
+     "badges": [
+      {
+       "key": "scored-straight",
+       "count": 6,
+       "label": "Scored in 6 straight",
+       "detail": "Scored in each of his last 6 Champions League appearances"
+      }
+     ],
+     "change": {
+      "matchKickoff": "2026-12-09T20:00:00.000Z",
+      "opponent": "Arsenal",
+      "home": false,
+      "goalsFor": 4,
+      "goalsAgainst": 2,
+      "rankBefore": 1,
+      "scoreBefore": 82.2,
+      "played": true,
+      "matchStats": {
+       "goals": 2,
+       "shotsOnTarget": 3,
+       "assists": 0,
+       "minutesPlayed": 90
+      }
+     }
+    }
+   ]
+  },
+  "defender": {
+   "overall": [
+    {
+     "rank": 1,
+     "id": 2936,
+     "addressName": "james-tarkowski-2936",
+     "name": "James Tarkowski",
+     "club": "Everton",
+     "competition": "Premier League",
+     "score": 99.8,
+     "opponentsFaced": "Hard",
+     "opponentsFacedCode": "hard",
+     "stats": {
+      "tackles": 19,
+      "interceptions": 32,
+      "duelsWonPct": 76.5,
+      "blocks": 12,
+      "teamCleanSheets": 4
+     },
+     "ingredients": [
+      {
+       "key": "tacklesInterceptions90",
+       "label": "Tackles + interceptions per 90",
+       "weight": 25,
+       "score": 94
+      },
+      {
+       "key": "duelsWonPct",
+       "label": "Duels won %",
+       "weight": 25,
+       "score": 99
+      },
+      {
+       "key": "onPitchConceded90",
+       "label": "Team goals conceded per 90 while on the pitch",
+       "weight": 20,
+       "score": 62.8
+      },
+      {
+       "key": "blocks90",
+       "label": "Blocks per 90",
+       "weight": 10,
+       "score": 78.1
+      },
+      {
+       "key": "goalsAssists90",
+       "label": "Goals + assists per 90",
+       "weight": 10,
+       "score": 62.8
+      },
+      {
+       "key": "foulsCards90",
+       "label": "Fouls + cards per 90",
+       "weight": 10,
+       "score": 65.2
+      }
+     ],
+     "badges": [],
+     "change": {
+      "matchKickoff": "2026-12-13T14:00:00.000Z",
+      "opponent": "Brighton",
+      "home": false,
+      "goalsFor": 1,
+      "goalsAgainst": 2,
+      "rankBefore": 2,
+      "scoreBefore": 93.7,
+      "played": true,
+      "matchStats": {
+       "tackles": 4,
+       "interceptions": 7,
+       "blocks": 1,
+       "teamCleanSheets": 0
+      }
+     }
+    }
+   ],
+   "champions-league": [
+    {
+     "rank": 1,
+     "id": 2999,
+     "addressName": "jan-bednarek-2999",
+     "name": "Jan Bednarek",
+     "club": "FC Porto",
+     "competition": null,
+     "score": 80.4,
+     "opponentsFaced": "Average",
+     "opponentsFacedCode": "average",
+     "fewMatches": true,
+     "stats": {
+      "tackles": 7,
+      "interceptions": 8,
+      "duelsWonPct": 69,
+      "blocks": 4,
+      "teamCleanSheets": 1
+     },
+     "ingredients": [
+      {
+       "key": "tacklesInterceptions90",
+       "label": "Tackles + interceptions per 90",
+       "weight": 25,
+       "score": 61.1
+      },
+      {
+       "key": "duelsWonPct",
+       "label": "Duels won %",
+       "weight": 25,
+       "score": 79.5
+      },
+      {
+       "key": "onPitchConceded90",
+       "label": "Team goals conceded per 90 while on the pitch",
+       "weight": 20,
+       "score": 72.1
+      },
+      {
+       "key": "blocks90",
+       "label": "Blocks per 90",
+       "weight": 10,
+       "score": 57.7
+      },
+      {
+       "key": "goalsAssists90",
+       "label": "Goals + assists per 90",
+       "weight": 10,
+       "score": 66.3
+      },
+      {
+       "key": "foulsCards90",
+       "label": "Fouls + cards per 90",
+       "weight": 10,
+       "score": 77
+      }
+     ],
+     "badges": [],
+     "change": {
+      "matchKickoff": "2026-12-09T20:00:00.000Z",
+      "opponent": "Liverpool",
+      "home": false,
+      "goalsFor": 2,
+      "goalsAgainst": 1,
+      "rankBefore": 10,
+      "scoreBefore": 70.5,
+      "played": true,
+      "matchStats": {
+       "tackles": 4,
+       "interceptions": 1,
+       "blocks": 0,
+       "teamCleanSheets": 0
+      }
+     }
+    }
+   ]
+  },
+  "goalkeeper": {
+   "overall": [
+    {
+     "rank": 1,
+     "id": 1142,
+     "addressName": "yvon-mvogo-1142",
+     "name": "Yvon Mvogo",
+     "club": "Lorient",
+     "competition": "Ligue 1",
+     "score": 93.6,
+     "opponentsFaced": "Hard",
+     "opponentsFacedCode": "hard",
+     "stats": {
+      "saves": 52,
+      "savePct": 82.5,
+      "cleanSheets": 8,
+      "goalsConcededPerMatch": 0.79,
+      "matchesPlayed": 14
+     },
+     "ingredients": [
+      {
+       "key": "savePct",
+       "label": "Save %",
+       "weight": 45,
+       "score": 99
+      },
+      {
+       "key": "keeperConceded90",
+       "label": "Goals conceded per 90",
+       "weight": 30,
+       "score": 82.4
+      },
+      {
+       "key": "cleanSheetRate",
+       "label": "Clean-sheet rate",
+       "weight": 15,
+       "score": 98.1
+      },
+      {
+       "key": "saves90",
+       "label": "Saves per 90",
+       "weight": 10,
+       "score": 75.4
+      }
+     ],
+     "badges": [],
+     "change": {
+      "matchKickoff": "2026-12-13T14:00:00.000Z",
+      "opponent": "Lille",
+      "home": true,
+      "goalsFor": 2,
+      "goalsAgainst": 0,
+      "rankBefore": 1,
+      "scoreBefore": 91.8,
+      "played": true,
+      "matchStats": {
+       "saves": 2,
+       "cleanSheets": 1
+      }
+     }
+    }
+   ],
+   "champions-league": [
+    {
+     "rank": 1,
+     "id": 46672,
+     "addressName": "rui-silva-46672",
+     "name": "Rui Silva",
+     "club": "Sporting CP",
+     "competition": null,
+     "score": 70.8,
+     "opponentsFaced": "Average",
+     "opponentsFacedCode": "average",
+     "fewMatches": true,
+     "stats": {
+      "saves": 9,
+      "savePct": 90,
+      "cleanSheets": 2,
+      "goalsConcededPerMatch": 0.33,
+      "matchesPlayed": 3
+     },
+     "ingredients": [
+      {
+       "key": "savePct",
+       "label": "Save %",
+       "weight": 45,
+       "score": 72.8
+      },
+      {
+       "key": "keeperConceded90",
+       "label": "Goals conceded per 90",
+       "weight": 30,
+       "score": 76.3
+      },
+      {
+       "key": "cleanSheetRate",
+       "label": "Clean-sheet rate",
+       "weight": 15,
+       "score": 75
+      },
+      {
+       "key": "saves90",
+       "label": "Saves per 90",
+       "weight": 10,
+       "score": 45.7
+      }
+     ],
+     "badges": [],
+     "change": {
+      "matchKickoff": "2026-12-08T20:00:00.000Z",
+      "opponent": "AS Roma",
+      "home": false,
+      "goalsFor": 0,
+      "goalsAgainst": 0,
+      "rankBefore": null,
+      "scoreBefore": null,
+      "played": true,
+      "matchStats": {
+       "saves": 3,
+       "cleanSheets": 1
+      }
+     }
+    }
+   ]
+  }
+ }
+}
