@@ -9,6 +9,7 @@ import { LeaguePage } from './components/LeaguePage';
 import { PlayerPage } from './components/player/PlayerPage';
 import { ClubPage } from './components/player/ClubPage';
 import { LanguageOffer, LanguageSwitch } from './components/LanguageSwitch';
+import { RulesNote } from './components/RulesNote';
 import { setPageHead } from './data/pageHead';
 import { t } from './text/text.mjs';
 
@@ -134,6 +135,7 @@ export default function App() {
       ) : (
       <>
       {/* Match strip: at the top of every page (home and every league page) */}
+      <RulesNote />
       <MatchesSection onlyLeagueId={activeView === 'league' ? selectedLeague.id : undefined} />
 
       {activeView === 'home' ? (

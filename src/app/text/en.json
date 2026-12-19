@@ -222,7 +222,6 @@
     "thisMatch": "This match: {stats}",
     "statPart": "{label} {value}",
     "statSeparator": " · ",
-    "penaltiesSaved": "Penalties saved {value}",
     "newInRanking": "New in the ranking",
     "rankUnchanged": "Rank unchanged, {rank}",
     "rankMoved": "Rank {before} → {rank}",
@@ -421,10 +420,49 @@
     "savePct": "Save %",
     "keeperConceded90": "Goals conceded per 90",
     "cleanSheetRate": "Clean-sheet rate",
-    "saves90": "Saves per 90"
+    "saves90": "Saves per 90",
+    "shots90": "Shots per 90",
+    "onPitchConceded90": "Team goals conceded per 90 while on the pitch",
+    "xgDiffPerGame": "Expected goals difference per game",
+    "xgDiffPerGameChampionsLeague": "Champions League expected goals difference per game",
+    "sotDiffPerGame": "Shots on target difference per game",
+    "sotDiffPerGameChampionsLeague": "Champions League shots on target difference per game"
   },
   "ingredientsShort": {
-    "strikerGoals90": "Goals per 90"
+    "strikerGoals90": "Goals per 90",
+    "shots90": "Shots per 90",
+    "onPitchConceded90": "Team conceded per 90 on pitch",
+    "xgDiffPerGame": "Expected goals diff. per game",
+    "xgDiffPerGameChampionsLeague": "Champions League exp. goals diff. per game",
+    "sotDiffPerGame": "Shots on target diff. per game",
+    "sotDiffPerGameChampionsLeague": "Champions League shots on target diff. per game"
+  },
+  "fewMatches": {
+    "mark": "Few matches",
+    "tooltipPlayer": "His club has played fewer than 8 Champions League matches this season.",
+    "tooltipClub": "This club has played fewer than 8 Champions League matches this season."
+  },
+  "rulesNote": {
+    "message": "Scores were recalculated with updated rules on {date}."
+  },
+  "explanationsV3": {
+    "clubsHome": "We rank every club on its league results first (points per game), then on goal difference, expected goals difference, shots on target difference and recent form, adjusted for league strength and opponents. Five average matches are added so nobody is judged on two or three games, and last season's typical club scores 50 and last season's best 90. Champions League results then add up to 3 points or take away up to 1.5.",
+    "playersHome": "We score every player on what he does per 90 minutes, counting actions against tougher opponents and in tougher leagues for more, with five matches of average play added so a hot week cannot put him on top. Last season's typical player in that role scores 50 and last season's best 90. A score changes when he plays, and may also change on a day he did not play when one of his past matches is finalised by our data provider.",
+    "clubsLeague": "We rank every club on its results (points per game), goal difference, expected goals difference, shots on target difference and recent form, adjusted for opponents, with five average matches added so nobody is judged on two or three games. Last season's typical club scores 50 and last season's best 90. Only matches in this competition count.",
+    "playersLeague": "Last season's typical player scores 50 and last season's best 90. Only matches in this competition count.",
+    "clubsChampionsLeague": "We rank every club on its Champions League results (points per game), goal difference, expected goals difference and shots on target difference, adjusted for opponents, with five average matches added. Last season's typical Champions League club scores 50 and last season's best 90. Only Champions League matches count, and a club marked “few matches” has played fewer than eight of them this season.",
+    "playersChampionsLeague": "Last season's typical Champions League player scores 50 and last season's best 90. Only Champions League matches count. A score marked “few matches” comes from fewer than eight Champions League matches of his club this season and can still move a lot."
+  },
+  "howItWorks": {
+    "clubs": "We rank every club on its results first (points per game), then on goal difference, on how many more good chances it creates than it allows (expected goals, our data provider's estimate of what the chances were worth) and on shots on target, with a little weight on the last five matches. Everything is adjusted for league strength and opponents, with five average matches added so nobody is judged on two or three games. Last season's typical club scores 50 and last season's best 90; Champions League results then add up to 3 points or take away up to 1.5.",
+    "strikers": "We score strikers on goals (a penalty counts half), shots on target and shots, plus assists and key passes, all per 90 minutes. Actions against tougher opponents and in tougher leagues count for more, and every player starts with five matches of average play, so a hot week cannot put him on top. Last season's typical striker scores 50 and last season's best 90.",
+    "creators": "We score every player on the goals he sets up (assists count most, then key passes), his successful dribbles and his passing accuracy, per 90 minutes. Actions against tougher opponents and in tougher leagues count for more, and everyone starts with five matches of average play. Last season's typical midfielder or attacker scores 50 and last season's best 90.",
+    "defenders": "We score defenders mostly on their own work: tackles and interceptions, duels won, blocks, goals and assists, and staying out of trouble (fouls and cards). One fifth of the score is how few goals his team conceded while he was on the pitch, adjusted for the attacks he faced, and everyone starts with five matches of average play. Last season's typical defender scores 50 and last season's best 90.",
+    "goalkeepers": "We score goalkeepers on the share of shots on target they save, the goals they concede, their clean sheets and their saves, per 90 minutes. Shots from stronger attacks count for more, and every keeper starts with five matches of average play, so a few lucky games cannot put him on top. Last season's typical goalkeeper scores 50 and last season's best 90.",
+    "limits": {
+      "goalkeepers": "A goalkeeper's score still depends a lot on the team in front of him: a strong defence lets through fewer and easier shots. No statistic we have separates the two fairly yet.",
+      "expectedGoals": "Expected goals are our data provider's estimate of how many goals a team's chances were worth, not something counted. The club score's expected goals part is only as good as that estimate."
+    }
   },
   "clubPage": {
     "lastFive": "Last five in the league",

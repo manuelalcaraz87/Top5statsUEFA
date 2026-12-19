@@ -5,9 +5,9 @@ import { LeagueBadge } from '../LeagueBadge';
 import { OpponentsMeter, ScoreChip } from './charts';
 import { StreakBadge } from './StreakBadge';
 import {
-  FILE_CATEGORY, findFileEntry, formatWeight, ingredientName, leagueIdForList, listForLeague, listFromEntryKey, matchesThroughOf, rankMove, useScores,
+  FILE_CATEGORY, findFileEntry, formatWeight, ingredientName, leagueIdForList, listForLeague, listFromEntryKey, matchesThroughOf, rankMove, useRulesVersion, useScores,
 } from '../../services/scoresService';
-import type { Ingredient, ScoreList, ScoresFile } from '../../services/scoresService';
+import type { Ingredient, RulesVersion, ScoreList, ScoresFile } from '../../services/scoresService';
 import type { Category, CategoryData, CategoryId, StatValue, Top5Entry } from './top5Data';
 import { formatDateTime, formatGrouped, formatNumber, formatWeekdayDateTime } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
@@ -126,22 +126,43 @@ function liveIngredients(scores: ScoresFile | null, id: CategoryId, leagueId?: s
 
 export function HowCalculated({ id, inCompetition, leagueId }: { id: CategoryId; inCompetition: boolean; leagueId?: string }) {
   const { scores } = useScores();
-  return <HowCalculatedText id={id} inCompetition={inCompetition} list={listForLeague(leagueId)} ingredients={liveIngredients(scores, id, leagueId)} />;
+  return <HowCalculatedFromFile id={id} inCompetition={inCompetition} list={listForLeague(leagueId)} ingredients={liveIngredients(scores, id, leagueId)} />;
 }
 
-/** The explanation itself. Takes its ingredients as given, so a page that must not load the scores file can use it. */
-export function HowCalculatedText({ id, inCompetition, list, ingredients }: { id: CategoryId; inCompetition: boolean; list: ScoreList; ingredients: Ingredient[] | null }) {
-  const leagueId = leagueIdForList(list) ?? undefined;
-  let sentences: string[];
-  if (id === 'clubs') {
-    sentences = inCompetition
-      ? [t(leagueId === 'ucl' ? 'explanations.clubChampionsLeague' : 'explanations.clubLeague')]
-      : [t('explanations.club'), t('explanations.combined')];
-  } else if (inCompetition) {
-    sentences = [t('explanations.playerCompetition'), t('explanations.playerMinutes')];
-  } else {
-    sentences = [t('explanations.player'), t('explanations.playerMinutes'), t('explanations.combined')];
+/** The explanation for the scores file that is loaded: the v3.0 wording under rules v3.0, today's wording otherwise. */
+export function HowCalculatedFromFile(props: { id: CategoryId; inCompetition: boolean; list: ScoreList; ingredients: Ingredient[] | null }) {
+  const { rules, ready } = useRulesVersion();
+  // Until the scores file has arrived (or failed) it is not known which wording is right, so none is shown yet.
+  return ready ? <HowCalculatedText {...props} rules={rules} /> : null;
+}
+
+/** The sentences of the explanation, by rules version. */
+export function explanationKeys(id: CategoryId, inCompetition: boolean, leagueId: string | undefined, rules: RulesVersion): string[] {
+  if (rules === '3.0') {
+    const ucl = leagueId === 'ucl';
+    if (id === 'clubs') {
+      return inCompetition
+        ? [ucl ? 'explanationsV3.clubsChampionsLeague' : 'explanationsV3.clubsLeague']
+        : ['explanationsV3.clubsHome', 'explanations.combined'];
+    }
+    return inCompetition
+      ? [ucl ? 'explanationsV3.playersChampionsLeague' : 'explanationsV3.playersLeague', 'explanations.playerMinutes']
+      : ['explanationsV3.playersHome', 'explanations.playerMinutes', 'explanations.combined'];
   }
+  if (id === 'clubs') {
+    return inCompetition
+      ? [leagueId === 'ucl' ? 'explanations.clubChampionsLeague' : 'explanations.clubLeague']
+      : ['explanations.club', 'explanations.combined'];
+  }
+  return inCompetition
+    ? ['explanations.playerCompetition', 'explanations.playerMinutes']
+    : ['explanations.player', 'explanations.playerMinutes', 'explanations.combined'];
+}
+
+/** The explanation itself. Takes its ingredients and the rules version as given, so it can be drawn without any loading. */
+export function HowCalculatedText({ id, inCompetition, list, ingredients, rules }: { id: CategoryId; inCompetition: boolean; list: ScoreList; ingredients: Ingredient[] | null; rules: RulesVersion }) {
+  const leagueId = leagueIdForList(list) ?? undefined;
+  const sentences = explanationKeys(id, inCompetition, leagueId, rules).map(key => t(key));
   return (
     <div className="mt-6 rounded-lg border border-gray-800 bg-[#1a1a1a] p-4">
       <h4 className="text-display mb-2 text-sm text-gray-200">{t('explanations.heading')}</h4>
@@ -254,7 +275,7 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
                     </div>
                   </div>
                 </td>
-                <td className="px-2 py-3 text-center"><ScoreChip score={entry.top5Score} colour={category.colour} gold={index === 0} /></td>
+                <td className="px-2 py-3 text-center"><ScoreChip score={entry.top5Score} colour={category.colour} gold={index === 0} fewMatches={entry.fewMatches ? (category.id === 'clubs' ? 'club' : 'player') : undefined} /></td>
                 <td className="px-2 py-3 text-center">
                   <OpponentsMeter level={entry.opponentsFaced} colour={category.colour} align="center" />
                 </td>

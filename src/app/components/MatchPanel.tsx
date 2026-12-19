@@ -64,7 +64,7 @@ function hasScore(match: NormalizedMatch): boolean {
 }
 
 /** The lines about what this match changed for a player (empty when there is nothing to say). */
-function changeLines(category: PlayerCategory, player: PanelPlayer, noun: string, statLabels: string[]): string[] {
+export function changeLines(category: PlayerCategory, player: PanelPlayer, noun: string, statLabels: string[]): string[] {
   const change = player.change;
   if (!change) return [];
   const lines: string[] = [];
@@ -77,11 +77,6 @@ function changeLines(category: PlayerCategory, player: PanelPlayer, noun: string
       const value = change.matchStats?.[key];
       return key === 'minutesPlayed' || key === 'matchesPlayed' || typeof value !== 'number' || value === 0 ? [] : [t('matchPanel.statPart', { label: statLabels[i], value })];
     });
-    // A goalkeeper's card no longer shows penalties saved, but this line still reports one he made.
-    const penaltiesSaved = change.matchStats['penaltiesSaved'];
-    if (category === 'goalkeeper' && typeof penaltiesSaved === 'number' && penaltiesSaved > 0) {
-      parts.push(t('matchPanel.penaltiesSaved', { value: penaltiesSaved }));
-    }
     if (parts.length > 0) lines.push(t('matchPanel.thisMatch', { stats: parts.join(t('matchPanel.statSeparator')) }));
   }
 
@@ -102,7 +97,7 @@ function changeLines(category: PlayerCategory, player: PanelPlayer, noun: string
   return lines;
 }
 
-function PlayerSide({ category, player, align, viewLeague }: { category: PlayerCategory; player: PanelPlayer | null; align: 'left' | 'right'; viewLeague: string | null }) {
+export function PlayerSide({ category, player, align, viewLeague }: { category: PlayerCategory; player: PanelPlayer | null; align: 'left' | 'right'; viewLeague: string | null }) {
   const tab = CATEGORIES[TAB_ID[category]];
   const right = align === 'right';
   const alignment = right ? 'sm:items-end sm:text-right' : '';
@@ -116,7 +111,7 @@ function PlayerSide({ category, player, align, viewLeague }: { category: PlayerC
           <p className="break-words text-base font-bold leading-tight text-white"><EntityLink kind="player" addressName={player.addressName}>{player.name}</EntityLink></p>
           <p className="text-xs text-gray-300"><EntityLink kind="club" addressName={player.clubAddressName}>{player.club}</EntityLink></p>
           <div className={`mt-1 flex flex-col items-start gap-0.5 ${right ? 'sm:items-end' : ''}`}>
-            <ScoreChip score={player.score} colour={tab.colour} gold={player.rank === 1} />
+            <ScoreChip score={player.score} colour={tab.colour} gold={player.rank === 1} fewMatches={player.fewMatches ? 'player' : undefined} />
             <span className="text-[11px] leading-tight text-gray-400">{t('common.topScore')}</span>
           </div>
           <p className="text-xs text-gray-200">{viewLeague ? t('matchPanel.rankIn', { rank: ordinal(player.rank), inCompetition: t(`in.${viewLeague}`) }) : ordinal(player.rank)}</p>

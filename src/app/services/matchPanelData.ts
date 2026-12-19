@@ -40,6 +40,8 @@ export interface PanelPlayer {
   clubAddressName: string | null;
   score: number;
   rank: number;
+  /** True for a Champions League leader the file marks "few matches". */
+  fewMatches: boolean;
   /** The first three stats, raw from the file (null when missing). */
   stats: (string | number | null)[];
   /**
@@ -120,6 +122,7 @@ function toPlayer(
     clubAddressName: clubAddress,
     score: leader.score,
     rank: leader.rank,
+    fewMatches: leader.fewMatches === true,
     stats: FIRST_STAT_KEYS[category].map(key => leader.stats?.[key] ?? null),
     change: changeForMatch(leader, leader.change, match, club, through),
   };

@@ -19,6 +19,8 @@ export interface RankedView {
   competition: string;
   opponentsFaced: string;
   opponentsFacedCode?: string;
+  /** Champions League view only (rules v3.0): true while his club has played fewer than 8 Champions League matches. Missing = no mark. */
+  fewMatches?: boolean;
   stats: Record<string, string | number | null>;
   ingredients: Ingredient[];
   badges: ScoreBadge[];
@@ -40,6 +42,8 @@ export interface UnrankedView {
 export type ViewEntry = RankedView | UnrankedView;
 
 export interface PlayerFile {
+  /** "3.0" under rules v3.0; missing under v2.5. */
+  rulesVersion?: string;
   id: number;
   addressName: string;
   name: string;
@@ -66,6 +70,8 @@ export interface ClubView {
   score: number;
   opponentsFaced: string;
   opponentsFacedCode?: string;
+  /** Champions League view only (rules v3.0): see RankedView.fewMatches. */
+  fewMatches?: boolean;
   stats: Record<string, string | number | null>;
   ingredients: Ingredient[];
   badges: ScoreBadge[];
@@ -84,6 +90,8 @@ export interface ClubView {
 
 /** A club's page file. A club outside the five leagues has competition null and only the Champions League view. */
 export interface ClubFile {
+  /** "3.0" under rules v3.0; missing under v2.5. */
+  rulesVersion?: string;
   id: number;
   addressName: string;
   name: string;
@@ -95,19 +103,31 @@ export interface ClubMatchesFile { id: number; addressName: string; matches: Clu
 
 export interface PlayerMatchesFile { id: number; addressName: string; matches: MatchRow[] }
 
-const cache = new Map<string, Promise<unknown>>();
+// Files already read, kept only while this page stays open and only for a while. Score histories are
+// recalculated in full when the scoring rules change, so nothing is kept long, nothing is kept in
+// storage, and every read asks the server whether the browser's saved copy is still current ("no-cache").
+const KEEP_MS = 10 * 60_000;
+const cache = new Map<string, { at: number; promise: Promise<unknown> }>();
+
+/** Forgets every file read so far (used when the scores file turns out to be made under new rules). */
+export function forgetPageFiles(): void {
+  cache.clear();
+}
 
 function getJson<T>(path: string): Promise<T> {
-  let p = cache.get(path);
-  if (!p) {
-    p = fetch(`${BASE}/${path}`).then(res => {
+  let hit = cache.get(path);
+  if (hit && Date.now() - hit.at > KEEP_MS) hit = undefined;
+  if (!hit) {
+    const promise = fetch(`${BASE}/${path}`, { cache: 'no-cache' }).then(res => {
       if (!res.ok) throw Object.assign(new Error(`${path}: ${res.status}`), { status: res.status });
       return res.json();
     });
-    p.catch(() => cache.delete(path)); // a failure is not remembered: "Try again" asks again
-    cache.set(path, p);
+    const entry = { at: Date.now(), promise };
+    promise.catch(() => { if (cache.get(path) === entry) cache.delete(path); }); // a failure is not remembered: "Try again" asks again
+    cache.set(path, entry);
+    hit = entry;
   }
-  return p as Promise<T>;
+  return hit.promise as Promise<T>;
 }
 
 export const loadPlayersIndex = () => getJson<{ players: IndexPlayer[] }>('players-index.json');

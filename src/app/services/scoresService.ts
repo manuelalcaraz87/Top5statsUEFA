@@ -3,6 +3,7 @@
 // shape, how site ids map to the file's keys, and how club names are matched.
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { normalizeTeamName } from './footballDataService';
+import { forgetPageFiles } from './playerData';
 import { formatDayMonth, formatWeightNumber } from '../text/format.mjs';
 import { hasText, ordinal, pageLanguage, t, tryText } from '../text/text.mjs';
 
@@ -60,8 +61,10 @@ export interface ScoreEntry {
   opponentsFaced: 'Easy' | 'Average' | 'Hard' | string;
   /** The same as a code (easy, average, hard); the site words it itself. Missing in older copies of the file. */
   opponentsFacedCode?: string;
+  /** Champions League lists only (rules v3.0): true while the club has played fewer than 8 Champions League matches. A label only. Missing = no mark. */
+  fewMatches?: boolean;
   stats: Record<string, string | number | null>;
-  /** What the score is made of. Missing in older copies of the file. */
+  /** What the score is made of, in the file's order, of any length. Missing in older copies of the file. */
   ingredients?: Ingredient[];
   /** Clubs in the "overall" list only: Champions League points added or removed; null when none. */
   championsLeagueAdjustment?: number | null;
@@ -83,6 +86,8 @@ export interface ClubLeader {
   rank: number;
   opponentsFaced: 'Easy' | 'Average' | 'Hard' | string;
   opponentsFacedCode?: string;
+  /** Champions League leaders only (rules v3.0): see ScoreEntry.fewMatches. */
+  fewMatches?: boolean;
   stats: Record<string, string | number | null>;
   /** What the latest match changed for this player. Missing or null when the file has none. */
   change?: ScoreChange | null;
@@ -99,6 +104,8 @@ export interface ClubLeaders {
 }
 
 export interface ScoresFile {
+  /** "3.0" in every file made under rules v3.0; missing in v2.5 files. */
+  rulesVersion?: string;
   generatedAt: string;
   /** UTC ISO time of the kick-off of the latest match included. Missing in older copies of the file. */
   matchesThrough?: string;
@@ -159,14 +166,52 @@ export function leagueIdForList(list: ScoreList): string | null {
   return ids[list] ?? null;
 }
 
+// ── Which rules a file was made under ───────────────────────────────────────
+// Every file made under rules v3.0 starts with "rulesVersion": "3.0"; a file
+// without the field is v2.5. This is the only place that decides it, and every
+// choice between the v2.5 and the v3.0 wording follows from its answer.
+// Player and club pages decide from their own page file (rulesVersionOfPageFile),
+// so they never need scores.json. For scores.json only, a file with no field is
+// also read from its data as a fallback: a club entry with an expected-goals-
+// difference ingredient (xgDiffPerGame) means v3.0; v2.5 clubs never have one.
+
+export type RulesVersion = '2.5' | '3.0';
+
+const V3_CLUB_INGREDIENT = 'xgDiffPerGame';
+const rulesByFile = new WeakMap<ScoresFile, RulesVersion>();
+
+/** The rules of a player page file or a club page file: its own rulesVersion field, nothing else. */
+export function rulesVersionOfPageFile(file: { rulesVersion?: string } | null | undefined): RulesVersion {
+  return file?.rulesVersion === '3.0' ? '3.0' : '2.5';
+}
+
+export function rulesVersionOf(file: ScoresFile | null | undefined): RulesVersion {
+  if (!file) return '2.5';
+  let version = rulesByFile.get(file);
+  if (!version) {
+    if (file.rulesVersion !== undefined) version = rulesVersionOfPageFile(file);
+    else {
+      const clubs = file.categories?.club ?? {};
+      version = Object.values(clubs).some(list => list?.some(e => e.ingredients?.some(i => i.key === V3_CLUB_INGREDIENT))) ? '3.0' : '2.5';
+    }
+    rulesByFile.set(file, version);
+  }
+  return version;
+}
+
 // ── Words for codes in the file ──────────────────────────────────────────────
 // Ingredient names, streak badges and "opponents faced" arrive as a code plus
 // English text. The site words them itself from the code; the file's English is
 // shown only when a code is missing or unknown (an older file).
 
-/** An ingredient's name from its key; the Champions League list has its own goal-difference wording. */
+/**
+ * An ingredient's name from its key. The Champions League list has its own wording
+ * for an ingredient where the wording file has a "<key>ChampionsLeague" text
+ * (goal difference, expected goals difference, shots on target difference).
+ */
 export function ingredientName(item: { key: string; label: string }, list: ScoreList | null, short = false): string {
-  const key = item.key === 'goalDifferencePerGame' && list === 'champions-league' ? 'goalDifferencePerGameChampionsLeague' : item.key;
+  const championsKey = `${item.key}ChampionsLeague`;
+  const key = list === 'champions-league' && hasText(`ingredients.${championsKey}`) ? championsKey : item.key;
   const shortName = short ? tryText(`ingredientsShort.${key}`) : null;
   if (shortName) return shortName;
   const name = tryText(`ingredients.${key}`);
@@ -231,7 +276,9 @@ export function loadScores(): Promise<ScoresFile> {
   if (loaded) return Promise.resolve(loaded);
   if (!inFlight) {
     lastCheckAt = Date.now();
-    inFlight = fetch(SCORES_URL)
+    // "no-cache": the browser may keep its copy but must ask the server whether it is still current. A reload
+    // on the day the rules change then never shows a saved file of the old rules beside new ones.
+    inFlight = fetch(SCORES_URL, { cache: 'no-cache' })
       .then(res => {
         if (!res.ok) throw new Error(`scores.json: ${res.status} ${res.statusText}`);
         return res.json() as Promise<ScoresFile>;
@@ -257,6 +304,8 @@ async function recheckScores(): Promise<void> {
     if (!res.ok) return;
     const file: unknown = await res.json();
     if (!isScoresFile(file) || file.generatedAt === loaded?.generatedAt) return;
+    // New rules: score histories are recalculated in full, so any page file read before is out of date.
+    if (rulesVersionOf(file) !== rulesVersionOf(loaded)) forgetPageFiles();
     loaded = file;
     listeners.forEach(l => l());
   } catch {
@@ -334,6 +383,15 @@ export function useScores(): { scores: ScoresFile | null; loading: boolean } {
   }, []);
 
   return { scores, loading: !scores && !failed };
+}
+
+/**
+ * Which rules the loaded scores file was made under. `ready` is false only while the file is still on its way;
+ * if it cannot be loaded the answer is "2.5" (today's wording).
+ */
+export function useRulesVersion(): { rules: RulesVersion; ready: boolean } {
+  const { scores, loading } = useScores();
+  return { rules: rulesVersionOf(scores), ready: !loading };
 }
 
 export function scoreList(scores: ScoresFile | null, category: ScoreCategory, list: ScoreList): ScoreEntry[] {

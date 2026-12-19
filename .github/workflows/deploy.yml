@@ -67,6 +67,12 @@ jobs:
           node scripts/make-pages.mjs
           node tests/addresses-test.mjs
 
+      - name: Run the other tests
+        run: |
+          node tests/rules-v3-test.mjs
+          node tests/player-page-test.mjs
+          node tests/squad-test.mjs
+
       - name: Preserve custom domain
         run: |
           if [ -f CNAME ]; then
