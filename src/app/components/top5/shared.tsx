@@ -9,7 +9,7 @@ import {
 } from '../../services/scoresService';
 import type { Ingredient, RulesVersion, ScoreList, ScoresFile } from '../../services/scoresService';
 import type { Category, CategoryData, CategoryId, StatValue, Top5Entry } from './top5Data';
-import { DEFAULT_ORDER, orderRows, top5Rows, type ClubOrder } from '../../data/clubTable.mjs';
+import { DEFAULT_ORDER, orderRows, rankColumns, top5Rows, type ClubOrder } from '../../data/clubTable.mjs';
 import { formatDateTime, formatGrouped, formatNumber, formatWeekdayDateTime } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
 
@@ -257,7 +257,9 @@ function OrderControl({ order, onChoose }: { order: ClubOrder; onChoose: (order:
 /**
  * The full Clubs table of a competition page, in one of two orders: Top5 Score
  * (the start) or the league table (points, goal difference, goals scored).
- * The number beside each club is always its Top5 rank.
+ * The first column shows the place in the chosen order: the Top5 rank (with its
+ * change marker) under Top5 Score, the league position under Points. The "other
+ * rank" column shows the one the first column does not.
  */
 export function CategoryTable({ category, data }: { category: Category; data: CategoryData }) {
   const { entries, tableAsOf, checkingLive } = data;
@@ -270,11 +272,14 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
         <table className="w-full min-w-[1000px]">
           <thead>
             <tr className="border-b border-gray-800 text-xs text-gray-400">
-              <th className="px-2 pb-3 text-left font-normal">{t('table.rank')}</th>
+              <th className="px-2 pb-3 text-left font-normal">
+                <span aria-hidden="true">{t('table.rank')}</span>
+                <span className="sr-only">{t(order === 'points' ? 'table.tablePosition' : 'table.top5Rank')}</span>
+              </th>
               <th className="pb-3 text-left font-normal">{t('table.name')}</th>
               <th className="px-2 pb-3 text-center font-normal">{t('common.topScore')}</th>
               <th className="px-2 pb-3 text-center font-normal">{t('common.opponentsFaced')}<OpponentsInfo /></th>
-              <th className="px-2 pb-3 text-center font-normal">{t('table.position')}</th>
+              <th className="px-2 pb-3 text-center font-normal">{t(order === 'points' ? 'table.top5Rank' : 'table.position')}</th>
               <th className="px-2 pb-3 text-center font-normal">{t('table.matches')}</th>
               {category.statLabels.map(label => (
                 <th key={label} className="px-2 pb-3 text-center font-normal">{label}</th>
@@ -282,17 +287,20 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ entry, rank }) => (
+            {rows.map(row => {
+              const { entry, rank } = row;
+              const cols = rankColumns(row, order);
+              return (
               <tr key={entry.key} className="border-b border-gray-800 transition-colors hover:bg-white/5">
                 <td className="px-2 py-3">
                   <span className="relative inline-block">
                     <span
                       className="text-display inline-block min-w-[1.75rem] rounded-md px-1.5 text-center text-base text-gray-400"
-                      style={rank === 1 ? { outline: '1px solid #f4c95d' } : undefined}
+                      style={cols.gold ? { outline: '1px solid #f4c95d' } : undefined}
                     >
-                      {rank ?? DASH}
+                      {cols.first ?? DASH}
                     </span>
-                    {rank !== null && <RankMarker entry={entry} category={category} rank={rank} />}
+                    {cols.marker && rank !== null && <RankMarker entry={entry} category={category} rank={rank} />}
                   </span>
                 </td>
                 <td className="py-3">
@@ -316,7 +324,7 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
                 <td className="px-2 py-3 text-center">
                   <OpponentsMeter level={entry.opponentsFaced} colour={category.colour} align="center" />
                 </td>
-                <td className="px-2 py-3 text-center text-sm tabular-nums text-gray-200">{formatStat(entry.position ?? null)}</td>
+                <td className="px-2 py-3 text-center text-sm tabular-nums text-gray-200">{formatStat(cols.other)}</td>
                 <td className="px-2 py-3 text-center text-sm tabular-nums text-gray-200">{formatStat(entry.played ?? null)}</td>
                 {entry.stats.map((value, i) => (
                   <td key={i} className="px-2 py-3 text-center text-sm tabular-nums text-gray-200">
@@ -324,7 +332,8 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
                   </td>
                 ))}
               </tr>
-            ))}
+            );
+            })}
           </tbody>
         </table>
       </div>

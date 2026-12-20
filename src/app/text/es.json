@@ -296,7 +296,9 @@
     "position": "Posición",
     "matches": "Partidos",
     "orderBy": "Ordenar por",
-    "orderPoints": "Puntos"
+    "orderPoints": "Puntos",
+    "top5Rank": "Lugar Top5",
+    "tablePosition": "Posición en la tabla"
   },
   "clubsTable": {
     "showAll": "Ver los {count} clubes",

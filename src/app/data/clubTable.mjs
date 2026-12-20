@@ -39,33 +39,67 @@ export const DEFAULT_ORDER = 'score';
 
 const stat = (entry, i) => numberOrNull(entry.stats?.[i]);
 
+/** The league table's keys for a club: points, goal difference, goals scored (null when unknown). Stats are read by position: 0 points, 2 goals scored, 3 goals conceded. */
+function tableKey(entry) {
+  const points = stat(entry, 0), gf = stat(entry, 2), ga = stat(entry, 3);
+  return [points, gf !== null && ga !== null ? gf - ga : null, gf];
+}
+
+/** Sorts items { k, i } by the league table keys, each highest first, unknown last; equal keys keep the order given (i). */
+function byTableKeys(a, b) {
+  for (let n = 0; n < 3; n++) {
+    const [x, y] = [a.k[n], b.k[n]];
+    if (x === y) continue;
+    if (x === null) return 1;
+    if (y === null) return -1;
+    return y - x;
+  }
+  return a.i - b.i;
+}
+
+/**
+ * The clubs with a league position worked out from their own numbers: points, then goal
+ * difference, then goals scored (highest first; equal on all three keep the order given).
+ * Used when there is no live table, or when it leaves a club out. Returns the clubs in table
+ * order, each as a copy with `position` 1, 2, 3...
+ */
+export function withTablePositions(entries) {
+  return entries
+    .map((entry, i) => ({ entry, i, k: tableKey(entry) }))
+    .sort(byTableKeys)
+    .map(({ entry }, n) => ({ ...entry, position: n + 1 }));
+}
+
 /**
  * The rows in one of the two orders. `rows` come from top5Rows() (Top5 order).
- *  - 'score': Top5 order, highest Top5 Score first (clubs with no score last).
- *  - 'points': the league table: points, then goal difference, then goals scored,
- *    each highest first. A club with no points goes last. Clubs equal on all three
- *    keep Top5 order. There is no reverse order.
- * Stats are read by position: 0 points, 2 goals scored, 3 goals conceded.
+ *  - 'score': Top5 order (the file's order).
+ *  - 'points': the league table. By each club's league position when every club has one
+ *    (the live table's own order, which also settles any tie-break); otherwise by points,
+ *    then goal difference, then goals scored, highest first, a club with no points last.
+ *    Clubs still equal keep Top5 order. There is no reverse order.
  */
 export function orderRows(rows, order = DEFAULT_ORDER) {
   if (order !== 'points') return [...rows];
-  const key = ({ entry }) => {
-    const points = stat(entry, 0), gf = stat(entry, 2), ga = stat(entry, 3);
-    return [points, gf !== null && ga !== null ? gf - ga : null, gf];
-  };
+  const positions = rows.map(r => numberOrNull(r.entry.position));
+  if (rows.length > 0 && positions.every(p => p !== null)) {
+    return rows.map((row, i) => ({ row, i, p: positions[i] })).sort((a, b) => a.p - b.p || a.i - b.i).map(x => x.row);
+  }
   return rows
-    .map((row, i) => ({ row, i, k: key(row) }))
-    .sort((a, b) => {
-      for (let n = 0; n < 3; n++) {
-        const [x, y] = [a.k[n], b.k[n]];
-        if (x === y) continue;
-        if (x === null) return 1;
-        if (y === null) return -1;
-        return y - x;
-      }
-      return a.i - b.i;
-    })
+    .map((row, i) => ({ row, i, k: tableKey(row.entry) }))
+    .sort(byTableKeys)
     .map(x => x.row);
+}
+
+/**
+ * What the first column and the "other rank" column show for a row, in the chosen order.
+ * Top5 Score order: first column the Top5 rank (with its change marker), other column the league position.
+ * Points order: first column the league position (no marker), other column the Top5 rank.
+ */
+export function rankColumns(row, order) {
+  const rank = numberOrNull(row.rank), position = numberOrNull(row.entry.position);
+  return order === 'points'
+    ? { first: position, other: rank, marker: false, gold: false }
+    : { first: rank, other: position, marker: rank !== null, gold: rank === 1 };
 }
 
 /** What the Clubs tab shows for `count` clubs, with the table open or closed. The button exists only when there are more clubs than the cards show. */
