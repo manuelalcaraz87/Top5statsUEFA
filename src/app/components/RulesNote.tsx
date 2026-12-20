@@ -11,12 +11,12 @@ import { pageLanguage, t } from '../text/text.mjs';
 const DISMISSED_KEY = 'top5stats.rulesNoteDismissed';
 
 // Storage can be blocked: then the note is simply shown again next time.
-function wasDismissed(): boolean {
-  try { return window.localStorage.getItem(DISMISSED_KEY) === RULES_UPDATED_ON; } catch { return false; }
+function wasDismissed(day: string): boolean {
+  try { return window.localStorage.getItem(DISMISSED_KEY) === day; } catch { return false; }
 }
 
-function rememberDismissal(): void {
-  try { window.localStorage.setItem(DISMISSED_KEY, RULES_UPDATED_ON); } catch { /* not remembered */ }
+function rememberDismissal(day: string): void {
+  try { window.localStorage.setItem(DISMISSED_KEY, day); } catch { /* not remembered */ }
 }
 
 /** On the pages that read scores.json anyway: the rules come from that file. */
@@ -26,16 +26,17 @@ export function RulesNote() {
 }
 
 /** Player and club pages give the rules from their own page file, so they never load scores.json for this. */
-export function RulesNoteView({ rules }: { rules: RulesVersion }) {
-  const [closed, setClosed] = useState(wasDismissed);
-  if (rules !== '3.0' || closed || !noteIsDue(RULES_UPDATED_ON)) return null;
+// `day` and `now` default to the real date and the clock; the test gives its own.
+export function RulesNoteView({ rules, day = RULES_UPDATED_ON, now }: { rules: RulesVersion; day?: string; now?: Date }) {
+  const [closed, setClosed] = useState(() => wasDismissed(day));
+  if (rules !== '3.0' || closed || !noteIsDue(day, now)) return null;
   return (
     <div data-rules-note className="flex items-center justify-center gap-1 border-b border-gray-800 bg-[#1a1a1a] px-2 text-[11px] text-gray-200 sm:gap-3 sm:px-3 sm:text-xs">
-      <p className="min-w-0 py-1">{t('rulesNote.message', { date: formatDate(pageLanguage(), `${RULES_UPDATED_ON}T12:00:00Z`, true) })}</p>
+      <p className="min-w-0 py-1">{t('rulesNote.message', { date: formatDate(pageLanguage(), `${day}T12:00:00Z`, true) })}</p>
       <button
         type="button"
         aria-label={t('common.close')}
-        onClick={() => { rememberDismissal(); setClosed(true); }}
+        onClick={() => { rememberDismissal(day); setClosed(true); }}
         className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded text-base text-gray-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
       >
         <span aria-hidden="true">✕</span>
