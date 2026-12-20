@@ -298,7 +298,9 @@
     "position": "Position",
     "matches": "Matches",
     "orderBy": "Order by",
-    "orderPoints": "Points"
+    "orderPoints": "Points",
+    "top5Rank": "Top5 rank",
+    "tablePosition": "Table position"
   },
   "clubsTable": {
     "showAll": "Show all {count} clubs",

@@ -5,7 +5,7 @@ import {
 } from '../../services/scoresService';
 import { t } from '../../text/text.mjs';
 import { CATEGORY_COLOURS } from './categoryColours';
-import { playedFromRecord } from '../../data/clubTable.mjs';
+import { insertIntoTable, playedFromRecord, withTablePositions } from '../../data/clubTable.mjs';
 
 // Shared data for the Top 5 area. Rankings, Top5 Scores and player stats come
 // from the site's scores file (see scoresService.ts); the full league table
@@ -174,42 +174,39 @@ function fileNumber(value: string | number | null | undefined): number | null {
   return value === null || value === undefined || value === '' || Number.isNaN(n) ? null : n;
 }
 
+/** One club of a competition's list as a table row, from the scores file alone (no league position yet). */
+function fileClub(e: ScoreEntry, league: Top5League, listKey: ScoreList): Top5Entry {
+  const points = fileNumber(e.stats?.points);
+  const scored = fileNumber(e.stats?.goalsScored);
+  const conceded = fileNumber(e.stats?.goalsConceded);
+  return {
+    key: `${league.id}-file-${e.name}`,
+    name: e.name,
+    club: e.club,
+    addressName: e.addressName ?? null,
+    clubAddressName: e.addressName ?? null,
+    league: league.id,
+    top5Score: e.score,
+    fewMatches: e.fewMatches === true,
+    opponentsFaced: opponentsFacedOf(e),
+    played: playedFromRecord(e.stats?.wonDrawnLost),
+    fileRank: e.rank,
+    ingredients: e.ingredients ?? null,
+    clAdjustment: e.championsLeagueAdjustment ?? null,
+    stats: [points, e.stats?.wonDrawnLost ?? null, scored, conceded, fileNumber(e.stats?.cleanSheets)],
+    badge: firstBadge(e, listKey),
+    form: fileForm(e),
+    championsLeague: null,
+  };
+}
+
 /**
  * Clubs table for a league page built from the scores file alone: every club
- * of the competition, ordered by points, then goal difference, then goals scored.
+ * of the competition, with its league position worked out from points, then
+ * goal difference, then goals scored.
  */
 function clubsFromFile(scores: ScoresFile | null, league: Top5League, listKey: ScoreList): Top5Entry[] {
-  const rows = scoreList(scores, 'club', listKey).map(e => {
-    const points = fileNumber(e.stats?.points);
-    const scored = fileNumber(e.stats?.goalsScored);
-    const conceded = fileNumber(e.stats?.goalsConceded);
-    return {
-      points: points ?? 0,
-      goalDifference: (scored ?? 0) - (conceded ?? 0),
-      scored: scored ?? 0,
-      entry: {
-        key: `${league.id}-file-${e.name}`,
-        name: e.name,
-        club: e.club,
-        addressName: e.addressName ?? null,
-        clubAddressName: e.addressName ?? null,
-        league: league.id,
-        top5Score: e.score,
-        fewMatches: e.fewMatches === true,
-        opponentsFaced: opponentsFacedOf(e),
-        played: playedFromRecord(e.stats?.wonDrawnLost),
-        fileRank: e.rank,
-        ingredients: e.ingredients ?? null,
-        clAdjustment: e.championsLeagueAdjustment ?? null,
-        stats: [points, e.stats?.wonDrawnLost ?? null, scored, conceded, fileNumber(e.stats?.cleanSheets)],
-        badge: firstBadge(e, listKey),
-        form: fileForm(e),
-        championsLeague: null,
-      } satisfies Top5Entry,
-    };
-  });
-  rows.sort((a, b) => b.points - a.points || b.goalDifference - a.goalDifference || b.scored - a.scored);
-  return rows.map((r, i) => ({ ...r.entry, position: i + 1 }));
+  return withTablePositions(scoreList(scores, 'club', listKey).map(e => fileClub(e, league, listKey)));
 }
 
 /**
@@ -256,8 +253,10 @@ export function useTop5Data(league?: Top5League): Record<CategoryId, CategoryDat
     // (the Champions League list holds all 36 clubs), so they match the file
     // table shown before the live one arrives.
     const index = clubScoreIndex(scores, [listKey]);
+    const matched = new Set<ScoreEntry>();
     clubs = table.data.standings.map(s => {
       const hit = findClubScore(index, s.team);
+      if (hit) matched.add(hit);
       return {
         key: `${league.id}-${s.team}`,
         name: s.team,
@@ -280,6 +279,12 @@ export function useTop5Data(league?: Top5League): Record<CategoryId, CategoryDat
         championsLeague: null,
       };
     });
+    // A club of the file's list that the live table leaves out is filled in from the file, so the
+    // table always has every club of the list. The live clubs keep their live order (it can
+    // separate clubs level on points by a tie-break); only the filled-in club is placed, by its
+    // points, goal difference and goals scored, among them. Positions are then 1, 2, 3... with no gap.
+    const left = scoreList(scores, 'club', listKey).filter(e => !matched.has(e));
+    if (left.length > 0) clubs = insertIntoTable(clubs, left.map(e => fileClub(e, league, listKey)));
   } else {
     clubs = fromFile('clubs');
   }
