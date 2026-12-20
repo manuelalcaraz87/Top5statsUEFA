@@ -72,6 +72,7 @@ jobs:
           node tests/rules-v3-test.mjs
           node tests/player-page-test.mjs
           node tests/squad-test.mjs
+          node tests/club-table-test.mjs
 
       - name: Preserve custom domain
         run: |

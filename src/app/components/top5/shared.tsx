@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ClubCrest } from '../ClubCrest';
 import { EntityLink } from '../EntityLink';
 import { LeagueBadge } from '../LeagueBadge';
@@ -9,6 +9,7 @@ import {
 } from '../../services/scoresService';
 import type { Ingredient, RulesVersion, ScoreList, ScoresFile } from '../../services/scoresService';
 import type { Category, CategoryData, CategoryId, StatValue, Top5Entry } from './top5Data';
+import { DEFAULT_ORDER, orderRows, top5Rows, type ClubOrder } from '../../data/clubTable.mjs';
 import { formatDateTime, formatGrouped, formatNumber, formatWeekdayDateTime } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
 
@@ -227,35 +228,71 @@ export function RankMarker({ entry, category, rank }: { entry: Top5Entry; catego
   );
 }
 
+/** "Order by: Top5 Score | Points": two buttons, one pressed. Changes nothing but the order of the rows below. */
+function OrderControl({ order, onChoose }: { order: ClubOrder; onChoose: (order: ClubOrder) => void }) {
+  const options: Array<[ClubOrder, string]> = [['score', t('common.topScore')], ['points', t('table.orderPoints')]];
+  return (
+    <div role="group" aria-label={t('table.orderBy')} className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <span aria-hidden="true" className="text-sm text-gray-300">{t('table.orderBy')}:</span>
+      <div className="flex gap-2">
+        {options.map(([value, label]) => {
+          const on = order === value;
+          return (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onChoose(value)}
+              className={`min-h-[44px] rounded-lg border-2 px-4 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${on ? 'border-white bg-white/10 font-bold text-white' : 'border-[#3a3d46] font-normal text-gray-300 hover:text-white'}`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The full Clubs table of a competition page, in one of two orders: Top5 Score
+ * (the start) or the league table (points, goal difference, goals scored).
+ * The number beside each club is always its Top5 rank.
+ */
 export function CategoryTable({ category, data }: { category: Category; data: CategoryData }) {
   const { entries, tableAsOf, checkingLive } = data;
+  const [order, setOrder] = useState<ClubOrder>(DEFAULT_ORDER);
+  const rows = useMemo(() => orderRows(top5Rows(entries), order), [entries, order]);
   return (
     <div>
+      <OrderControl order={order} onChoose={setOrder} />
       <div className="relative -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-        <table className="w-full min-w-[840px]">
+        <table className="w-full min-w-[1000px]">
           <thead>
             <tr className="border-b border-gray-800 text-xs text-gray-400">
               <th className="px-2 pb-3 text-left font-normal">{t('table.rank')}</th>
               <th className="pb-3 text-left font-normal">{t('table.name')}</th>
               <th className="px-2 pb-3 text-center font-normal">{t('common.topScore')}</th>
               <th className="px-2 pb-3 text-center font-normal">{t('common.opponentsFaced')}<OpponentsInfo /></th>
+              <th className="px-2 pb-3 text-center font-normal">{t('table.position')}</th>
+              <th className="px-2 pb-3 text-center font-normal">{t('table.matches')}</th>
               {category.statLabels.map(label => (
                 <th key={label} className="px-2 pb-3 text-center font-normal">{label}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {entries.map((entry, index) => (
+            {rows.map(({ entry, rank }) => (
               <tr key={entry.key} className="border-b border-gray-800 transition-colors hover:bg-white/5">
                 <td className="px-2 py-3">
                   <span className="relative inline-block">
                     <span
                       className="text-display inline-block min-w-[1.75rem] rounded-md px-1.5 text-center text-base text-gray-400"
-                      style={index === 0 ? { outline: '1px solid #f4c95d' } : undefined}
+                      style={rank === 1 ? { outline: '1px solid #f4c95d' } : undefined}
                     >
-                      {index + 1}
+                      {rank ?? DASH}
                     </span>
-                    <RankMarker entry={entry} category={category} rank={index + 1} />
+                    {rank !== null && <RankMarker entry={entry} category={category} rank={rank} />}
                   </span>
                 </td>
                 <td className="py-3">
@@ -275,10 +312,12 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
                     </div>
                   </div>
                 </td>
-                <td className="px-2 py-3 text-center"><ScoreChip score={entry.top5Score} colour={category.colour} gold={index === 0} fewMatches={entry.fewMatches ? (category.id === 'clubs' ? 'club' : 'player') : undefined} /></td>
+                <td className="px-2 py-3 text-center"><ScoreChip score={entry.top5Score} colour={category.colour} gold={rank === 1} fewMatches={entry.fewMatches ? (category.id === 'clubs' ? 'club' : 'player') : undefined} /></td>
                 <td className="px-2 py-3 text-center">
                   <OpponentsMeter level={entry.opponentsFaced} colour={category.colour} align="center" />
                 </td>
+                <td className="px-2 py-3 text-center text-sm tabular-nums text-gray-200">{formatStat(entry.position ?? null)}</td>
+                <td className="px-2 py-3 text-center text-sm tabular-nums text-gray-200">{formatStat(entry.played ?? null)}</td>
                 {entry.stats.map((value, i) => (
                   <td key={i} className="px-2 py-3 text-center text-sm tabular-nums text-gray-200">
                     {formatStat(value)}

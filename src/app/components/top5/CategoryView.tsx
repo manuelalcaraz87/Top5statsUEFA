@@ -1,9 +1,50 @@
+import { useId, useState } from 'react';
 import { NoCurrentData } from '../NoCurrentData';
 import { RankedCards } from './RankedCards';
 import { CategoryTable, HowCalculated, LastUpdated } from './shared';
 import { withAlpha } from './categoryColours';
 import { homeClubsCategory, type Category, type CategoryData } from './top5Data';
 import { t } from '../../text/text.mjs';
+import { TOP_CLUBS, clubsView, top5Rows } from '../../data/clubTable.mjs';
+
+/**
+ * Clubs tab of a competition page: the top five clubs as ranked cards (with the
+ * "Why this club scores" panel), then one button that opens and closes the full
+ * sortable table in place. Closed at first. With five clubs or fewer there are
+ * only the cards and no button.
+ */
+function LeagueClubs({ category, data, lastFiveLabel }: { category: Category; data: CategoryData; lastFiveLabel: string }) {
+  const [open, setOpen] = useState(false);
+  const tableId = useId();
+  const all = data.entries;
+  const view = clubsView(all.length, open);
+  const top = top5Rows(all).slice(0, TOP_CLUBS).map(row => row.entry);
+  return (
+    <div>
+      <RankedCards category={category} entries={top} lastFiveLabel={lastFiveLabel} />
+      {view.button && (
+        <>
+          <div className="mt-4">
+            <button
+              type="button"
+              aria-expanded={view.expanded}
+              aria-controls={view.table ? tableId : undefined}
+              onClick={() => setOpen(o => !o)}
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-[#3a3d46] bg-[#16181d] px-4 text-sm font-semibold text-white hover:bg-[#1b1e24] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            >
+              {t(view.labelKey, { count: all.length })}
+            </button>
+          </div>
+          {view.table && (
+            <div id={tableId} className="mt-4">
+              <CategoryTable category={category} data={data} />
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
 
 // One category tab: the colour-tinted header band, then the ranked cards with
 // their charts (or, for the Clubs table on a league page, the compact table),
@@ -36,7 +77,7 @@ export function CategoryView({ category: baseCategory, data, title }: {
       {entries.length === 0 ? (
         <NoCurrentData loading={loading} />
       ) : showTable ? (
-        <CategoryTable category={category} data={data} />
+        <LeagueClubs category={category} data={data} lastFiveLabel={league?.id === 'ucl' ? t('clubExtras.lastFiveChampions') : t('clubExtras.lastFiveLeague')} />
       ) : (
         <RankedCards category={category} entries={entries} lastFiveLabel={league?.id === 'ucl' ? t('clubExtras.lastFiveChampions') : t('clubExtras.lastFiveLeague')} />
       )}

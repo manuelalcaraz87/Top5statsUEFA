@@ -24,7 +24,7 @@ function Panel({ title, children, live = false }: { title: string; children: Rea
 
 /** "Where the top 5 sit": a 0 to 100 scale, a mark at 50 and one dot per row shown. */
 export function WherePanel({ entries, category }: { entries: Top5Entry[]; category: Category }) {
-  const scored = entries.map((e, i) => ({ e, rank: i + 1 })).filter(x => x.e.top5Score !== null);
+  const scored = entries.map((e, i) => ({ e, rank: e.fileRank ?? i + 1 })).filter(x => x.e.top5Score !== null);
   if (scored.length === 0) return null;
   const description = t('wherePanel.description', {
     noun: category.noun,
@@ -148,7 +148,7 @@ function EntryChips({ entries, chosenIndex, onChoose, colour }: { entries: Top5E
 /** "Why {name} scores {score}": a spider graph of all five (three or more ingredients), otherwise one bar per ingredient. */
 export function WhyPanel({ entries, chosenIndex, onChoose, category }: { entries: Top5Entry[]; chosenIndex: number; onChoose: (key: string) => void; category: Category }) {
   const entry = entries[chosenIndex];
-  const rank = chosenIndex + 1;
+  const rank = entry.fileRank ?? chosenIndex + 1;
   const ingredients = entry.ingredients ?? [];
   const title = t('whyPanel.title', { name: entry.name, score: formatScore(entry.top5Score) });
   const list = listFromEntryKey(entry.key);
