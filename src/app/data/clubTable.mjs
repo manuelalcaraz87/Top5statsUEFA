@@ -45,16 +45,21 @@ function tableKey(entry) {
   return [points, gf !== null && ga !== null ? gf - ga : null, gf];
 }
 
-/** Sorts items { k, i } by the league table keys, each highest first, unknown last; equal keys keep the order given (i). */
-function byTableKeys(a, b) {
+/** Compares two clubs' league table keys: negative when `a` is higher in the table, 0 when equal on all three. Highest first, unknown last. */
+function compareKeys(a, b) {
   for (let n = 0; n < 3; n++) {
-    const [x, y] = [a.k[n], b.k[n]];
+    const [x, y] = [a[n], b[n]];
     if (x === y) continue;
     if (x === null) return 1;
     if (y === null) return -1;
     return y - x;
   }
-  return a.i - b.i;
+  return 0;
+}
+
+/** Sorts items { k, i } by the league table keys; equal keys keep the order given (i). */
+function byTableKeys(a, b) {
+  return compareKeys(a.k, b.k) || a.i - b.i;
 }
 
 /**
@@ -68,6 +73,27 @@ export function withTablePositions(entries) {
     .map((entry, i) => ({ entry, i, k: tableKey(entry) }))
     .sort(byTableKeys)
     .map(({ entry }, n) => ({ ...entry, position: n + 1 }));
+}
+
+/**
+ * The live table with extra clubs filled in. The clubs of the live table keep exactly their
+ * live order (it may separate clubs level on points by a tie-break the numbers do not show).
+ * Each extra club (taken in the order given) is inserted at the place its points, goal difference
+ * and goals scored give it among the clubs already placed: just above the first club that is
+ * strictly lower on those numbers, so a club equal on all three stays above the extra one.
+ * Every club then gets position 1, 2, 3... with no gaps. `live` is in live order (by its own position).
+ */
+export function insertIntoTable(live, extra) {
+  const placed = live
+    .map((entry, i) => ({ entry, i, p: numberOrNull(entry.position) }))
+    .sort((a, b) => (a.p === null) - (b.p === null) || (a.p ?? 0) - (b.p ?? 0) || a.i - b.i)
+    .map(x => x.entry);
+  for (const club of extra) {
+    const k = tableKey(club);
+    const at = placed.findIndex(other => compareKeys(k, tableKey(other)) < 0);
+    placed.splice(at === -1 ? placed.length : at, 0, club);
+  }
+  return placed.map((entry, n) => ({ ...entry, position: n + 1 }));
 }
 
 /**

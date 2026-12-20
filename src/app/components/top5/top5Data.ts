@@ -5,7 +5,7 @@ import {
 } from '../../services/scoresService';
 import { t } from '../../text/text.mjs';
 import { CATEGORY_COLOURS } from './categoryColours';
-import { playedFromRecord, withTablePositions } from '../../data/clubTable.mjs';
+import { insertIntoTable, playedFromRecord, withTablePositions } from '../../data/clubTable.mjs';
 
 // Shared data for the Top 5 area. Rankings, Top5 Scores and player stats come
 // from the site's scores file (see scoresService.ts); the full league table
@@ -280,10 +280,11 @@ export function useTop5Data(league?: Top5League): Record<CategoryId, CategoryDat
       };
     });
     // A club of the file's list that the live table leaves out is filled in from the file, so the
-    // table always has every club of the list. Then every club is placed by the numbers shown
-    // (live ones keep their own numbers), because the live positions leave a gap for it.
+    // table always has every club of the list. The live clubs keep their live order (it can
+    // separate clubs level on points by a tie-break); only the filled-in club is placed, by its
+    // points, goal difference and goals scored, among them. Positions are then 1, 2, 3... with no gap.
     const left = scoreList(scores, 'club', listKey).filter(e => !matched.has(e));
-    if (left.length > 0) clubs = withTablePositions([...clubs, ...left.map(e => fileClub(e, league, listKey))]);
+    if (left.length > 0) clubs = insertIntoTable(clubs, left.map(e => fileClub(e, league, listKey)));
   } else {
     clubs = fromFile('clubs');
   }

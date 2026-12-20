@@ -3,7 +3,7 @@
 //   node tests/club-table-test.mjs
 import { readFileSync } from 'node:fs';
 import * as clubTable from '../src/app/data/clubTable.mjs';
-import { DEFAULT_ORDER, ORDERS, TOP_CLUBS, clubsView, orderRows, playedFromRecord, rankColumns, top5Rows, withTablePositions } from '../src/app/data/clubTable.mjs';
+import { DEFAULT_ORDER, ORDERS, TOP_CLUBS, clubsView, orderRows, playedFromRecord, insertIntoTable, rankColumns, top5Rows, withTablePositions } from '../src/app/data/clubTable.mjs';
 import { t } from '../src/app/text/text.mjs';
 
 let failures = 0;
@@ -127,6 +127,36 @@ check('a club filled in from the file appears in both orders with its position a
   const byPoints = orderRows(r, 'points');
   return same(byPoints.map(x => rankColumns(x, 'points').first), [1, 2, 3, 4]) && byPoints[1].entry.name === 'Left out' && rankColumns(byPoints[1], 'points').other === 1
     && same(orderRows(r, 'score').map(x => rankColumns(x, 'score').first), [1, 2, 3, 4]) && orderRows(r, 'score')[0].entry.name === 'Left out' && rankColumns(orderRows(r, 'score')[0], 'score').other === 2;
+})());
+
+// ── A club missing from the live table: live order always wins ─────────────
+// La Liga case: Alavés and Espanyol are level on points; the live table puts Alavés above Espanyol
+// (a tie-break) although Espanyol has the better goal difference. "Missing" is not in the live table at all.
+const liveTable = [
+  filed('Leader', 1, 90, 1, 40, 30, 10),
+  filed('Alavés', 4, 60, 2, 30, 15, 15),      // 30 points, difference 0, live position 2
+  filed('Espanyol', 5, 55, 3, 30, 20, 10),    // 30 points, difference +10, live position 3
+  filed('Low', 6, 40, 4, 10, 5, 20),
+];
+const missing = filed('Missing', 3, 70, null, 30, 25, 20);   // 30 points, difference +5: between Espanyol (+10) and Alavés (0) by the numbers
+const merged = insertIntoTable(liveTable, [{ ...missing, position: undefined }]);
+check('live order wins: Alavés stays above Espanyol, although the numbers would put Espanyol first', merged.map(c => c.name).join() === 'Leader,Missing,Alavés,Espanyol,Low' && merged.findIndex(c => c.name === 'Alavés') < merged.findIndex(c => c.name === 'Espanyol'));
+check('the missing club is inserted once, just above the first club lower than it on the numbers (Alavés: 30 points, difference 0)', merged.filter(c => c.name === 'Missing').length === 1 && merged.map(c => c.name).join() === 'Leader,Missing,Alavés,Espanyol,Low');
+check('positions are 1, 2, 3... with no gaps or repeats', same(merged.map(c => c.position), [1, 2, 3, 4, 5]));
+check('live clubs keep their relative order whatever the missing club is', [missing, filed('Missing', 3, 70, null, 5, 1, 1), filed('Missing', 3, 70, null, 99, 9, 0)].every(m => {
+  const names = insertIntoTable(liveTable, [m]).map(c => c.name).filter(n => n !== 'Missing').join();
+  return names === 'Leader,Alavés,Espanyol,Low';
+}));
+check('a missing club better than everyone goes first, worse than everyone last, equal to a live club on all three goes below that club', insertIntoTable(liveTable, [filed('Missing', 3, 70, null, 99, 9, 0)])[0].name === 'Missing' && insertIntoTable(liveTable, [filed('Missing', 3, 70, null, 1, 0, 9)]).at(-1).name === 'Missing' && insertIntoTable(liveTable, [filed('Missing', 3, 70, null, 10, 5, 20)]).map(c => c.name).join() === 'Leader,Alavés,Espanyol,Low,Missing');
+check('two missing clubs are both placed, once each, with no gaps', (() => {
+  const r = insertIntoTable(liveTable, [missing, filed('Gone', 2, 80, null, 5, 1, 1)]);
+  return r.length === 6 && same(r.map(c => c.position), [1, 2, 3, 4, 5, 6]) && r.map(c => c.name).join() === 'Leader,Missing,Alavés,Espanyol,Low,Gone' && new Set(r.map(c => c.name)).size === 6;
+})());
+check('through the Points order: first column 1..n and Alavés above Espanyol; Top5 order unchanged', (() => {
+  const r = top5Rows(merged);
+  const pts = orderRows(r, 'points');
+  return same(pts.map(x => rankColumns(x, 'points').first), [1, 2, 3, 4, 5]) && pts.map(x => x.entry.name).join() === 'Leader,Missing,Alavés,Espanyol,Low'
+    && same(orderRows(r, 'score').map(x => rankColumns(x, 'score').first), [1, 3, 4, 5, 6]);
 })());
 
 // ── No header is a sort control ─────────────────────────────────────────────
