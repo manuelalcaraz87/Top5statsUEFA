@@ -205,7 +205,19 @@ try {
   check('the five category texts and the two limits are kept in both wording files', ['clubs', 'strikers', 'creators', 'defenders', 'goalkeepers'].every(k => es.howItWorks[k]) && es.howItWorks.limits.goalkeepers && es.howItWorks.limits.expectedGoals);
 
   // ── The one-line note ──────────────────────────────────────────────────────
-  check('the note stays hidden while the date is empty', RULES_UPDATED_ON === '' && !noteIsDue(RULES_UPDATED_ON));
+  check('the note date is the day the data switched to v3.0', RULES_UPDATED_ON === '2026-12-20');
+  check('an empty date shows nothing', !noteIsDue(''));
+  const { RulesNoteView } = await load('/src/app/components/RulesNote.tsx');
+  const noteHtml = (language, rules, date, now) => inLanguage(language, () => render(h(RulesNoteView, { rules, day: date, now })));
+  const during = new Date('2026-12-25T10:00:00Z');
+  const expected = { en: 'Scores were recalculated with updated rules on Dec 20, 2026.', es: 'Las calificaciones se recalcularon con reglas actualizadas el 20 dic 2026.' };
+  for (const language of ['en', 'es']) {
+    const html = noteHtml(language, '3.0', '2026-12-20', during);
+    check(`the ${language} note says: ${expected[language]}`, flat(html).includes(expected[language]), flat(html));
+    check(`the ${language} note has a close button`, /data-rules-note/.test(html) && /<button/.test(html));
+  check(`the ${language} note is hidden for v2.5, after 14 days and before the day`, !noteHtml(language, '2.5', '2026-12-20', during) && !noteHtml(language, '3.0', '2026-12-20', new Date('2027-01-03T00:00:00Z')) && !noteHtml(language, '3.0', '2026-12-20', new Date('2026-12-19T23:00:00Z')));
+  }
+  check('English and Spanish notes differ and Spanish does not say "ranking"', flat(noteHtml('en', '3.0', '2026-12-20', during)) !== flat(noteHtml('es', '3.0', '2026-12-20', during)) && !/ranking/i.test(noteHtml('es', '3.0', '2026-12-20', during)));
   const day = new Date('2027-01-05T00:00:00Z');
   check('the note shows from the day itself for 14 days, then stops', noteIsDue('2027-01-05', new Date(day.getTime() + 3600e3)) && noteIsDue('2027-01-05', new Date(day.getTime() + 13.99 * 864e5)) && !noteIsDue('2027-01-05', new Date(day.getTime() + 14 * 864e5)) && !noteIsDue('2027-01-05', new Date(day.getTime() - 1)));
   check('a date that is not a real day shows nothing', noteDay('2027-02-30') === null && noteDay('soon') === null && !noteIsDue('05/01/2027', day));

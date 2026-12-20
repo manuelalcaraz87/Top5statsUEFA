@@ -4,7 +4,7 @@
 // "YYYY-MM-DD" (for example '2027-01-05'). While it is empty nothing is shown.
 // The note is shown only when the scores file loaded is made under rules v3.0,
 // and for 14 days from that day; a visitor can close it for good.
-export const RULES_UPDATED_ON = '';
+export const RULES_UPDATED_ON = '2026-12-20';
 
 export const NOTE_DAYS = 14;
 
