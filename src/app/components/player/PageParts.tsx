@@ -7,7 +7,6 @@ import { OpponentsMeter } from '../top5/charts';
 import { IngredientBars, PerNinetyNote, signed } from '../top5/panels';
 import { OpponentsInfo, formatStatGrouped } from '../top5/shared';
 import { statValueText, whyValues } from '../../services/statText';
-import { ingredientScaleMax } from '../../services/scoresService';
 
 // Parts the player page and the club page share, so the two pages stay alike.
 
@@ -65,7 +64,7 @@ export function WhyThisScore({ ingredients, list, colour, noun, opponents, adjus
   v31?: { tabId: string; stats: Record<string, string | number | null>; ingredientMax?: number };
 }) {
   const hasAdjustment = adjustment !== null && adjustment !== undefined;
-  const max = v31 ? ingredientScaleMax(v31.ingredientMax, ingredients) : undefined;
+  const max = v31?.ingredientMax;
   const values = v31 ? whyValues(v31.tabId, ingredients, list, v31.stats) : undefined;
   return (
     <section className={`${CARD} min-w-0`} aria-labelledby="why-heading">
@@ -85,9 +84,7 @@ export function WhyThisScore({ ingredients, list, colour, noun, opponents, adjus
         </p>
       )}
       <p className="mt-3 text-xs text-gray-400">
-        {max !== undefined
-          ? t(hasAdjustment ? 'whyPanel.noteWithAdjustmentMax' : 'whyPanel.noteMax', { noun, max })
-          : t(hasAdjustment ? 'whyPanel.noteWithAdjustment' : 'whyPanel.note', { noun })}
+        {t(hasAdjustment ? 'whyPanel.noteWithAdjustment' : 'whyPanel.note', { noun })}
       </p>
       <div className="mt-4 border-t border-[#2a2c33] pt-3">
         <p className="mb-1 text-[11px] text-gray-400">{t('common.opponentsFaced')}<OpponentsInfo largeTarget /></p>

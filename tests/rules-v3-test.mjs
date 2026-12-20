@@ -307,7 +307,7 @@ try {
         const weightText = inLanguage(language, () => t('whyPanel.weightOfScore', { weight }));
         // A percentage gets its "%" sign unless the label already has one ("% de porterías en cero").
         const value = name.includes('%') ? values[i].replace('%', '') : values[i];
-        const row = `|${i + 1}|${name}|${value} · ${weightText}|${formatOneDecimal(language, item.score)}|`;
+        const row = `|${i + 1}|${name}|${value} · ${weightText}|${formatOneDecimal(language, scores.displayIngredientScore(item.score, fileEntry(cat, 'overall').ingredientMax))}|`;
         const at = text.indexOf(row, from);
         if (at < 0) { ok = false; detail += `missing ${row} `; } else from = at;
       });
@@ -329,33 +329,54 @@ try {
     return !text.includes('per 90 minutes.') && !/\|[\d.]+ · \d+% of score/.test(text);
   })());
 
-  // ── The scale: read from the file; an ingredient above 100 is drawn beyond the 100 ring ──
+  // ── The scale: every ingredient is shown and drawn on 0 to 100 (displayIngredientScore) ──
   const raphinha = fileEntry('striker', 'overall');
   check('the fixture has the scales of the handover: strikers and creators 120, defenders 99, clubs 100; a striker goals ingredient is 120.0',
     raphinha.ingredients[0].score === 120 && raphinha.ingredientMax === 120 && fileEntry('creator', 'overall').ingredientMax === 120
     && fileEntry('defender', 'overall').ingredientMax === 99 && fileEntry('club', 'overall').ingredientMax === 100);
-  check('the entry carries the scale from the file; a file without it is read as 100 (or the highest score, so nothing is cut off)', entry31('striker').ingredientMax === 120 && entry31('defender').ingredientMax === 99
-    && scores.ingredientScaleMax(undefined, [{ score: 40 }]) === 100 && scores.ingredientScaleMax(undefined, [{ score: 112.3 }]) === 113 && scores.ingredientScaleMax(120, []) === 120);
-  const spider = await load('/src/app/components/top5/SpiderGraph.tsx');
-  check('spider graph (scale 120): rings at 25, 50, 75 and 100 and the edge at 120; scale 100 and 99 draw no ring beyond the edge',
-    spider.spiderRings(120).join() === '25,50,75,100,120' && spider.spiderRings(100).join() === '25,50,75,100' && spider.spiderRings(99).join() === '25,50,75,99');
-  check('spider graph: a striker ingredient of 115 is drawn beyond the 100 ring, 100 on it, 120 at the edge; nothing is cut at 99', (() => {
-    const [r115, r100, r120, r99] = [115, 100, 120, 99].map(s => spider.spokeRadius(s, 120, 140));
-    const ring100 = (100 / 120) * 140;
-    return r115 > ring100 + 1 && Math.abs(r100 - ring100) < 1e-9 && r120 === 140 && r115 > r100 && r100 > r99;
+  check('the entry carries ingredientMax from the file', entry31('striker').ingredientMax === 120 && entry31('defender').ingredientMax === 99);
+  const show = (score, max) => scores.displayIngredientScore(score, max);
+  const one = n => Math.round(n * 10) / 10;
+  check('displayIngredientScore, ingredientMax 120: 0, 50 unchanged; 85 -> 75.0; 100.5 -> 86.1; 120 -> 100',
+    show(0, 120) === 0 && show(50, 120) === 50 && one(show(85, 120)) === 75 && one(show(100.5, 120)) === 86.1 && show(120, 120) === 100);
+  check('displayIngredientScore, ingredientMax 99: 99 -> 100, 50 unchanged', show(99, 99) === 100 && show(50, 99) === 50 && show(30, 99) === 30);
+  check('displayIngredientScore, ingredientMax 100: nothing changes', [0, 37.5, 50, 85, 100].every(x => show(x, 100) === x));
+  check('displayIngredientScore, no ingredientMax: shown as today', [0, 50, 85, 112.3].every(x => show(x, undefined) === x && show(x, null) === x));
+  check('displayIngredientScore keeps the order of any two scores', (() => {
+    for (const max of [99, 100, 120]) for (let a = 0; a <= 120; a += 0.7) if (!(show(a, max) <= show(a + 0.7, max))) return false;
+    return true;
   })());
-  check('spider graph: under the old scale (100) the spokes are drawn as before', spider.spokeRadius(50, 100, 140) === 70 && spider.spokeRadius(130, 100, 140) === 140);
+  const spider = await load('/src/app/components/top5/SpiderGraph.tsx');
+  check('spider graph: rings at 25, 50, 75 and the edge at 100, no thin ring', spider.spiderRings(100).join() === '25,50,75,100');
+  check('spider graph: 0 at the centre, 50 halfway, 100 at the edge', spider.spokeRadius(0, 100, 140) === 0 && spider.spokeRadius(50, 100, 140) === 70 && spider.spokeRadius(100, 100, 140) === 140);
   for (const language of ['en', 'es']) {
     const html = inLanguage(language, () => render(h(panels.IngredientBars, {
-      ingredients: [{ key: 'a', label: 'A', weight: 50, score: 115 }, { key: 'b', label: 'B', weight: 50, score: 100 }], list: 'overall', colour: '#fff', max: 120,
+      ingredients: [{ key: 'a', label: 'A', weight: 50, score: 120 }, { key: 'b', label: 'B', weight: 50, score: 100.5 }], list: 'overall', colour: '#fff', max: 120,
     })));
     const widths = [...html.matchAll(/width:([\d.]+)%/g)].map(m => Number(m[1]));
-    check(`bars (${language}, scale 120): 115 is drawn longer than 100, both to the scale, and the meter reads out of 120`, widths.length === 2 && Math.abs(widths[0] - 95.8333) < 0.01 && Math.abs(widths[1] - 83.3333) < 0.01 && /aria-valuemax="120"/.test(html));
-    check(`bars (${language}): the grey mark stays at 50 of the scale (41.7%)`, /left:41\.66/.test(html));
+    const text = flat(html);
+    check(`bars (${language}, ingredientMax 120): 120 and 100.5 read 100.0 and 86.1, drawn to 100% and 86.1%, meter out of 100`,
+      text.includes('|100.0|') || text.includes('|100,0|') ? widths.length === 2 && widths[0] === 100 && Math.abs(widths[1] - 86.0714) < 0.01 && /aria-valuemax="100"/.test(html) && !/aria-valuemax="120"/.test(html) && /(86[.,]1)/.test(text) : false, text);
+    check(`bars (${language}): the grey mark stays at 50% of the bar`, /left:50%/.test(html));
     const old = inLanguage(language, () => render(h(panels.IngredientBars, { ingredients: [{ key: 'a', label: 'A', weight: 50, score: 80 }], list: 'overall', colour: '#fff' })));
     check(`bars (${language}, no scale in the file): as before, to 100 with the mark in the middle`, /width:80%/.test(old) && /left:50%/.test(old) && /aria-valuemax="100"/.test(old));
-    const keep = inLanguage(language, () => t('whyPanel.radarLegend')), over = inLanguage(language, () => t('whyPanel.radarLegendOver'));
-    check(`legend line (${language}): the thin ring at 100 is named only on a scale beyond 100`, over !== keep && over.includes('100') && over.startsWith(keep));
+    const dead = ['radarLegendOver', 'radarDescriptionMax', 'radarNoteMax', 'noteMax'].filter(k => inLanguage(language, () => t(`whyPanel.${k}`)) !== `whyPanel.${k}` && !inLanguage(language, () => t(`whyPanel.${k}`)).startsWith('['));
+    check(`wording (${language}): no text about a second ring or a scale beyond 100`, dead.length === 0, dead.join());
+  }
+  // Two strikers on the same file: 120 and 100.5 on goals show 100.0 and 86.1; the first is drawn to the edge.
+  {
+    const mk = (key, name, goals) => ({ ...entry31('striker'), key, name, ingredients: entry31('striker').ingredients.map((i, n) => (n === 0 ? { ...i, score: goals } : i)) });
+    const pair = [mk('x1', 'First Striker', 120), mk('x2', 'Second Striker', 100.5)];
+    for (const language of ['en', 'es']) {
+      const html = inLanguage(language, () => render(h(panels.WhyPanel, { entries: pair, chosenIndex: 0, onChoose: () => {}, category: top5.CATEGORIES.strikers })));
+      const text = flat(html);
+      check(`striker pair (${language}): the goals row of the first reads 100.0, no ingredient reads 120`,
+        (text.includes('|100.0|') && !text.includes('|120.0|')), text);
+      check(`striker pair (${language}): the first is drawn to the edge of the graph, the second at 86.1% of the way`, (() => {
+        const [r1, r2] = pair.map(x => spider.spokeRadius(scores.displayIngredientScore(x.ingredients[0].score, x.ingredientMax), 100, 140));
+        return r1 === 140 && Math.abs(r2 - 0.8607 * 140) < 0.2;
+      })());
+    }
   }
 
   // ── Club tables on a v3.1 file ──────────────────────────────────────────────
