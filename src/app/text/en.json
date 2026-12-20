@@ -296,7 +296,9 @@
     "asOf": "Table as of {time}",
     "asOfChecking": "Table as of {time}. Checking for live numbers…",
     "position": "Position",
-    "matches": "Matches"
+    "matches": "Matches",
+    "orderBy": "Order by",
+    "orderPoints": "Points"
   },
   "clubsTable": {
     "showAll": "Show all {count} clubs",

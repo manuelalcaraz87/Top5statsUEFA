@@ -294,7 +294,9 @@
     "asOf": "Tabla actualizada: {time}",
     "asOfChecking": "Tabla actualizada: {time}. Buscando cifras en vivo…",
     "position": "Posición",
-    "matches": "Partidos"
+    "matches": "Partidos",
+    "orderBy": "Ordenar por",
+    "orderPoints": "Puntos"
   },
   "clubsTable": {
     "showAll": "Ver los {count} clubes",

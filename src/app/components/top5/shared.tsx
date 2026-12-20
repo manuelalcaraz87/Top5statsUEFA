@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ClubCrest } from '../ClubCrest';
 import { EntityLink } from '../EntityLink';
 import { LeagueBadge } from '../LeagueBadge';
@@ -9,7 +9,7 @@ import {
 } from '../../services/scoresService';
 import type { Ingredient, RulesVersion, ScoreList, ScoresFile } from '../../services/scoresService';
 import type { Category, CategoryData, CategoryId, StatValue, Top5Entry } from './top5Data';
-import { DEFAULT_SORT, ariaSort, nextSort, sortRows, top5Rows, type SortState } from '../../data/clubTable.mjs';
+import { DEFAULT_ORDER, orderRows, top5Rows, type ClubOrder } from '../../data/clubTable.mjs';
 import { formatDateTime, formatGrouped, formatNumber, formatWeekdayDateTime } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
 
@@ -228,55 +228,56 @@ export function RankMarker({ entry, category, rank }: { entry: Top5Entry; catego
   );
 }
 
-/** A column header that sorts the table: a button with an arrow on the active column; the cell carries aria-sort. */
-function SortHeader({ label, columnKey, sort, onSort, children }: {
-  label: string;
-  columnKey: string;
-  sort: SortState;
-  onSort: (key: string) => void;
-  children?: ReactNode;
-}) {
-  const active = sort.key === columnKey;
+/** "Order by: Top5 Score | Points": two buttons, one pressed. Changes nothing but the order of the rows below. */
+function OrderControl({ order, onChoose }: { order: ClubOrder; onChoose: (order: ClubOrder) => void }) {
+  const options: Array<[ClubOrder, string]> = [['score', t('common.topScore')], ['points', t('table.orderPoints')]];
   return (
-    <th aria-sort={ariaSort(sort, columnKey)} className="px-1 pb-1 text-center font-normal">
-      <button
-        type="button"
-        onClick={() => onSort(columnKey)}
-        className={`inline-flex min-h-[44px] items-center justify-center gap-1 rounded px-1.5 text-xs hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${active ? 'font-semibold text-white' : 'text-gray-400'}`}
-      >
-        <span>{label}</span>
-        {/* The arrow's room is always kept, so pressing a header never shifts the columns. */}
-        <span aria-hidden="true" className={`inline-block w-3 text-[10px] ${active ? '' : 'invisible'}`}>{sort.direction === 'asc' ? '▲' : '▼'}</span>
-      </button>
-      {children}
-    </th>
+    <div role="group" aria-label={t('table.orderBy')} className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <span aria-hidden="true" className="text-sm text-gray-300">{t('table.orderBy')}:</span>
+      <div className="flex gap-2">
+        {options.map(([value, label]) => {
+          const on = order === value;
+          return (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onChoose(value)}
+              className={`min-h-[44px] rounded-lg border-2 px-4 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${on ? 'border-white bg-white/10 font-bold text-white' : 'border-[#3a3d46] font-normal text-gray-300 hover:text-white'}`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
 /**
- * The full Clubs table of a competition page. Every column that holds a number
- * sorts when its header is pressed (again to reverse); it starts on Top5 Score,
- * highest first. The number beside each club is always its Top5 rank.
+ * The full Clubs table of a competition page, in one of two orders: Top5 Score
+ * (the start) or the league table (points, goal difference, goals scored).
+ * The number beside each club is always its Top5 rank.
  */
 export function CategoryTable({ category, data }: { category: Category; data: CategoryData }) {
   const { entries, tableAsOf, checkingLive } = data;
-  const [sort, setSort] = useState<SortState>(DEFAULT_SORT);
-  const rows = useMemo(() => sortRows(top5Rows(entries), sort), [entries, sort]);
-  const onSort = (key: string) => setSort(current => nextSort(current, key));
+  const [order, setOrder] = useState<ClubOrder>(DEFAULT_ORDER);
+  const rows = useMemo(() => orderRows(top5Rows(entries), order), [entries, order]);
   return (
     <div>
+      <OrderControl order={order} onChoose={setOrder} />
       <div className="relative -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
         <table className="w-full min-w-[1000px]">
           <thead>
             <tr className="border-b border-gray-800 text-xs text-gray-400">
               <th className="px-2 pb-3 text-left font-normal">{t('table.rank')}</th>
               <th className="pb-3 text-left font-normal">{t('table.name')}</th>
-              <SortHeader label={t('common.topScore')} columnKey="score" sort={sort} onSort={onSort} />
+              <th className="px-2 pb-3 text-center font-normal">{t('common.topScore')}</th>
               <th className="px-2 pb-3 text-center font-normal">{t('common.opponentsFaced')}<OpponentsInfo /></th>
-              <SortHeader label={t('table.position')} columnKey="position" sort={sort} onSort={onSort} />
-              <SortHeader label={t('table.matches')} columnKey="matches" sort={sort} onSort={onSort} />
-              {category.statLabels.map((label, i) => (
-                <SortHeader key={label} label={label} columnKey={`stat${i}`} sort={sort} onSort={onSort} />
+              <th className="px-2 pb-3 text-center font-normal">{t('table.position')}</th>
+              <th className="px-2 pb-3 text-center font-normal">{t('table.matches')}</th>
+              {category.statLabels.map(label => (
+                <th key={label} className="px-2 pb-3 text-center font-normal">{label}</th>
               ))}
             </tr>
           </thead>

@@ -1,26 +1,28 @@
 // Checks the Clubs table of a competition page (src/app/data/clubTable.mjs): Top5 order,
-// sorting by every column both ways, ties, the open and closed states, and the wording:
+// the two orders it offers, ties, the open and closed states, and the wording:
 //   node tests/club-table-test.mjs
-import { DEFAULT_SORT, TOP_CLUBS, ariaSort, clubsView, firstDirection, nextSort, playedFromRecord, sortRows, sortValue, top5Rows } from '../src/app/data/clubTable.mjs';
+import { readFileSync } from 'node:fs';
+import * as clubTable from '../src/app/data/clubTable.mjs';
+import { DEFAULT_ORDER, ORDERS, TOP_CLUBS, clubsView, orderRows, playedFromRecord, top5Rows } from '../src/app/data/clubTable.mjs';
 import { t } from '../src/app/text/text.mjs';
 
 let failures = 0;
 const check = (label, ok) => { console.log(`${ok ? 'pass' : 'FAIL'}  ${label}`); if (!ok) failures++; };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-// Eight clubs, in league-table order (A first). Scores are not in table order, and B and E tie on score.
+// Eight clubs in an arbitrary "table" order (A first). stats: points, record, goals scored, goals conceded, clean sheets.
 const club = (name, position, top5Score, points, record, gf, ga, cs) => ({
   name, position, top5Score, played: playedFromRecord(record), stats: [points, record, gf, ga, cs],
 });
 const table = [
-  club('A', 1, 80, 30, '9–3–0', 30, 10, 6),
-  club('B', 2, 90, 28, '9–1–2', 25, 12, 5),
-  club('C', 3, 70, 28, '8–4–0', 22, 12, 5),   // same points, same goals against and clean sheets as B
-  club('D', 4, 60, 20, '6–2–3', 18, 15, 3),
-  club('E', 5, 90, 19, '5–4–3', 20, 15, 2),   // same Top5 Score as B (B is first in table order)
-  club('F', 6, null, 15, '4–3–5', 14, 16, null),  // no score
-  club('G', 7, 50, 12, '3–3–5', 10, 20, 1),
-  club('H', 8, 40, 5, '1–2–9', 8, 30, 0),
+  club('A', 1, 80, 30, '9–3–0', 30, 10, 6),    // goal difference +20
+  club('B', 2, 90, 28, '9–1–2', 25, 12, 5),    // 28 points, +13, 25 scored
+  club('C', 3, 70, 28, '8–4–0', 22, 9, 5),     // 28 points, +13, 22 scored: same difference as B, fewer scored
+  club('D', 4, 60, 28, '8–4–1', 20, 10, 3),    // 28 points, +10, 20 scored
+  club('E', 5, 90, 28, '8–4–2', 18, 8, 2),     // 28 points, +10, 18 scored; same Top5 Score as B
+  club('F', 6, null, 19, '5–4–4', 10, 10, null), // no score; identical to G on points, difference and goals
+  club('G', 7, 50, 19, '5–4–4', 10, 10, 1),
+  club('H', 8, 40, null, '1–2–9', 8, 30, 0),   // no points
 ];
 const names = rows => rows.map(r => r.entry.name).join('');
 const rows = top5Rows(table);
@@ -28,57 +30,51 @@ const rows = top5Rows(table);
 // ── Top5 order and rank ────────────────────────────────────────────────────
 check('Top5 order: highest score first, equal scores in table order, no score last', names(rows) === 'BEACDGHF');
 check('Top5 rank is 1..n in that order; a club with no score has none', same(rows.map(r => r.rank), [1, 2, 3, 4, 5, 6, 7, null]));
-check('the table order is not changed by top5Rows', table.map(c => c.name).join('') === 'ABCDEFGH');
-check('default: Top5 Score, highest first', same(DEFAULT_SORT, { key: 'score', direction: 'desc' }) && names(sortRows(rows)) === 'BEACDGHF');
+check('the clubs are not changed by ordering', table.map(c => c.name).join('') === 'ABCDEFGH');
 
-// ── Every column, both directions, ties keep Top5 order ────────────────────
-// Top5 order is B E A C D G H F. Equal numbers always list the club higher in
-// that order first, whichever way the column is sorted; F has no number in some columns.
-const order = (key, direction) => names(sortRows(rows, { key, direction }));
-const column = (label, key, highest, lowest) =>
-  check(`${label}: highest first ${highest}, lowest first ${lowest}`, order(key, 'desc') === highest && order(key, 'asc') === lowest);
+// ── The two orders ──────────────────────────────────────────────────────────
+check('exactly two orders, Top5 Score first and the default', same(ORDERS, ['score', 'points']) && DEFAULT_ORDER === 'score');
+check('Top5 Score order: highest first; B and E tie on 90 and keep Top5 order; no score last', names(orderRows(rows, 'score')) === 'BEACDGHF' && names(orderRows(rows)) === 'BEACDGHF');
+// A 30; then the 28s: B and C level on difference (+13), B has more goals; D and E level on difference (+10), D has more goals;
+// then F and G identical on all three, so Top5 order (G has a score, F has none); H has no points and is last.
+check('Points order: points, then goal difference, then goals scored; equal on all three keeps Top5 order; no points last', names(orderRows(rows, 'points')) === 'ABCDEGFH');
+check('the Top5 rank follows each club into the other order', same(orderRows(rows, 'points').map(r => r.rank), [3, 1, 4, 5, 2, 6, null, 7]));
+check('an unknown order falls back to Top5 order (there is no third order)', names(orderRows(rows, 'matches')) === 'BEACDGHF');
+check('there is no reverse: a "points" order is the same every time', names(orderRows(orderRows(rows, 'points'), 'points')) === 'ABCDEGFH');
+check('ordering keeps every club once and does not change the input', orderRows(rows, 'points').length === 8 && names(rows) === 'BEACDGHF');
 
-column('Top5 Score (B and E tie on 90; F has none and is last both ways)', 'score', 'BEACDGHF', 'HGDCABEF');
-column('league position (no ties)', 'position', 'HGFEDCBA', 'ABCDEFGH');
-column('matches (12 for A B C E F H, 11 for D G)', 'matches', 'BEACHFDG', 'DGBEACHF');
-column('points (B and C tie on 28)', 'stat0', 'ABCDEFGH', 'HGFEDBCA');
-column('won–drawn–lost, sorted by wins (A and B tie on 9)', 'stat1', 'BACDEFGH', 'HGFEDCBA');
-column('goals scored (no ties)', 'stat2', 'ABCEDFGH', 'HGFDECBA');
-column('goals conceded (B and C tie on 12, D and E on 15)', 'stat3', 'HGFEDBCA', 'ABCEDFGH');
-column('clean sheets (F has none and is last both ways; B and C tie on 5)', 'stat4', 'ABCDEGHF', 'HGEDBCAF');
+// goal difference decides before goals scored: X has fewer goals but a better difference
+const pair = top5Rows([club('X', 1, 60, 10, '3–1–0', 9, 2, 1), club('Y', 2, 70, 10, '3–1–0', 12, 8, 1)]);
+check('goal difference comes before goals scored (X +7 beats Y +4 although Y scored more)', names(orderRows(pair, 'points')) === 'XY' && names(orderRows(pair, 'score')) === 'YX');
+check('any number of stats: extra stat columns change nothing', names(orderRows(top5Rows(table.map(c => ({ ...c, stats: [...c.stats, 1, 2, 3] }))), 'points')) === 'ABCDEGFH');
 
-// ── Opposite directions are exact reverses, apart from ties and missing numbers ─
-for (const key of ['position', 'stat0', 'stat2']) {
-  const up = sortRows(rows, { key, direction: 'asc' }).map(r => sortValue(r.entry, key));
-  const down = sortRows(rows, { key, direction: 'desc' }).map(r => sortValue(r.entry, key));
-  check(`${key}: values rise one way and fall the other`, same(up, [...up].sort((a, b) => a - b)) && same(down, [...down].sort((a, b) => b - a)));
-}
-
-// ── What a press does ───────────────────────────────────────────────────────
-check('first press on a column: highest first (league position: 1 first)', nextSort(DEFAULT_SORT, 'stat0').direction === 'desc' && nextSort(DEFAULT_SORT, 'position').direction === 'asc' && firstDirection('matches') === 'desc');
-check('pressing the active column reverses it, and again reverses back', same(nextSort(DEFAULT_SORT, 'score'), { key: 'score', direction: 'asc' }) && same(nextSort(nextSort(DEFAULT_SORT, 'score'), 'score'), DEFAULT_SORT));
-check('aria-sort: the active column says which way, the others "none"', ariaSort(DEFAULT_SORT, 'score') === 'descending' && ariaSort({ key: 'stat0', direction: 'asc' }, 'stat0') === 'ascending' && ariaSort(DEFAULT_SORT, 'stat0') === 'none');
-
-// ── Numbers read from the data ─────────────────────────────────────────────
-check('matches played from a record; unreadable gives none', playedFromRecord('17–0–1') === 18 && playedFromRecord('6-0-0') === 6 && playedFromRecord(null) === null && playedFromRecord('x') === null);
-check('a column nobody has a number in leaves the order as it was', same(sortRows(rows, { key: 'stat9', direction: 'desc' }).map(r => r.rank), rows.map(r => r.rank)));
-check('any number of stats: a sixth stat column sorts too', names(sortRows(top5Rows(table.map((c, i) => ({ ...c, stats: [...c.stats, 10 - i] }))), { key: 'stat5', direction: 'desc' })) === 'ABCDEFGH');
-check('sorting does not change the clubs themselves', rows.every(r => r.entry === table.find(c => c.name === r.entry.name)) && names(rows) === 'BEACDGHF');
+// ── No header is a sort control ─────────────────────────────────────────────
+const exported = Object.keys(clubTable).sort().join();
+check('the module offers no per-column sorting', !/sort|nextSort|ariaSort|firstDirection/i.test(exported.replace('orderRows', '')));
+const view = readFileSync(new URL('../src/app/components/top5/shared.tsx', import.meta.url), 'utf8');
+const tableCode = view.slice(view.indexOf('export function CategoryTable'));
+const head = tableCode.slice(tableCode.indexOf('<thead>'), tableCode.indexOf('</thead>'));
+check('table headers have no button, aria-sort or arrow', head.length > 0 && !/<button|aria-sort|<SortHeader|▲|▼|onClick/.test(head) && !/aria-sort/.test(view));
+const control = view.slice(view.indexOf('function OrderControl'), view.indexOf('export function CategoryTable'));
+check('the order control is two buttons with aria-pressed, 44 px tall, and no address or storage', (control.match(/<button/g) ?? []).length === 1 && /aria-pressed=\{on\}/.test(control) && /min-h-\[44px\]/.test(control) && !/location|history|localStorage|sessionStorage|navigate/.test(view));
 
 // ── Open and closed ─────────────────────────────────────────────────────────
 const closed = clubsView(20, false);
 check('closed (the start): five cards, the button says "show all", no table', closed.cards === 5 && closed.button && !closed.expanded && !closed.table && closed.labelKey === 'clubsTable.showAll');
 const open = clubsView(20, true);
-check('open: the same five cards, the button says "show top 5", the table is shown and the button says so', open.cards === 5 && open.button && open.expanded && open.table && open.labelKey === 'clubsTable.showTop');
+check('open: the same five cards, the button says "show top 5", the table is shown', open.cards === 5 && open.button && open.expanded && open.table && open.labelKey === 'clubsTable.showTop');
 check('pressing again closes it', clubsView(20, false).table === false && TOP_CLUBS === 5);
 check('six clubs is enough for the button', clubsView(6, false).button && clubsView(6, true).table);
 for (const n of [0, 3, 5]) check(`${n} clubs: no button, no table, even if "open"`, !clubsView(n, false).button && !clubsView(n, true).table && !clubsView(n, true).expanded && clubsView(n, true).cards === n);
 
+// ── Matches played ──────────────────────────────────────────────────────────
+check('matches played from a record; unreadable gives none', playedFromRecord('17–0–1') === 18 && playedFromRecord('6-0-0') === 6 && playedFromRecord(null) === null && playedFromRecord('x') === null);
+
 // ── Wording ─────────────────────────────────────────────────────────────────
-const en = k => t(k, { count: 20 }, 'en');
-const es = k => t(k, { count: 20 }, 'es');
-check('English wording', en('clubsTable.showAll') === 'Show all 20 clubs' && en('clubsTable.showTop') === 'Show top 5 only' && en('table.position') === 'Position' && en('table.matches') === 'Matches');
-check('Spanish wording', es('clubsTable.showAll') === 'Ver los 20 clubes' && es('clubsTable.showTop') === 'Ver solo los 5 mejores' && es('table.position') === 'Posición' && es('table.matches') === 'Partidos');
+const en = (k, p = { count: 20 }) => t(k, p, 'en');
+const es = (k, p = { count: 20 }) => t(k, p, 'es');
+check('English wording', en('clubsTable.showAll') === 'Show all 20 clubs' && en('clubsTable.showTop') === 'Show top 5 only' && en('table.position') === 'Position' && en('table.matches') === 'Matches' && en('table.orderBy') === 'Order by' && en('common.topScore') === 'Top5 Score' && en('table.orderPoints') === 'Points');
+check('Spanish wording', es('clubsTable.showAll') === 'Ver los 20 clubes' && es('clubsTable.showTop') === 'Ver solo los 5 mejores' && es('table.position') === 'Posición' && es('table.matches') === 'Partidos' && es('table.orderBy') === 'Ordenar por' && es('common.topScore') === 'Top5 Score' && es('table.orderPoints') === 'Puntos');
 
 if (failures) { console.error(`${failures} check(s) failed`); process.exit(1); }
 console.log('all club table checks passed');

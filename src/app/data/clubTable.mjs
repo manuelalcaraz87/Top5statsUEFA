@@ -4,10 +4,6 @@
 //
 // A row is { entry, rank }: `entry` is the club as the page builds it, `rank`
 // its Top5 rank (1 = highest Top5 Score), or null when it has no score.
-// A column is named by a key: 'score', 'position', 'matches' or 'stat0', 'stat1'...
-// (one per stat the table has, in the table's order; there is no fixed count).
-
-export const DEFAULT_SORT = { key: 'score', direction: 'desc' };
 
 /** How many clubs the Clubs tab shows as cards before the table. */
 export const TOP_CLUBS = 5;
@@ -29,52 +25,39 @@ export function playedFromRecord(record) {
   return parts && parts.length === 3 ? parts.reduce((sum, n) => sum + Number(n), 0) : null;
 }
 
-/** The number a stat cell is sorted by: the number itself, or for a "won–drawn–lost" record the wins; null when there is none. */
-function statNumber(value) {
-  if (typeof value === 'number') return numberOrNull(value);
-  if (typeof value !== 'string') return null;
-  const record = value.match(/^\s*(\d+)\D+\d+\D+\d+\s*$/);
-  if (record) return Number(record[1]);
-  return value.trim() === '' ? null : numberOrNull(Number(value));
-}
+/** The two orders the table offers. The first is the start. */
+export const ORDERS = ['score', 'points'];
+export const DEFAULT_ORDER = 'score';
 
-/** The number a row is sorted by in this column, or null when it has none. */
-export function sortValue(entry, key) {
-  if (key === 'score') return numberOrNull(entry.top5Score);
-  if (key === 'position') return numberOrNull(entry.position);
-  if (key === 'matches') return numberOrNull(entry.played);
-  const stat = /^stat(\d+)$/.exec(key);
-  return stat ? statNumber(entry.stats?.[Number(stat[1])]) : null;
-}
-
-/** The direction a column starts in: league position from 1 upwards, every other column highest first. */
-export function firstDirection(key) {
-  return key === 'position' ? 'asc' : 'desc';
-}
-
-/** The sort after pressing a column header: the same column reverses, another column starts in its first direction. */
-export function nextSort(current, key) {
-  if (current.key === key) return { key, direction: current.direction === 'desc' ? 'asc' : 'desc' };
-  return { key, direction: firstDirection(key) };
-}
+const stat = (entry, i) => numberOrNull(entry.stats?.[i]);
 
 /**
- * The rows in the chosen order. A club with no number in the column goes last
- * in either direction. Equal numbers keep Top5 order (best Top5 rank first),
- * whichever way the column is sorted. `rows` come from top5Rows().
+ * The rows in one of the two orders. `rows` come from top5Rows() (Top5 order).
+ *  - 'score': Top5 order, highest Top5 Score first (clubs with no score last).
+ *  - 'points': the league table: points, then goal difference, then goals scored,
+ *    each highest first. A club with no points goes last. Clubs equal on all three
+ *    keep Top5 order. There is no reverse order.
+ * Stats are read by position: 0 points, 2 goals scored, 3 goals conceded.
  */
-export function sortRows(rows, sort = DEFAULT_SORT) {
-  const sign = sort.direction === 'asc' ? 1 : -1;
+export function orderRows(rows, order = DEFAULT_ORDER) {
+  if (order !== 'points') return [...rows];
+  const key = ({ entry }) => {
+    const points = stat(entry, 0), gf = stat(entry, 2), ga = stat(entry, 3);
+    return [points, gf !== null && ga !== null ? gf - ga : null, gf];
+  };
   return rows
-    .map((row, i) => ({ row, i, value: sortValue(row.entry, sort.key) }))
-    .sort((a, b) => (a.value === null) - (b.value === null) || (a.value === null ? 0 : sign * (a.value - b.value)) || a.i - b.i)
+    .map((row, i) => ({ row, i, k: key(row) }))
+    .sort((a, b) => {
+      for (let n = 0; n < 3; n++) {
+        const [x, y] = [a.k[n], b.k[n]];
+        if (x === y) continue;
+        if (x === null) return 1;
+        if (y === null) return -1;
+        return y - x;
+      }
+      return a.i - b.i;
+    })
     .map(x => x.row);
-}
-
-/** The aria-sort value for a column header. */
-export function ariaSort(sort, key) {
-  if (sort.key !== key) return 'none';
-  return sort.direction === 'asc' ? 'ascending' : 'descending';
 }
 
 /** What the Clubs tab shows for `count` clubs, with the table open or closed. The button exists only when there are more clubs than the cards show. */
