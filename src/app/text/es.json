@@ -129,6 +129,65 @@
       "matchesPlayed": "Partidos jugados"
     }
   },
+  "statsV31": {
+    "clubs": {
+      "pointsPerGame": "Puntos por partido",
+      "goalDifferencePerGame": "Diferencia de goles por partido",
+      "xgDiffPerGame": "Diferencia de goles esperados por partido",
+      "sotDiffPerGame": "Diferencia de tiros a gol por partido",
+      "lastFivePoints": "Puntos en los últimos cinco",
+      "matchesPlayed": "Partidos jugados"
+    },
+    "strikers": {
+      "goals": "Goles",
+      "assists": "Asistencias",
+      "shotsOnTarget": "Tiros a gol",
+      "shots": "Tiros",
+      "keyPasses": "Pases clave",
+      "minutesPlayed": "Minutos jugados"
+    },
+    "creators": {
+      "assists": "Asistencias",
+      "keyPasses": "Pases clave",
+      "successfulDribbles": "Regates completados",
+      "passAccuracyPct": "Precisión de pase",
+      "minutesPlayed": "Minutos jugados"
+    },
+    "defenders": {
+      "tacklesInterceptions": "Entradas + intercepciones",
+      "duelsWonPct": "Duelos ganados %",
+      "goalsConcededOnPitchPer90": "Goles recibidos por su equipo cada 90 min con él en el campo",
+      "blocks": "Bloqueos",
+      "foulsCards": "Faltas + tarjetas",
+      "minutesPlayed": "Minutos jugados"
+    },
+    "goalkeepers": {
+      "saves": "Atajadas",
+      "savePct": "% de atajadas",
+      "goalsConceded": "Goles recibidos",
+      "cleanSheets": "Porterías en cero",
+      "matchesPlayed": "Partidos jugados",
+      "minutesPlayed": "Minutos jugados"
+    }
+  },
+  "statsV31Short": {
+    "clubs": {
+      "goalDifferencePerGame": "Dif. de goles por partido",
+      "xgDiffPerGame": "Dif. de goles esp. por partido",
+      "sotDiffPerGame": "Dif. de tiros a gol por partido",
+      "lastFivePoints": "Puntos, últimos cinco"
+    },
+    "defenders": {
+      "tacklesInterceptions": "Entradas + intercep.",
+      "goalsConcededOnPitchPer90": "Recibidos con él cada 90 min"
+    }
+  },
+  "explanationsV31": {
+    "cardTotals": "Las fichas muestran totales de la temporada; la calificación se calcula cada 90 minutos."
+  },
+  "howItWorksV31": {
+    "strikers": "Calificamos a los delanteros por sus goles (un penal cuenta la mitad), luego asistencias, tiros a gol, tiros y pases clave, todo cada 90 minutos. Las acciones contra rivales más duros y en ligas más fuertes valen más, y cada jugador empieza con cinco partidos de juego promedio, así que una semana brillante no lo pone en la cima. El delantero típico de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90."
+  },
   "ordinal": {
     "one": "N.º {ordinal}",
     "other": "N.º {ordinal}"
@@ -320,7 +379,8 @@
     "includesUpTo": "Incluye partidos hasta {date}",
     "updatedHourly": "Se actualiza cada hora después de los partidos · última revisión {time}",
     "weight": "{value}%",
-    "outOf100": "{score} de 100"
+    "outOf100": "{score} de 100",
+    "outOfMax": "{score} de {max}"
   },
   "opponents": {
     "easy": "Fáciles",
@@ -356,6 +416,14 @@
     "adjustmentDown": "−{value} puntos",
     "note": "Cada barra va de 0 a 100. La marca gris es 50, el {noun} típico de la temporada pasada en ese rubro.",
     "radarLegend": "Anillo punteado = lo típico, 50",
+    "per90": "Las calificaciones se calculan cada 90 minutos.",
+    "valueOfScore": "{value} · {weight} de la calificación",
+    "noteMax": "Cada barra va de 0 a {max}. La marca gris es 50, el {noun} típico de la temporada pasada en ese rubro.",
+    "noteWithAdjustmentMax": "Cada barra va de 0 a {max}. La marca gris es 50, el {noun} típico de la temporada pasada en ese rubro. El ajuste por Champions League se suma después de ponderar las barras.",
+    "radarNoteMax": "Cada eje va de 0 en el centro a {max} en el borde. El anillo punteado es 50, el {role} típico de la temporada pasada en ese rubro.",
+    "radarNoteWithAdjustmentMax": "Cada eje va de 0 en el centro a {max} en el borde. El anillo punteado es 50, el {role} típico de la temporada pasada en ese rubro. El ajuste por Champions League se suma después de ponderar los ejes.",
+    "radarLegendOver": "Anillo punteado = lo típico, 50 · anillo delgado = 100",
+    "radarDescriptionMax": "Gráfica de araña de los cinco mejores. Selección actual: {name}. Cada eje va de 0 a {max}: {values}.",
     "radarDescription": "Gráfica de araña de los cinco mejores. Selección actual: {name}. Cada eje va de 0 a 100: {values}.",
     "radarValue": "{name}, {weight} de la calificación: {score}",
     "chipsLabel": "Elige a quién resaltar en la gráfica",

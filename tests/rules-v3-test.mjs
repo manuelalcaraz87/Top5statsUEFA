@@ -10,7 +10,8 @@ import { createServer } from 'vite';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { noteIsDue, noteDay, RULES_UPDATED_ON } from '../src/app/data/rulesNote.mjs';
+import { formatDate } from '../src/app/text/format.mjs';
+import { noteIsDue, noteDay, noteDayFor, RULES_UPDATED_ON, RULES_V30_UPDATED_ON } from '../src/app/data/rulesNote.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 let failures = 0;
@@ -34,6 +35,9 @@ try {
   const panels = await load('/src/app/components/top5/panels.tsx');
   const shared = await load('/src/app/components/top5/shared.tsx');
   const top5 = await load('/src/app/components/top5/top5Data.ts');
+  const rankedCardsModule = await load('/src/app/components/top5/RankedCards.tsx');
+  const top5Tab = await load('/src/app/components/top5/Top5Tab.tsx');
+  const rankedCards = rankedCardsModule;
   const charts = await load('/src/app/components/top5/charts.tsx');
   const matchPanel = await load('/src/app/components/MatchPanel.tsx');
   const { t } = await load('/src/app/text/text.mjs');
@@ -205,7 +209,7 @@ try {
   check('the five category texts and the two limits are kept in both wording files', ['clubs', 'strikers', 'creators', 'defenders', 'goalkeepers'].every(k => es.howItWorks[k]) && es.howItWorks.limits.goalkeepers && es.howItWorks.limits.expectedGoals);
 
   // ── The one-line note ──────────────────────────────────────────────────────
-  check('the note date is the day the data switched to v3.0', RULES_UPDATED_ON === '2026-12-20');
+  check('the v3.0 note keeps its own day, 20 Dec 2026', RULES_V30_UPDATED_ON === '2026-12-20' && noteDayFor('3.0') === '2026-12-20' && noteDayFor('2.5') === '');
   check('an empty date shows nothing', !noteIsDue(''));
   const { RulesNoteView } = await load('/src/app/components/RulesNote.tsx');
   const noteHtml = (language, rules, date, now) => inLanguage(language, () => render(h(RulesNoteView, { rules, day: date, now })));
@@ -221,6 +225,196 @@ try {
   const day = new Date('2027-01-05T00:00:00Z');
   check('the note shows from the day itself for 14 days, then stops', noteIsDue('2027-01-05', new Date(day.getTime() + 3600e3)) && noteIsDue('2027-01-05', new Date(day.getTime() + 13.99 * 864e5)) && !noteIsDue('2027-01-05', new Date(day.getTime() + 14 * 864e5)) && !noteIsDue('2027-01-05', new Date(day.getTime() - 1)));
   check('a date that is not a real day shows nothing', noteDay('2027-02-30') === null && noteDay('soon') === null && !noteIsDue('05/01/2027', day));
+  // ═══ Rules v3.1 ═══════════════════════════════════════════════════════════
+  const V31 = fixture('scores-v31.json');
+  const fileEntry = (cat, list, i = 0) => V31.categories[cat][list][i];
+  const ID_OF = { club: 'clubs', striker: 'strikers', creator: 'creators', defender: 'defenders', goalkeeper: 'goalkeepers' };
+  // Names are drawn as plain text here (no addresses), so no router is needed.
+  const entry31 = (cat, list = 'overall', i = 0) => ({ ...top5.entryFromFile(ID_OF[cat], fileEntry(cat, list, i), list, null, '3.1'), addressName: null, clubAddressName: null });
+  const { CARD_KEYS } = await load('/src/app/data/statsV31.mjs');
+  const dtdd = html => [...html.matchAll(/<dt[^>]*>(.*?)<\/dt><dd[^>]*>(.*?)<\/dd>/g)].map(m => [flat(m[1]).replace(/^\||\|$/g, ''), flat(m[2]).replace(/^\||\|$/g, '')]);
+  const drawCards = (language, id, entries) => inLanguage(language, () => render(h(rankedCards.RankedCards, { category: top5.CATEGORIES[id], entries })));
+  const leaderData = () => Object.fromEntries(Object.values(ID_OF).map(id => [id, { entries: [entry31(Object.keys(ID_OF).find(c => ID_OF[c] === id))], loading: false, lastUpdated: null }]));
+
+  // ── Which rules: 3.1 is known, anything newer reads as the newest known ─────
+  check('rulesVersion "3.1" is read as 3.1, in the scores file and in page files',
+    scores.rulesVersionOf(V31) === '3.1' && scores.rulesVersionOfPageFile({ rulesVersion: '3.1' }) === '3.1');
+  check('rulesVersion newer than 3.1 (3.2, 3.10, 4.0) falls back to the newest known, not the oldest',
+    ['3.2', '3.10', '4.0', '12.1'].every(v => scores.rulesVersionOfPageFile({ rulesVersion: v }) === '3.1' && scores.rulesVersionOf({ ...V31, rulesVersion: v }) === '3.1'));
+  check('3.0, 2.5, a missing or unreadable rulesVersion keep their meaning',
+    scores.rulesVersionOfPageFile({ rulesVersion: '3.0' }) === '3.0' && scores.rulesVersionOfPageFile({ rulesVersion: '2.5' }) === '2.5'
+    && scores.rulesVersionOfPageFile({}) === '2.5' && scores.rulesVersionOfPageFile({ rulesVersion: 'soon' }) === '2.5');
+  check('rules v3.0 entries are built as before: five stats, no v3.1 fields', (() => {
+    const e = top5.entryFromFile('strikers', FILES['3.0'].categories.striker.overall[0], 'overall', null, '3.0');
+    return e.stats.length === 5 && e.statKeys === undefined && e.statBlock === undefined && e.ingredientMax === undefined;
+  })());
+
+  // ── Cards: the file's stats, in the file's order, in both languages ─────────
+  // Labels are the short forms the cards use; values are whole-season numbers (a rate or percentage only where the file publishes it once).
+  const CARDS = {
+    striker: { en: ['Goals', 'Assists', 'Shots on target', 'Shots', 'Key passes', 'Minutes played'], es: ['Goles', 'Asistencias', 'Tiros a gol', 'Tiros', 'Pases clave', 'Minutos jugados'], values: ['29', '5', '37', '54', '43', '1568'] },
+    creator: { en: ['Assists', 'Key passes', 'Successful dribbles', 'Pass accuracy', 'Minutes played'], es: ['Asistencias', 'Pases clave', 'Regates completados', 'Precisión de pase', 'Minutos jugados'], values: ['11', '74', '32', '89.5%', '1392'] },
+    defender: { en: ['Tackles + intercept.', 'Duels won %', 'Conceded per 90 on pitch', 'Blocks', 'Fouls + cards', 'Minutes played'], es: ['Entradas + intercep.', 'Duelos ganados %', 'Recibidos con él cada 90 min', 'Bloqueos', 'Faltas + tarjetas', 'Minutos jugados'], values: ['53', '75.9', '1.29', '12', '11', '1120'] },
+    goalkeeper: { en: ['Saves', 'Save %', 'Goals conceded', 'Clean sheets', 'Matches played', 'Minutes played'], es: ['Atajadas', '% de atajadas', 'Goles recibidos', 'Porterías en cero', 'Partidos jugados', 'Minutos jugados'], values: ['52', '82.5', '11', '8', '14', '1260'] },
+    club: { en: ['Points per game', 'Goal diff. per game', 'Exp. goals diff. per game', 'Shots on target diff. per game', 'Last five points', 'Matches played'], es: ['Puntos por partido', 'Dif. de goles por partido', 'Dif. de goles esp. por partido', 'Dif. de tiros a gol por partido', 'Puntos, últimos cinco', 'Partidos jugados'], values: ['2.83', '2.94', '2.25', '4.61', '15', '18'] },
+  };
+  for (const [cat, spec] of Object.entries(CARDS)) {
+    for (const language of ['en', 'es']) {
+      const e = entry31(cat);
+      const rows = dtdd(drawCards(language, ID_OF[cat], [e]));
+      check(`v3.1 ${cat} card (${language}): ${spec.values.length} stats in the file's order, with their labels`,
+        rows.length === spec.values.length && rows.every((r, i) => r[0] === spec[language][i]), JSON.stringify(rows.map(r => r[0])));
+      check(`v3.1 ${cat} card (${language}): the values are the whole-season numbers, as the file gives them`,
+        rows.every((r, i) => r[1] === spec.values[i]), JSON.stringify(rows.map(r => r[1])));
+    }
+    check(`v3.1 ${cat} card: its keys are the file's block, in the file's order, limited to the card keys`,
+      entry31(cat).statKeys.join() === Object.keys(fileEntry(cat, 'overall').stats).filter(k => CARD_KEYS[cat].includes(k)).join());
+  }
+  check('a v3.1 card does not assume a fixed number of stats: a block with three card keys draws three stats', (() => {
+    const slim = { ...fileEntry('striker', 'overall'), stats: { goals: 3, goalsPer90PenaltyHalf: 0.5, assists: 1, minutesPlayed: 900, minutesPerGoal: 300 } };
+    const e = { ...top5.entryFromFile('strikers', slim, 'overall', null, '3.1'), addressName: null };
+    const rows = dtdd(drawCards('en', 'strikers', [e]));
+    return rows.length === 3 && rows.map(r => r[1]).join() === '3,1,900';
+  })());
+  check('the extra keys (minutesPerGoal, tackles, interceptions, teamCleanSheets, goalsConcededPerMatch) are on no v3.1 card', ['striker', 'defender', 'goalkeeper'].every(cat => {
+    const keys = entry31(cat).statKeys;
+    return !['minutesPerGoal', 'tackles', 'interceptions', 'teamCleanSheets', 'goalsConcededPerMatch'].some(k => keys.includes(k));
+  }));
+  for (const language of ['en', 'es']) {
+    const rows = dtdd(inLanguage(language, () => render(h(top5Tab.Top5Tab, { data: leaderData() }))));
+    check(`v3.1 leader cards (${language}) show every card stat of the five categories with the file's values`,
+      Object.values(CARDS).every(spec => spec.values.every(v => rows.some(r => r[1] === v))) && rows.length === Object.values(CARDS).reduce((n, s) => n + s.values.length, 0), String(rows.length));
+  }
+
+  // ── "Why this score": the real value beside each ingredient ─────────────────
+  const WHY = {
+    striker: ['1.52', '0.29', '2.12', '3.10', '2.47'],
+    creator: ['0.71', '4.78', '2.07', '89.5'],
+    defender: ['4.26', '75.9', '1.29', '0.96', '0.16', '0.88'],
+    goalkeeper: ['82.5', '0.79', '57.1%', '3.71'],
+    club: ['2.83', '2.94', '2.25', '4.61', '15'],
+  };
+  for (const [cat, values] of Object.entries(WHY)) {
+    for (const language of ['en', 'es']) {
+      const e = entry31(cat);
+      const file = fileEntry(cat, 'overall').ingredients;
+      const text = flat(inLanguage(language, () => render(h(panels.WhyPanel, { entries: [e], chosenIndex: 0, onChoose: () => {}, category: top5.CATEGORIES[ID_OF[cat]] }))));
+      let from = 0, ok = true, detail = '';
+      file.forEach((item, i) => {
+        // The goals row keeps its full name (penalty = ½) because its value is the rate as scored.
+        const name = inLanguage(language, () => scores.ingredientName(item, 'overall', item.key !== 'strikerGoals90'));
+        const weight = inLanguage(language, () => scores.formatWeight(item.weight));
+        const weightText = inLanguage(language, () => t('whyPanel.weightOfScore', { weight }));
+        // A percentage gets its "%" sign unless the label already has one ("% de porterías en cero").
+        const value = name.includes('%') ? values[i].replace('%', '') : values[i];
+        const row = `|${i + 1}|${name}|${value} · ${weightText}|${formatOneDecimal(language, item.score)}|`;
+        const at = text.indexOf(row, from);
+        if (at < 0) { ok = false; detail += `missing ${row} `; } else from = at;
+      });
+      check(`v3.1 "Why" ${cat} (${language}): each ingredient shows its real value, then its weight and score`, ok, detail);
+      const line = language === 'es' ? 'Las calificaciones se calculan cada 90 minutos.' : 'Scores are calculated per 90 minutes.';
+      check(`v3.1 "Why" ${cat} (${language}): ${cat === 'club' ? 'no per-90 line for clubs (their numbers are per game)' : `the line "${line}" under the list`}`, text.includes(line) === (cat !== 'club'));
+    }
+  }
+  check('v3.1 "Why": the goals row shows the rate as scored (1.52), not the total of goals (29)', (() => {
+    const text = flat(inLanguage('en', () => render(h(panels.WhyPanel, { entries: [entry31('striker')], chosenIndex: 0, onChoose: () => {}, category: top5.CATEGORIES.strikers }))));
+    return text.includes('|1.52 · ') && !text.includes('|29 · ');
+  })());
+  check('v3.1 "Why": the defender goals + assists row has its per-90 value although it is not on the card', (() => {
+    const e = entry31('defender');
+    return !e.statKeys.includes('goalsAssistsPer90') && flat(inLanguage('en', () => render(h(panels.WhyPanel, { entries: [e], chosenIndex: 0, onChoose: () => {}, category: top5.CATEGORIES.defenders })))).includes('|0.16 · ');
+  })());
+  check('v3.0 "Why" stays as it was: no value, no per-90 line', (() => {
+    const text = flat(inLanguage('en', () => render(h(panels.WhyPanel, { entries: [entryOf('3.0', CASES[2])], chosenIndex: 0, onChoose: () => {}, category: top5.CATEGORIES.strikers }))));
+    return !text.includes('per 90 minutes.') && !/\|[\d.]+ · \d+% of score/.test(text);
+  })());
+
+  // ── The scale: read from the file; an ingredient above 100 is drawn beyond the 100 ring ──
+  const raphinha = fileEntry('striker', 'overall');
+  check('the fixture has the scales of the handover: strikers and creators 120, defenders 99, clubs 100; a striker goals ingredient is 120.0',
+    raphinha.ingredients[0].score === 120 && raphinha.ingredientMax === 120 && fileEntry('creator', 'overall').ingredientMax === 120
+    && fileEntry('defender', 'overall').ingredientMax === 99 && fileEntry('club', 'overall').ingredientMax === 100);
+  check('the entry carries the scale from the file; a file without it is read as 100 (or the highest score, so nothing is cut off)', entry31('striker').ingredientMax === 120 && entry31('defender').ingredientMax === 99
+    && scores.ingredientScaleMax(undefined, [{ score: 40 }]) === 100 && scores.ingredientScaleMax(undefined, [{ score: 112.3 }]) === 113 && scores.ingredientScaleMax(120, []) === 120);
+  const spider = await load('/src/app/components/top5/SpiderGraph.tsx');
+  check('spider graph (scale 120): rings at 25, 50, 75 and 100 and the edge at 120; scale 100 and 99 draw no ring beyond the edge',
+    spider.spiderRings(120).join() === '25,50,75,100,120' && spider.spiderRings(100).join() === '25,50,75,100' && spider.spiderRings(99).join() === '25,50,75,99');
+  check('spider graph: a striker ingredient of 115 is drawn beyond the 100 ring, 100 on it, 120 at the edge; nothing is cut at 99', (() => {
+    const [r115, r100, r120, r99] = [115, 100, 120, 99].map(s => spider.spokeRadius(s, 120, 140));
+    const ring100 = (100 / 120) * 140;
+    return r115 > ring100 + 1 && Math.abs(r100 - ring100) < 1e-9 && r120 === 140 && r115 > r100 && r100 > r99;
+  })());
+  check('spider graph: under the old scale (100) the spokes are drawn as before', spider.spokeRadius(50, 100, 140) === 70 && spider.spokeRadius(130, 100, 140) === 140);
+  for (const language of ['en', 'es']) {
+    const html = inLanguage(language, () => render(h(panels.IngredientBars, {
+      ingredients: [{ key: 'a', label: 'A', weight: 50, score: 115 }, { key: 'b', label: 'B', weight: 50, score: 100 }], list: 'overall', colour: '#fff', max: 120,
+    })));
+    const widths = [...html.matchAll(/width:([\d.]+)%/g)].map(m => Number(m[1]));
+    check(`bars (${language}, scale 120): 115 is drawn longer than 100, both to the scale, and the meter reads out of 120`, widths.length === 2 && Math.abs(widths[0] - 95.8333) < 0.01 && Math.abs(widths[1] - 83.3333) < 0.01 && /aria-valuemax="120"/.test(html));
+    check(`bars (${language}): the grey mark stays at 50 of the scale (41.7%)`, /left:41\.66/.test(html));
+    const old = inLanguage(language, () => render(h(panels.IngredientBars, { ingredients: [{ key: 'a', label: 'A', weight: 50, score: 80 }], list: 'overall', colour: '#fff' })));
+    check(`bars (${language}, no scale in the file): as before, to 100 with the mark in the middle`, /width:80%/.test(old) && /left:50%/.test(old) && /aria-valuemax="100"/.test(old));
+    const keep = inLanguage(language, () => t('whyPanel.radarLegend')), over = inLanguage(language, () => t('whyPanel.radarLegendOver'));
+    check(`legend line (${language}): the thin ring at 100 is named only on a scale beyond 100`, over !== keep && over.includes('100') && over.startsWith(keep));
+  }
+
+  // ── Club tables on a v3.1 file ──────────────────────────────────────────────
+  const clubTable = await load('/src/app/data/clubTable.mjs');
+  const spainClubs = top5.clubsFromFile(V31, { id: 'la-liga' }, 'spain').map(c => ({ ...c, addressName: null, clubAddressName: null }));
+  check('club rows from a v3.1 file keep the five table fields beside the card stats',
+    spainClubs.every(c => c.table.length === 5 && typeof c.table[0] === 'number' && /^\d+–\d+–\d+$/.test(String(c.table[1])) && c.statKeys.includes('pointsPerGame') && c.played !== null));
+  const byFileRank = clubTable.orderRows(clubTable.top5Rows(spainClubs), 'score').map(r => r.entry.name);
+  const expectScore = [...V31.categories.club.spain].sort((a, b) => a.rank - b.rank).map(e => e.name);
+  check("club table, order by Top5 Score, on a v3.1 file: the file's own order", byFileRank.join() === expectScore.join(), byFileRank.join());
+  const byPoints = clubTable.orderRows(clubTable.top5Rows(spainClubs), 'points').map(r => r.entry.name);
+  const expectPoints = [...V31.categories.club.spain].sort((a, b) => b.stats.points - a.stats.points || (b.stats.goalsScored - b.stats.goalsConceded) - (a.stats.goalsScored - a.stats.goalsConceded) || b.stats.goalsScored - a.stats.goalsScored).map(e => e.name);
+  check('club table, order by Points, on a v3.1 file (the fallback table): points, then goal difference, then goals scored', byPoints.join() === expectPoints.join() && byPoints.join() !== byFileRank.join(), byPoints.join());
+  check('club rows read points from the table fields, not from the card stats', spainClubs.every(c => c.table[0] === Number(V31.categories.club.spain.find(e => e.name === c.name).stats.points)));
+  for (const language of ['en', 'es']) {
+    const table = flat(inLanguage(language, () => render(h(shared.CategoryTable, { category: top5.CATEGORIES.clubs, data: { entries: spainClubs, loading: false, lastUpdated: null } }))));
+    const heads = language === 'es' ? ['Puntos', 'Ganados, empatados, perdidos', 'Goles anotados', 'Goles recibidos', 'Porterías en cero'] : ['Points', 'Won–drawn–lost', 'Goals scored', 'Goals conceded', 'Clean sheets'];
+    check(`club table (${language}, v3.1 file): the headings are the table fields, the first club shows 51 points, 17–0–1, 71, 18, 6, and the order control is there`,
+      heads.every(x => table.includes(`|${x}|`)) && table.includes('|51|17–0–1|71|18|6|') && table.includes(language === 'es' ? 'Ordenar por' : 'Order by'), table.slice(0, 400));
+  }
+  check('the Champions League record line reads won–drawn–lost and points of a v3.1 file', (() => {
+    const e = fileEntry('club', 'champions-league');
+    const rec = top5.championsLeagueRecord(e);
+    return rec && rec.record === e.stats.wonDrawnLost && rec.points === e.stats.points;
+  })());
+
+  // ── Explanations ────────────────────────────────────────────────────────────
+  const enText = JSON.parse(readFileSync(join(root, 'src/app/text/en.json'), 'utf8'));
+  check('the striker "How it works" text of v3.1 has the new order (assists, shots on target, shots, key passes) in both languages; other categories and versions unchanged',
+    shared.howItWorksKey('strikers', '3.1') === 'howItWorksV31.strikers' && shared.howItWorksKey('strikers', '3.0') === 'howItWorks.strikers' && shared.howItWorksKey('defenders', '3.1') === 'howItWorks.defenders'
+    && enText.howItWorksV31.strikers.includes('then assists, shots on target, shots and key passes') && es.howItWorksV31.strikers.includes('luego asistencias, tiros a gol, tiros y pases clave')
+    && /Last season's typical striker scores 50/.test(enText.howItWorksV31.strikers) && !/ranking/i.test(es.howItWorksV31.strikers + es.explanationsV31.cardTotals));
+  check('explanations under v3.1: the v3.0 sentences plus the per-90 line for players; rules newer than 3.1 read as 3.1',
+    shared.explanationKeys('strikers', false, undefined, '3.1').slice(-1)[0] === 'explanationsV31.cardTotals' && shared.explanationKeys('clubs', false, undefined, '3.1').join() === shared.explanationKeys('clubs', false, undefined, '3.0').join()
+    && shared.explanationKeys('strikers', true, 'ucl', scores.rulesVersionOfPageFile({ rulesVersion: '3.4' })).join() === shared.explanationKeys('strikers', true, 'ucl', '3.1').join());
+  for (const language of ['en', 'es']) {
+    check(`explanations (${language}): the v3.1 players text says the score is per 90 minutes`, explain(language, 'defenders', false, undefined, '3.1').includes(language === 'es' ? 'cada 90 minutos' : 'per 90 minutes'));
+    check(`explanations (${language}): v3.1 keeps the "few matches" sentence for the Champions League only`,
+      /ocos partidos|few matches/.test(explain(language, 'strikers', true, 'ucl', '3.1')) && !/ocos partidos|few matches/.test(explain(language, 'strikers', true, 'epl', '3.1')));
+  }
+
+  // ── The note under v3.1 ─────────────────────────────────────────────────────
+  check('the v3.1 note day is an empty, marked placeholder until the owner gives it (nothing is shown meanwhile); v3.0 keeps its day',
+    RULES_UPDATED_ON === '' && noteDayFor('3.1') === '' && noteDayFor('3.0') === RULES_V30_UPDATED_ON && !noteHtml('en', '3.1', undefined, new Date('2027-01-06T10:00:00Z')));
+  for (const language of ['en', 'es']) {
+    const html = flat(noteHtml(language, '3.1', '2027-01-05', new Date('2027-01-06T10:00:00Z')));
+    const when = inLanguage(language, () => formatDate(language, '2027-01-05T12:00:00Z', true));
+    check(`the ${language} note under v3.1 reads the same sentence, with the owner's day`, html.includes(expected[language].replace(/(Dec 20, 2026|20 dic 2026)/, when)), html);
+  }
+  check('the v3.1 note is hidden after 14 days, and a later day shows it again', !noteHtml('en', '3.1', '2027-01-05', new Date('2027-01-20T00:00:00Z')) && !!noteHtml('en', '3.1', '2027-02-01', new Date('2027-02-02T00:00:00Z')));
+
+  // ── The match panel matchups under v3.1 ─────────────────────────────────────
+  for (const language of ['en', 'es']) {
+    const e = fileEntry('striker', 'overall');
+    const card = entry31('striker');
+    const leader = { category: 'striker', name: e.name, addressName: null, club: e.club, clubAddressName: null, score: e.score, rank: e.rank, fewMatches: false, change: null, statKeys: card.statKeys, stats: card.stats };
+    const rows = dtdd(inLanguage(language, () => render(h(matchPanel.PlayerSide, { category: 'striker', player: leader, align: 'left', viewLeague: null }))));
+    check(`match panel matchup (${language}) under v3.1 shows every card stat the file gives`, rows.length === 6 && rows.map(r => r[0]).join() === CARDS.striker[language].join() && rows.map(r => r[1]).join() === CARDS.striker.values.join(), JSON.stringify(rows));
+  }
 } finally {
   await server.close();
 }

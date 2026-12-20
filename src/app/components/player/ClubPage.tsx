@@ -5,8 +5,10 @@ import {
   STAT_KEYS, TAB_OF_CATEGORY, VIEWS, matchesOfView, roleLinkSearch, viewFromParam, viewSlug,
   type Category as RoleCategory,
 } from '../../data/playerPage.mjs';
+import { cardStatKeys } from '../../data/statsV31.mjs';
+import { statLabel, statValueText } from '../../services/statText';
 import { loadClub, loadClubMatches, loadClubsIndex, useLoaded, type ClubView } from '../../services/playerData';
-import { badgeText, leagueIdForCompetition, rulesVersionOfPageFile, type ScoreList } from '../../services/scoresService';
+import { badgeText, isV31, leagueIdForCompetition, rulesVersionOfPageFile, type ScoreList } from '../../services/scoresService';
 import { formatOneDecimal } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
 import { ClubCrest } from '../ClubCrest';
@@ -82,6 +84,7 @@ export function ClubPage({ addressName }: { addressName: string }) {
   const badge = entry.badges[0] ? badgeText(entry.badges[0], view as ScoreList) : null;
   const adjustment = entry.championsLeagueAdjustment;
   const labelGroup = view === 'overall' ? 'clubsHome' : 'clubs';
+  const v31 = isV31(rulesVersionOfPageFile(club));
 
   return (
     <>
@@ -159,7 +162,9 @@ export function ClubPage({ addressName }: { addressName: string }) {
       <LastMatch entry={{ score: entry.score, rank: entry.rank, change: entry.change }} club={club.name} matches={allMatches} />
 
       {/* Season stats */}
-      <StatTiles keys={CLUB_STAT_KEYS} label={key => t(`stats.${labelGroup}.${key}`)} stats={entry.stats} />
+      {v31
+        ? <StatTiles keys={cardStatKeys('club', entry.stats)} label={key => statLabel('clubs', key)} stats={entry.stats} tabId="clubs" />
+        : <StatTiles keys={CLUB_STAT_KEYS} label={key => t(`stats.${labelGroup}.${key}`)} stats={entry.stats} />}
 
       {/* This season + Why this score */}
       <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
@@ -186,6 +191,7 @@ export function ClubPage({ addressName }: { addressName: string }) {
           noun={cat.noun}
           opponents={entry}
           adjustment={view === 'overall' ? adjustment : undefined}
+          v31={v31 ? { tabId: 'clubs', stats: entry.stats, ingredientMax: entry.ingredientMax } : undefined}
         />
       </div>
 
@@ -217,10 +223,10 @@ export function ClubPage({ addressName }: { addressName: string }) {
                       </span>
                     </span>
                     <dl className="mt-3 space-y-1 border-t border-[#2a2c33] pt-3">
-                      {STAT_KEYS[role].map(key => (
+                      {(v31 ? cardStatKeys(role, leader.stats) : STAT_KEYS[role]).map(key => (
                         <div key={key} className="flex items-baseline justify-between gap-2 text-sm">
-                          <dt className="text-gray-300">{t(`stats.${tabId}.${key}`)}</dt>
-                          <dd className="tabular-nums text-gray-100">{leader.stats[key] ?? '–'}</dd>
+                          <dt className="text-gray-300">{v31 ? statLabel(tabId, key, true) : t(`stats.${tabId}.${key}`)}</dt>
+                          <dd className="shrink-0 tabular-nums text-gray-100">{v31 ? statValueText(tabId, key, leader.stats[key]) : leader.stats[key] ?? '–'}</dd>
                         </div>
                       ))}
                     </dl>

@@ -6,6 +6,7 @@ export interface ClubRowEntry {
   position?: number | null;
   played?: number | null;
   stats: Array<string | number | null>;
+  table?: Array<string | number | null>;
 }
 export interface ClubRow<E extends ClubRowEntry = ClubRowEntry> { entry: E; rank: number | null }
 

@@ -4,6 +4,7 @@ import { StatusLine } from './MatchCard';
 import { ScoreChip } from './top5/charts';
 import { CATEGORIES, type CategoryId } from './top5/top5Data';
 import { formatStat } from './top5/shared';
+import { statLabel, statValueText } from '../services/statText';
 import { formatOneDecimal } from '../text/format.mjs';
 import { XIcon } from 'lucide-react';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from './ui/dialog';
@@ -119,10 +120,13 @@ export function PlayerSide({ category, player, align, viewLeague }: { category: 
             <p key={line} className="text-xs text-gray-300">{line}</p>
           ))}
           <dl className="mt-1 grid w-full grid-cols-3 gap-2">
-            {tab.statLabels.slice(0, 3).map((label, i) => (
-              <div key={label} className="min-w-0">
+            {(player.statKeys
+              ? player.statKeys.map((key, i) => ({ key, label: statLabel(tab.id, key, true), value: statValueText(tab.id, key, player.stats[i] ?? null) }))
+              : tab.statLabels.slice(0, 3).map((label, i) => ({ key: label, label, value: formatStat(player.stats[i] ?? null) }))
+            ).map(({ key, label, value }) => (
+              <div key={key} className="min-w-0">
                 <dt className="text-[10px] leading-tight text-gray-400">{label}</dt>
-                <dd className="text-sm font-bold tabular-nums leading-tight text-white">{formatStat(player.stats[i] ?? null)}</dd>
+                <dd className="text-sm font-bold tabular-nums leading-tight text-white">{value}</dd>
               </div>
             ))}
           </dl>

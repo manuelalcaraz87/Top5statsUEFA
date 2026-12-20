@@ -3,10 +3,10 @@ import { EntityLink } from '../EntityLink';
 import { LeagueBadge } from '../LeagueBadge';
 import { OpponentsMeter, ScoreRing, ThinBar, statBarFractions } from './charts';
 import { WherePanel, WhyPanel } from './panels';
-import { OpponentsInfo, RankMarker, formatStat } from './shared';
+import { OpponentsInfo, RankMarker, formatCell } from './shared';
 import { StreakBadge } from './StreakBadge';
 import { ClubExtras } from './ClubExtras';
-import type { Category, Top5Entry } from './top5Data';
+import { statColumns, type Category, type Top5Entry } from './top5Data';
 import { pageLanguage, t } from '../../text/text.mjs';
 import { clickChoosesCard } from '../../data/cardClick.mjs';
 
@@ -38,12 +38,21 @@ function useFitsOnScreen() {
 export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.lastFiveLeague') }: { category: Category; entries: Top5Entry[]; lastFiveLabel?: string }) {
   const [chosenKey, setChosenKey] = useState<string | null>(null);
   const chosenIndex = Math.max(0, entries.findIndex(e => e.key === chosenKey));
-  const fractions = statBarFractions(entries.map(e => e.stats), category.lowerIsBetter);
+  const { columns, rows, v31 } = statColumns(category, entries);
+  const fractions = statBarFractions(rows, columns.map(c => c.lowerIsBetter));
   const { colour } = category;
   const aside = useFitsOnScreen();
   // Spanish stat names are longer, so a phone shows two to a row instead of three.
   // This is the only layout choice made by language.
   const phoneColumns = pageLanguage() === 'es' ? 'grid-cols-2' : 'grid-cols-3';
+  // On a wide screen the stats share one row, however many the file gives (five under older rules, six under v3.1).
+  // With six stats or more the columns are narrower and the name column gives up some width, so a card stays one row
+  // on a wide screen. This depends only on the width and the number of stats, never on the rules or the language.
+  const many = columns.length >= 6;
+  const wideColumns = many ? 'sm:grid-cols-3 md:grid-cols-6 xl:gap-x-2' : 'sm:grid-cols-5';
+  const rowColumns = many
+    ? 'xl:grid-cols-[auto_minmax(0,1.15fr)_auto_minmax(0,3.85fr)_80px] xl:gap-x-2'
+    : 'xl:grid-cols-[auto_minmax(0,1.2fr)_auto_minmax(0,3.4fr)_110px] xl:gap-x-5';
   // On a wide screen everything shares one row. The last column is as wide as
   // "Opponents faced" on one line; a longer wording wraps inside it.
 
@@ -84,7 +93,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
               className="cursor-pointer rounded-xl border-2 bg-[#16181d] p-3 transition-colors hover:bg-[#1b1e24] focus-within:ring-2 focus-within:ring-white/60 sm:p-4"
               style={{ borderColor: isChosen ? colour : '#2a2c33' }}
             >
-              <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-4 xl:grid-cols-[auto_minmax(0,1.2fr)_auto_minmax(0,3.4fr)_110px] xl:gap-x-5">
+              <div className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-4 ${rowColumns}`}>
                 <span className="relative">
                   <span
                     className="text-display flex h-9 w-9 items-center justify-center rounded-lg text-lg"
@@ -133,13 +142,13 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
 
                 <ScoreRing score={entry.top5Score} colour={colour} size={68} gold={index === 0} fewMatches={entry.fewMatches ? (category.id === 'clubs' ? 'club' : 'player') : undefined} />
 
-                <dl className={`col-span-3 grid gap-x-4 gap-y-3 ${phoneColumns} sm:grid-cols-5 xl:col-span-1`}>
-                  {category.statLabels.map((label, i) => (
-                    <div key={label} className="flex min-w-0 flex-col">
+                <dl className={`col-span-3 grid gap-x-4 gap-y-3 ${phoneColumns} ${wideColumns} xl:col-span-1`}>
+                  {columns.map((column, i) => (
+                    <div key={column.key} className="flex min-w-0 flex-col">
                       {/* The name takes any spare height, so the numbers in a row line up. */}
-                      <dt className="min-h-[2.1em] grow text-[11px] leading-tight text-gray-400">{label}</dt>
+                      <dt className="min-h-[2.1em] grow text-[11px] leading-tight text-gray-400" title={column.label}>{v31 ? column.short : column.label}</dt>
                       <dd className="mt-0.5 whitespace-nowrap text-lg font-bold tabular-nums leading-tight text-white">
-                        {formatStat(entry.stats[i])}
+                        {formatCell(category.id, column, rows[index][i], v31)}
                       </dd>
                       <div className="mt-1.5">
                         <ThinBar fraction={fractions[index][i] ?? 0} colour={colour} />

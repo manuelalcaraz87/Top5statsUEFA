@@ -2,8 +2,8 @@ import { ClubCrest } from '../ClubCrest';
 import { EntityLink } from '../EntityLink';
 import { LeagueBadge } from '../LeagueBadge';
 import { NoCurrentData } from '../NoCurrentData';
-import { CATEGORIES, CATEGORY_ORDER, type CategoryData, type CategoryId, type Top5Entry, type Category, type Top5League, homeClubsCategory } from './top5Data';
-import { LastUpdated, OpponentsInfo, formatStat } from './shared';
+import { CATEGORIES, CATEGORY_ORDER, statColumns, type CategoryData, type CategoryId, type Top5Entry, type Category, type Top5League, homeClubsCategory } from './top5Data';
+import { LastUpdated, OpponentsInfo, formatCell } from './shared';
 import { StreakBadge } from './StreakBadge';
 import { ClubExtras } from './ClubExtras';
 import { OpponentsMeter, ScoreRing } from './charts';
@@ -12,6 +12,7 @@ import { t } from '../../text/text.mjs';
 // Top 5 tab: one card per category showing the current leader.
 
 function LeaderCard({ category, leader, loading, lastFiveLabel }: { category: Category; leader?: Top5Entry; loading: boolean; lastFiveLabel: string }) {
+  const { columns, rows, v31 } = statColumns(category, leader ? [leader] : []);
   return (
     <div
       className="flex flex-col rounded-xl border border-[#2a2c33] border-t-4 bg-[#16181d] p-4"
@@ -56,10 +57,10 @@ function LeaderCard({ category, leader, loading, lastFiveLabel }: { category: Ca
           </div>
 
           <dl className="space-y-1.5 border-t border-gray-800 pt-3">
-            {category.statLabels.map((label, i) => (
-              <div key={label} className="flex items-baseline justify-between gap-2 text-sm">
-                <dt className="text-gray-300">{label}</dt>
-                <dd className="tabular-nums text-gray-100">{formatStat(leader.stats[i])}</dd>
+            {columns.map((column, i) => (
+              <div key={column.key} className="flex items-baseline justify-between gap-2 text-sm">
+                <dt className="text-gray-300">{column.label}</dt>
+                <dd className="shrink-0 tabular-nums text-gray-100">{formatCell(category.id, column, rows[0][i], v31)}</dd>
               </div>
             ))}
           </dl>

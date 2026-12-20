@@ -1,9 +1,9 @@
 // One line under the navigation bar: "Scores were recalculated with updated rules on {date}."
-// Shown only when the loaded scores file is made under rules v3.0 and the owner has set the
+// Shown only when the loaded scores file is made under rules v3.0 or later and the owner has set the
 // day in src/app/data/rulesNote.mjs, for 14 days from that day. A visitor can close it; the
 // choice is remembered for that day (a new day set later shows it again).
 import { useState } from 'react';
-import { RULES_UPDATED_ON, noteIsDue } from '../data/rulesNote.mjs';
+import { noteDayFor, noteIsDue } from '../data/rulesNote.mjs';
 import { useRulesVersion, type RulesVersion } from '../services/scoresService';
 import { formatDate } from '../text/format.mjs';
 import { pageLanguage, t } from '../text/text.mjs';
@@ -27,9 +27,9 @@ export function RulesNote() {
 
 /** Player and club pages give the rules from their own page file, so they never load scores.json for this. */
 // `day` and `now` default to the real date and the clock; the test gives its own.
-export function RulesNoteView({ rules, day = RULES_UPDATED_ON, now }: { rules: RulesVersion; day?: string; now?: Date }) {
+export function RulesNoteView({ rules, day = noteDayFor(rules), now }: { rules: RulesVersion; day?: string; now?: Date }) {
   const [closed, setClosed] = useState(() => wasDismissed(day));
-  if (rules !== '3.0' || closed || !noteIsDue(day, now)) return null;
+  if (rules === '2.5' || closed || !noteIsDue(day, now)) return null;
   return (
     <div data-rules-note className="flex items-center justify-center gap-1 border-b border-gray-800 bg-[#1a1a1a] px-2 text-[11px] text-gray-200 sm:gap-3 sm:px-3 sm:text-xs">
       <p className="min-w-0 py-1">{t('rulesNote.message', { date: formatDate(pageLanguage(), `${day}T12:00:00Z`, true) })}</p>

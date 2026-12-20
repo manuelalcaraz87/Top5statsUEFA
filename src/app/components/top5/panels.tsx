@@ -4,6 +4,8 @@ import { formatScore } from './charts';
 import { formatWeight, ingredientName, listFromEntryKey } from '../../services/scoresService';
 import type { Ingredient, ScoreList } from '../../services/scoresService';
 import { SpiderGraph, SpokeNumber } from './SpiderGraph';
+import { whyValues } from '../../services/statText';
+import { ingredientScaleMax } from '../../services/scoresService';
 import { withAlpha } from './categoryColours';
 import { formatOneDecimal } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
@@ -81,16 +83,40 @@ export function signed(n: number): string {
   return t(n > 0 ? 'whyPanel.adjustmentUp' : 'whyPanel.adjustmentDown', { value: formatOneDecimal(pageLanguage(), Math.abs(n)) });
 }
 
-/** One bar per ingredient (name, weight, score, a grey mark at 50). Used by "Why this score" here and on the player page. */
-export function IngredientBars({ ingredients, list, colour }: { ingredients: Ingredient[]; list: ScoreList | null; colour: string }) {
+/** "Scores are calculated per 90 minutes." under the list of a player's ingredients (rules v3.1). */
+export function PerNinetyNote() {
+  return <p className="mt-3 text-xs text-gray-400" data-per-90-note>{t('whyPanel.per90')}</p>;
+}
+
+/** The name of a row. Where the real value is shown (rules v3.1) the goals row keeps its full name, "(penalty = ½)", because the value is the rate as scored. */
+export function rowName(item: Ingredient, list: ScoreList | null, values: Record<string, string | null> | undefined): string {
+  return ingredientName(item, list, !(values && item.key === 'strikerGoals90'));
+}
+
+/** What a row of the list says under the ingredient's name: its real value (rules v3.1), then its weight. */
+export function weightLine(weight: number, value: string | null | undefined): string {
+  return value === undefined || value === null
+    ? t('whyPanel.weightOfScore', { weight: formatWeight(weight) })
+    : t('whyPanel.valueOfScore', { value, weight: formatWeight(weight) });
+}
+
+/**
+ * One bar per ingredient (name, real value, weight, score, a grey mark at 50). Used by "Why this score" here and on the player page.
+ * `max` is the top of the scale from the file (rules v3.1); without it the bars run 0 to 100 as they always did.
+ * `values` are the real values by ingredient key (rules v3.1); without them no value is shown.
+ */
+export function IngredientBars({ ingredients, list, colour, max, values }: {
+  ingredients: Ingredient[]; list: ScoreList | null; colour: string; max?: number; values?: Record<string, string | null>;
+}) {
+  const top = max ?? 100;
   return (
     <ul className="space-y-3">
       {ingredients.map(item => (
         <li key={item.key}>
           <div className="mb-1 flex items-start justify-between gap-3">
             <span className="min-w-0">
-              <span className="block text-sm leading-tight text-gray-100">{ingredientName(item, list, true)}</span>
-              <span className="block text-xs leading-tight text-gray-400">{t('whyPanel.weightOfScore', { weight: formatWeight(item.weight) })}</span>
+              <span className="block text-sm leading-tight text-gray-100">{rowName(item, list, values)}</span>
+              <span className="block text-xs leading-tight text-gray-400">{weightLine(item.weight, values?.[item.key])}</span>
             </span>
             <span className="text-sm font-bold tabular-nums text-white">{formatOneDecimal(pageLanguage(), item.score)}</span>
           </div>
@@ -98,19 +124,21 @@ export function IngredientBars({ ingredients, list, colour }: { ingredients: Ing
             role="meter"
             aria-label={t('whyPanel.meterLabel', { label: ingredientName(item, list), weight: formatWeight(item.weight) })}
             aria-valuemin={0}
-            aria-valuemax={100}
+            aria-valuemax={top}
             aria-valuenow={item.score}
-            aria-valuetext={t('scores.outOf100', { score: formatOneDecimal(pageLanguage(), item.score) })}
+            aria-valuetext={max === undefined
+              ? t('scores.outOf100', { score: formatOneDecimal(pageLanguage(), item.score) })
+              : t('scores.outOfMax', { score: formatOneDecimal(pageLanguage(), item.score), max: top })}
             className="relative h-2 rounded-full"
             style={{ backgroundColor: TRACK }}
           >
             <div
               className="h-full rounded-full"
-              style={{ width: `${Math.min(100, Math.max(0, item.score))}%`, backgroundColor: colour }}
+              style={{ width: `${Math.min(100, Math.max(0, top === 100 ? item.score : (item.score / top) * 100))}%`, backgroundColor: colour }}
             />
             <span
-              className="absolute -bottom-1 -top-1 left-1/2 w-0.5 -translate-x-1/2"
-              style={{ backgroundColor: MARK }}
+              className="absolute -bottom-1 -top-1 w-0.5 -translate-x-1/2"
+              style={{ backgroundColor: MARK, left: `${(50 / top) * 100}%` }}
               aria-hidden="true"
             />
           </div>
@@ -154,6 +182,12 @@ export function WhyPanel({ entries, chosenIndex, onChoose, category }: { entries
   const list = listFromEntryKey(entry.key);
   const hasAdjustment = entry.clAdjustment !== null && entry.clAdjustment !== undefined;
   const spider = ingredients.length >= 3;
+  // Rules v3.1 entries carry their stats block: each row shows its real value, the scale comes from the file,
+  // and a player's list says the scores are per 90 minutes. Older files have none of these and look as before.
+  const v31 = Boolean(entry.statKeys);
+  const max = v31 ? ingredientScaleMax(entry.ingredientMax, ingredients) : undefined;
+  const values = v31 ? whyValues(category.id, ingredients, list, entry.statBlock) : undefined;
+  const per90 = v31 && category.id !== 'clubs';
   return (
     <Panel title={title} live>
       <p className="sr-only">{t('whyPanel.rankLabel', { rank })}</p>
@@ -161,23 +195,29 @@ export function WhyPanel({ entries, chosenIndex, onChoose, category }: { entries
         <p className="text-sm text-gray-400">{t('common.noCurrentData')}</p>
       ) : spider ? (
         <>
-          <SpiderGraph entries={entries} chosenIndex={chosenIndex} ingredients={ingredients} list={list} colour={category.colour} />
+          <SpiderGraph entries={entries} chosenIndex={chosenIndex} ingredients={ingredients} list={list} colour={category.colour} max={max} />
           <EntryChips entries={entries} chosenIndex={chosenIndex} onChoose={onChoose} colour={category.colour} />
           <ul className="mt-4 space-y-1.5 border-t border-[#2a2c33] pt-3">
             {ingredients.map((item, i) => (
               <li key={item.key} className="flex items-baseline gap-2 text-sm">
                 <SpokeNumber n={i + 1} />
                 <span className="min-w-0 flex-1 text-gray-100">
-                  {ingredientName(item, list, true)}
-                  <span className="text-xs text-gray-400">{` · ${t('whyPanel.weightOfScore', { weight: formatWeight(item.weight) })}`}</span>
+                  {rowName(item, list, values)}
+                  {values
+                    ? <span className="block text-xs text-gray-400">{weightLine(item.weight, values[item.key])}</span>
+                    : <span className="text-xs text-gray-400">{` · ${weightLine(item.weight, undefined)}`}</span>}
                 </span>
                 <span className="font-bold tabular-nums text-white">{formatOneDecimal(pageLanguage(), item.score)}</span>
               </li>
             ))}
           </ul>
+          {per90 && <PerNinetyNote />}
         </>
       ) : (
-        <IngredientBars ingredients={ingredients} list={list} colour={category.colour} />
+        <>
+          <IngredientBars ingredients={ingredients} list={list} colour={category.colour} max={max} values={values} />
+          {per90 && <PerNinetyNote />}
+        </>
       )}
       {hasAdjustment && (
         <p className="mt-3 flex items-baseline justify-between gap-3 border-t border-[#2a2c33] pt-3 text-sm">
@@ -187,9 +227,11 @@ export function WhyPanel({ entries, chosenIndex, onChoose, category }: { entries
       )}
       {ingredients.length > 0 && (
         <p className="mt-3 text-sm text-gray-300">
-          {spider
-            ? t(hasAdjustment ? 'whyPanel.radarNoteWithAdjustment' : 'whyPanel.radarNote', { role: category.noun })
-            : t(hasAdjustment ? 'whyPanel.noteWithAdjustment' : 'whyPanel.note', { noun: category.noun })}
+          {max !== undefined
+            ? t(`whyPanel.${spider ? 'radarNote' : 'note'}${hasAdjustment ? 'WithAdjustment' : ''}Max`, { role: category.noun, noun: category.noun, max })
+            : spider
+              ? t(hasAdjustment ? 'whyPanel.radarNoteWithAdjustment' : 'whyPanel.radarNote', { role: category.noun })
+              : t(hasAdjustment ? 'whyPanel.noteWithAdjustment' : 'whyPanel.note', { noun: category.noun })}
         </p>
       )}
     </Panel>
