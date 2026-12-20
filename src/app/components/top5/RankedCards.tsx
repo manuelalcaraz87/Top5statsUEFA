@@ -46,9 +46,13 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
   // This is the only layout choice made by language.
   const phoneColumns = pageLanguage() === 'es' ? 'grid-cols-2' : 'grid-cols-3';
   // On a wide screen the stats share one row, however many the file gives (five under older rules, six under v3.1).
-  // Under v3.1 (up to six stats, some with long names) the stats take a row of their own on the widest screens.
-  const wideColumns = columns.length >= 6 ? 'sm:grid-cols-3 xl:grid-cols-6' : 'sm:grid-cols-5';
-  const ownRow = v31;
+  // With six stats or more the columns are narrower and the name column gives up some width, so a card stays one row
+  // on a wide screen. This depends only on the width and the number of stats, never on the rules or the language.
+  const many = columns.length >= 6;
+  const wideColumns = many ? 'sm:grid-cols-3 md:grid-cols-6 xl:gap-x-2' : 'sm:grid-cols-5';
+  const rowColumns = many
+    ? 'xl:grid-cols-[auto_minmax(0,1.15fr)_auto_minmax(0,3.85fr)_80px] xl:gap-x-2'
+    : 'xl:grid-cols-[auto_minmax(0,1.2fr)_auto_minmax(0,3.4fr)_110px] xl:gap-x-5';
   // On a wide screen everything shares one row. The last column is as wide as
   // "Opponents faced" on one line; a longer wording wraps inside it.
 
@@ -89,7 +93,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
               className="cursor-pointer rounded-xl border-2 bg-[#16181d] p-3 transition-colors hover:bg-[#1b1e24] focus-within:ring-2 focus-within:ring-white/60 sm:p-4"
               style={{ borderColor: isChosen ? colour : '#2a2c33' }}
             >
-              <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-4 xl:grid-cols-[auto_minmax(0,1.2fr)_auto_minmax(0,3.4fr)_110px] xl:gap-x-5">
+              <div className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-4 ${rowColumns}`}>
                 <span className="relative">
                   <span
                     className="text-display flex h-9 w-9 items-center justify-center rounded-lg text-lg"
@@ -138,7 +142,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
 
                 <ScoreRing score={entry.top5Score} colour={colour} size={68} gold={index === 0} fewMatches={entry.fewMatches ? (category.id === 'clubs' ? 'club' : 'player') : undefined} />
 
-                <dl className={`col-span-3 grid gap-x-4 gap-y-3 ${phoneColumns} ${wideColumns} ${ownRow ? 'xl:col-span-5 xl:row-start-2' : 'xl:col-span-1'}`}>
+                <dl className={`col-span-3 grid gap-x-4 gap-y-3 ${phoneColumns} ${wideColumns} xl:col-span-1`}>
                   {columns.map((column, i) => (
                     <div key={column.key} className="flex min-w-0 flex-col">
                       {/* The name takes any spare height, so the numbers in a row line up. */}
@@ -153,7 +157,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
                   ))}
                 </dl>
 
-                <div className={`col-span-3 xl:col-span-1 ${ownRow ? 'xl:col-start-5 xl:row-start-1' : ''}`}>
+                <div className="col-span-3 xl:col-span-1">
                   <p className="mb-1 whitespace-nowrap text-[11px] leading-tight text-gray-400 xl:whitespace-normal">
                     {facedStart}
                     {/* The last word and the info button stay together when the label wraps. */}
@@ -166,7 +170,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
                 </div>
 
                 {category.id === 'clubs' && (entry.form || entry.championsLeague) && (
-                  <div className={`col-span-3 border-t border-[#2a2a2a] pt-3 xl:col-span-5 ${ownRow ? 'xl:row-start-3' : ''}`}>
+                  <div className="col-span-3 border-t border-[#2a2a2a] pt-3 xl:col-span-5">
                     <ClubExtras entry={entry} lastFiveLabel={lastFiveLabel} />
                   </div>
                 )}

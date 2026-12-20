@@ -178,7 +178,8 @@
       "lastFivePoints": "Puntos, últimos cinco"
     },
     "defenders": {
-            "goalsConcededOnPitchPer90": "Goles recibidos con él cada 90 min"
+      "tacklesInterceptions": "Entradas + intercep.",
+      "goalsConcededOnPitchPer90": "Recibidos con él cada 90 min"
     }
   },
   "explanationsV31": {

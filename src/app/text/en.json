@@ -178,7 +178,8 @@
       "lastFivePoints": "Last five points"
     },
     "defenders": {
-            "goalsConcededOnPitchPer90": "Team conceded per 90 on pitch"
+      "tacklesInterceptions": "Tackles + intercept.",
+      "goalsConcededOnPitchPer90": "Conceded per 90 on pitch"
     }
   },
   "explanationsV31": {
