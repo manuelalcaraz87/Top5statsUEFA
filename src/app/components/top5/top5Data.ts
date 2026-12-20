@@ -5,6 +5,7 @@ import {
 } from '../../services/scoresService';
 import { t } from '../../text/text.mjs';
 import { CATEGORY_COLOURS } from './categoryColours';
+import { playedFromRecord } from '../../data/clubTable.mjs';
 
 // Shared data for the Top 5 area. Rankings, Top5 Scores and player stats come
 // from the site's scores file (see scoresService.ts); the full league table
@@ -33,6 +34,10 @@ export interface Top5Entry {
   stats: StatValue[];
   /** True when the scores file marks this entry "few matches" (Champions League lists, rules v3.0); false or missing: no mark. */
   fewMatches?: boolean;
+  /** Clubs on a competition page: the club's place in that competition's table (1 = top); null or missing when unknown. */
+  position?: number | null;
+  /** Clubs on a competition page: matches played in that competition; null or missing when unknown. */
+  played?: number | null;
   /** What the score is made of (from the scores file); absent when unknown. */
   ingredients?: Ingredient[] | null;
   /** Champions League adjustment in points; set only for clubs in the overall list. */
@@ -190,6 +195,9 @@ function clubsFromFile(scores: ScoresFile | null, league: Top5League, listKey: S
         top5Score: e.score,
         fewMatches: e.fewMatches === true,
         opponentsFaced: opponentsFacedOf(e),
+        played: playedFromRecord(e.stats?.wonDrawnLost),
+        ingredients: e.ingredients ?? null,
+        clAdjustment: e.championsLeagueAdjustment ?? null,
         stats: [points, e.stats?.wonDrawnLost ?? null, scored, conceded, fileNumber(e.stats?.cleanSheets)],
         badge: firstBadge(e, listKey),
         form: fileForm(e),
@@ -198,7 +206,7 @@ function clubsFromFile(scores: ScoresFile | null, league: Top5League, listKey: S
     };
   });
   rows.sort((a, b) => b.points - a.points || b.goalDifference - a.goalDifference || b.scored - a.scored);
-  return rows.map(r => r.entry);
+  return rows.map((r, i) => ({ ...r.entry, position: i + 1 }));
 }
 
 /**
@@ -257,6 +265,10 @@ export function useTop5Data(league?: Top5League): Record<CategoryId, CategoryDat
         top5Score: hit?.score ?? null,
         fewMatches: hit?.fewMatches === true,
         opponentsFaced: opponentsFacedOf(hit),
+        position: s.position,
+        played: s.played,
+        ingredients: hit?.ingredients ?? null,
+        clAdjustment: hit?.championsLeagueAdjustment ?? null,
         // Clean sheets are not in the live table, so they come from the file.
         stats: [s.points, `${s.won}–${s.drawn}–${s.lost}`, s.gf, s.ga, fileNumber(hit?.stats?.cleanSheets)],
         badge: firstBadge(hit, listKey),

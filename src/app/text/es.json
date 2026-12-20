@@ -292,7 +292,13 @@
     "rank": "#",
     "name": "Nombre",
     "asOf": "Tabla actualizada: {time}",
-    "asOfChecking": "Tabla actualizada: {time}. Buscando cifras en vivo…"
+    "asOfChecking": "Tabla actualizada: {time}. Buscando cifras en vivo…",
+    "position": "Posición",
+    "matches": "Partidos"
+  },
+  "clubsTable": {
+    "showAll": "Ver los {count} clubes",
+    "showTop": "Ver solo los 5 mejores"
   },
   "rankMarker": {
     "new": "Nuevo",
