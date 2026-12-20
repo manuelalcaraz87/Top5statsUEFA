@@ -1,9 +1,11 @@
 import { useLeagueData } from '../../hooks/useLeagueData';
 import {
-  FILE_CATEGORY, badgeText, clubAddressName, clubScoreIndex, findClubScore, leagueIdForCompetition, listForLeague, opponentsFacedOf, scoreList, useScores,
-  type Ingredient, type OpponentsFaced, type ScoreEntry, type ScoreList, type ScoresFile,
+  FILE_CATEGORY, badgeText, clubAddressName, clubScoreIndex, findClubScore, isV31, leagueIdForCompetition, listForLeague, opponentsFacedOf, rulesVersionOf, scoreList, useScores,
+  type Ingredient, type RulesVersion, type OpponentsFaced, type ScoreEntry, type ScoreList, type ScoresFile,
 } from '../../services/scoresService';
 import { t } from '../../text/text.mjs';
+import { LOWER_IS_BETTER } from '../../data/statsV31.mjs';
+import { cardKeys, statLabel } from '../../services/statText';
 import { CATEGORY_COLOURS } from './categoryColours';
 import { insertIntoTable, playedFromRecord, withTablePositions } from '../../data/clubTable.mjs';
 
@@ -30,8 +32,16 @@ export interface Top5Entry {
   top5Score: number | null;
   /** Opponents faced (the word shown and its three-step level); null when there is no score. */
   opponentsFaced: OpponentsFaced | null;
-  /** Exactly five values, in the order of the category's statLabels. */
+  /** Rules v3.0 and older: exactly five values, in the order of the category's statLabels. Rules v3.1: one value per key of statKeys. */
   stats: StatValue[];
+  /** Rules v3.1 only: the stat keys the card shows, in the file's order (stats follows it). Missing under older rules. */
+  statKeys?: string[];
+  /** Rules v3.1 only: the file's whole stats block, for the real values in "Why this score". */
+  statBlock?: Record<string, StatValue> | null;
+  /** Rules v3.1 only: the top of the ingredient scale from the file. */
+  ingredientMax?: number;
+  /** Clubs only: the league table's five numbers (points, won–drawn–lost, goals scored, goals conceded, clean sheets). Missing: stats holds them. */
+  table?: StatValue[];
   /** True when the scores file marks this entry "few matches" (Champions League lists, rules v3.0); false or missing: no mark. */
   fewMatches?: boolean;
   /** Clubs on a competition page: the scores file's own rank for the club in this competition's list (the Top5 rank); null or missing when the file has none. */
@@ -118,6 +128,30 @@ export function homeClubsCategory(): Category {
   };
 }
 
+/** One column of stats on a card or in a table. */
+export interface StatColumn { key: string; label: string; short: string; lowerIsBetter: boolean }
+
+/**
+ * The stat columns of a set of entries and each entry's values in them. Rules v3.1 entries carry their own keys
+ * (as many as the file gives, in the file's order); any other entry has the category's five stats, as before.
+ */
+export function statColumns(category: Category, entries: Top5Entry[]): { columns: StatColumn[]; rows: StatValue[][]; v31: boolean } {
+  if (!entries.some(e => e.statKeys)) {
+    return {
+      columns: category.statLabels.map((label, i) => ({ key: String(i), label, short: label, lowerIsBetter: category.lowerIsBetter[i] })),
+      rows: entries.map(e => e.stats),
+      v31: false,
+    };
+  }
+  const keys: string[] = [];
+  for (const e of entries) for (const k of e.statKeys ?? []) if (!keys.includes(k)) keys.push(k);
+  return {
+    columns: keys.map(key => ({ key, label: statLabel(category.id, key), short: statLabel(category.id, key, true), lowerIsBetter: LOWER_IS_BETTER.has(key) })),
+    rows: entries.map(e => keys.map(k => { const at = e.statKeys?.indexOf(k) ?? -1; return at >= 0 ? e.stats[at] ?? null : null; })),
+    v31: true,
+  };
+}
+
 export const CATEGORY_ORDER: CategoryId[] = ['clubs', 'strikers', 'creators', 'defenders', 'goalkeepers'];
 
 const TOP_N = 5;
@@ -148,7 +182,18 @@ function fileForm(e?: ScoreEntry): string[] | null {
   return e?.form && e.form.length > 0 ? [...e.form] : null;
 }
 
-function entryFromFile(id: CategoryId, e: ScoreEntry, listKey: ScoreList, clubAddress: string | null, championsLeague: Top5Entry['championsLeague'] = null): Top5Entry {
+/** The five league table numbers of a club entry of the file. */
+function tableStats(e: ScoreEntry | undefined): StatValue[] {
+  return STAT_KEYS.clubs.map(k => e?.stats?.[k] ?? null);
+}
+
+/** What rules v3.1 adds to an entry: the card's keys and values in the file's order, the whole block and the scale. */
+function v31Fields(id: CategoryId, e: ScoreEntry | undefined): Pick<Top5Entry, 'stats' | 'statKeys' | 'statBlock' | 'ingredientMax'> {
+  const keys = cardKeys(FILE_CATEGORY[id], e?.stats);
+  return { stats: keys.map(k => e?.stats?.[k] ?? null), statKeys: keys, statBlock: e?.stats ?? null, ingredientMax: e?.ingredientMax };
+}
+
+export function entryFromFile(id: CategoryId, e: ScoreEntry, listKey: ScoreList, clubAddress: string | null, rules: RulesVersion, championsLeague: Top5Entry['championsLeague'] = null): Top5Entry {
   return {
     key: `${listKey}-${id}-${e.rank}-${e.name}`,
     name: e.name,
@@ -159,6 +204,8 @@ function entryFromFile(id: CategoryId, e: ScoreEntry, listKey: ScoreList, clubAd
     top5Score: e.score,
     opponentsFaced: opponentsFacedOf(e),
     stats: STAT_KEYS[id].map(k => e.stats?.[k] ?? null),
+    ...(isV31(rules) ? v31Fields(id, e) : {}),
+    ...(id === 'clubs' ? { table: tableStats(e) } : {}),
     fewMatches: e.fewMatches === true,
     ingredients: e.ingredients ?? null,
     clAdjustment: e.championsLeagueAdjustment ?? null,
@@ -168,6 +215,13 @@ function entryFromFile(id: CategoryId, e: ScoreEntry, listKey: ScoreList, clubAd
   };
 }
 
+/** A club's Champions League record line (won–drawn–lost and points) from its Champions League entry, or null. Rules v3.1 files still carry both. */
+export function championsLeagueRecord(hit: ScoreEntry | undefined): Top5Entry['championsLeague'] {
+  const record = hit?.stats?.wonDrawnLost;
+  const points = fileNumber(hit?.stats?.points);
+  return hit && record !== null && record !== undefined && record !== '' && points !== null ? { record: String(record), points } : null;
+}
+
 /** A number from the scores file, or null if it is missing. */
 function fileNumber(value: string | number | null | undefined): number | null {
   const n = typeof value === 'number' ? value : Number(value);
@@ -175,7 +229,7 @@ function fileNumber(value: string | number | null | undefined): number | null {
 }
 
 /** One club of a competition's list as a table row, from the scores file alone (no league position yet). */
-function fileClub(e: ScoreEntry, league: Top5League, listKey: ScoreList): Top5Entry {
+function fileClub(e: ScoreEntry, league: Top5League, listKey: ScoreList, rules: RulesVersion): Top5Entry {
   const points = fileNumber(e.stats?.points);
   const scored = fileNumber(e.stats?.goalsScored);
   const conceded = fileNumber(e.stats?.goalsConceded);
@@ -194,6 +248,8 @@ function fileClub(e: ScoreEntry, league: Top5League, listKey: ScoreList): Top5En
     ingredients: e.ingredients ?? null,
     clAdjustment: e.championsLeagueAdjustment ?? null,
     stats: [points, e.stats?.wonDrawnLost ?? null, scored, conceded, fileNumber(e.stats?.cleanSheets)],
+    ...(isV31(rules) ? v31Fields('clubs', e) : {}),
+    table: [points, e.stats?.wonDrawnLost ?? null, scored, conceded, fileNumber(e.stats?.cleanSheets)],
     badge: firstBadge(e, listKey),
     form: fileForm(e),
     championsLeague: null,
@@ -205,8 +261,9 @@ function fileClub(e: ScoreEntry, league: Top5League, listKey: ScoreList): Top5En
  * of the competition, with its league position worked out from points, then
  * goal difference, then goals scored.
  */
-function clubsFromFile(scores: ScoresFile | null, league: Top5League, listKey: ScoreList): Top5Entry[] {
-  return withTablePositions(scoreList(scores, 'club', listKey).map(e => fileClub(e, league, listKey)));
+export function clubsFromFile(scores: ScoresFile | null, league: Top5League, listKey: ScoreList): Top5Entry[] {
+  const rules = rulesVersionOf(scores);
+  return withTablePositions(scoreList(scores, 'club', listKey).map(e => fileClub(e, league, listKey, rules)));
 }
 
 /**
@@ -225,19 +282,15 @@ export function useTop5Data(league?: Top5League): Record<CategoryId, CategoryDat
   const lastUpdated = generatedAt && !Number.isNaN(generatedAt.getTime()) ? generatedAt : null;
 
   // Home page only: each club's Champions League record, from the file's Champions League club list.
+  const rules = rulesVersionOf(scores);
   const clIndex = !league && scores ? clubScoreIndex(scores, ['champions-league']) : null;
   const clRecord = (id: CategoryId, e: ScoreEntry): Top5Entry['championsLeague'] => {
     if (id !== 'clubs' || !clIndex) return null;
-    const hit = findClubScore(clIndex, e.name);
-    const record = hit?.stats?.wonDrawnLost;
-    const points = fileNumber(hit?.stats?.points);
-    return hit && record !== null && record !== undefined && record !== '' && points !== null
-      ? { record: String(record), points }
-      : null;
+    return championsLeagueRecord(findClubScore(clIndex, e.name));
   };
 
   const fromFile = (id: CategoryId): Top5Entry[] =>
-    scoreList(scores, FILE_CATEGORY[id], listKey).slice(0, TOP_N).map(e => entryFromFile(id, e, listKey, id === 'clubs' ? null : clubAddressName(scores, e.club), clRecord(id, e)));
+    scoreList(scores, FILE_CATEGORY[id], listKey).slice(0, TOP_N).map(e => entryFromFile(id, e, listKey, id === 'clubs' ? null : clubAddressName(scores, e.club), rules, clRecord(id, e)));
 
   // Clubs on a league page: the whole table, in table order.
   let clubs: Top5Entry[];
@@ -274,6 +327,9 @@ export function useTop5Data(league?: Top5League): Record<CategoryId, CategoryDat
         clAdjustment: hit?.championsLeagueAdjustment ?? null,
         // Clean sheets are not in the live table, so they come from the file.
         stats: [s.points, `${s.won}–${s.drawn}–${s.lost}`, s.gf, s.ga, fileNumber(hit?.stats?.cleanSheets)],
+        // Under rules v3.1 the cards show the file's block; the table keeps the live numbers above.
+        ...(isV31(rules) ? v31Fields('clubs', hit) : {}),
+        table: [s.points, `${s.won}–${s.drawn}–${s.lost}`, s.gf, s.ga, fileNumber(hit?.stats?.cleanSheets)],
         badge: firstBadge(hit, listKey),
         form: fileForm(hit),
         championsLeague: null,
@@ -284,7 +340,7 @@ export function useTop5Data(league?: Top5League): Record<CategoryId, CategoryDat
     // separate clubs level on points by a tie-break); only the filled-in club is placed, by its
     // points, goal difference and goals scored, among them. Positions are then 1, 2, 3... with no gap.
     const left = scoreList(scores, 'club', listKey).filter(e => !matched.has(e));
-    if (left.length > 0) clubs = insertIntoTable(clubs, left.map(e => fileClub(e, league, listKey)));
+    if (left.length > 0) clubs = insertIntoTable(clubs, left.map(e => fileClub(e, league, listKey, rules)));
   } else {
     clubs = fromFile('clubs');
   }

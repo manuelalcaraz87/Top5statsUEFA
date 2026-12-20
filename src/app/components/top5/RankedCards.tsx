@@ -3,10 +3,10 @@ import { EntityLink } from '../EntityLink';
 import { LeagueBadge } from '../LeagueBadge';
 import { OpponentsMeter, ScoreRing, ThinBar, statBarFractions } from './charts';
 import { WherePanel, WhyPanel } from './panels';
-import { OpponentsInfo, RankMarker, formatStat } from './shared';
+import { OpponentsInfo, RankMarker, formatCell } from './shared';
 import { StreakBadge } from './StreakBadge';
 import { ClubExtras } from './ClubExtras';
-import type { Category, Top5Entry } from './top5Data';
+import { statColumns, type Category, type Top5Entry } from './top5Data';
 import { pageLanguage, t } from '../../text/text.mjs';
 import { clickChoosesCard } from '../../data/cardClick.mjs';
 
@@ -38,12 +38,17 @@ function useFitsOnScreen() {
 export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.lastFiveLeague') }: { category: Category; entries: Top5Entry[]; lastFiveLabel?: string }) {
   const [chosenKey, setChosenKey] = useState<string | null>(null);
   const chosenIndex = Math.max(0, entries.findIndex(e => e.key === chosenKey));
-  const fractions = statBarFractions(entries.map(e => e.stats), category.lowerIsBetter);
+  const { columns, rows, v31 } = statColumns(category, entries);
+  const fractions = statBarFractions(rows, columns.map(c => c.lowerIsBetter));
   const { colour } = category;
   const aside = useFitsOnScreen();
   // Spanish stat names are longer, so a phone shows two to a row instead of three.
   // This is the only layout choice made by language.
   const phoneColumns = pageLanguage() === 'es' ? 'grid-cols-2' : 'grid-cols-3';
+  // On a wide screen the stats share one row, however many the file gives (five under older rules, six under v3.1).
+  // Under v3.1 (up to six stats, some with long names) the stats take a row of their own on the widest screens.
+  const wideColumns = columns.length >= 6 ? 'sm:grid-cols-3 xl:grid-cols-6' : 'sm:grid-cols-5';
+  const ownRow = v31;
   // On a wide screen everything shares one row. The last column is as wide as
   // "Opponents faced" on one line; a longer wording wraps inside it.
 
@@ -133,13 +138,13 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
 
                 <ScoreRing score={entry.top5Score} colour={colour} size={68} gold={index === 0} fewMatches={entry.fewMatches ? (category.id === 'clubs' ? 'club' : 'player') : undefined} />
 
-                <dl className={`col-span-3 grid gap-x-4 gap-y-3 ${phoneColumns} sm:grid-cols-5 xl:col-span-1`}>
-                  {category.statLabels.map((label, i) => (
-                    <div key={label} className="flex min-w-0 flex-col">
+                <dl className={`col-span-3 grid gap-x-4 gap-y-3 ${phoneColumns} ${wideColumns} ${ownRow ? 'xl:col-span-5 xl:row-start-2' : 'xl:col-span-1'}`}>
+                  {columns.map((column, i) => (
+                    <div key={column.key} className="flex min-w-0 flex-col">
                       {/* The name takes any spare height, so the numbers in a row line up. */}
-                      <dt className="min-h-[2.1em] grow text-[11px] leading-tight text-gray-400">{label}</dt>
+                      <dt className="min-h-[2.1em] grow text-[11px] leading-tight text-gray-400" title={column.label}>{v31 ? column.short : column.label}</dt>
                       <dd className="mt-0.5 whitespace-nowrap text-lg font-bold tabular-nums leading-tight text-white">
-                        {formatStat(entry.stats[i])}
+                        {formatCell(category.id, column, rows[index][i], v31)}
                       </dd>
                       <div className="mt-1.5">
                         <ThinBar fraction={fractions[index][i] ?? 0} colour={colour} />
@@ -148,7 +153,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
                   ))}
                 </dl>
 
-                <div className="col-span-3 xl:col-span-1">
+                <div className={`col-span-3 xl:col-span-1 ${ownRow ? 'xl:col-start-5 xl:row-start-1' : ''}`}>
                   <p className="mb-1 whitespace-nowrap text-[11px] leading-tight text-gray-400 xl:whitespace-normal">
                     {facedStart}
                     {/* The last word and the info button stay together when the label wraps. */}
@@ -161,7 +166,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
                 </div>
 
                 {category.id === 'clubs' && (entry.form || entry.championsLeague) && (
-                  <div className="col-span-3 border-t border-[#2a2a2a] pt-3 xl:col-span-5">
+                  <div className={`col-span-3 border-t border-[#2a2a2a] pt-3 xl:col-span-5 ${ownRow ? 'xl:row-start-3' : ''}`}>
                     <ClubExtras entry={entry} lastFiveLabel={lastFiveLabel} />
                   </div>
                 )}

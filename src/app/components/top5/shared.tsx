@@ -8,7 +8,8 @@ import {
   FILE_CATEGORY, findFileEntry, formatWeight, ingredientName, leagueIdForList, listForLeague, listFromEntryKey, matchesThroughOf, rankMove, useRulesVersion, useScores,
 } from '../../services/scoresService';
 import type { Ingredient, RulesVersion, ScoreList, ScoresFile } from '../../services/scoresService';
-import type { Category, CategoryData, CategoryId, StatValue, Top5Entry } from './top5Data';
+import type { Category, CategoryData, CategoryId, StatColumn, StatValue, Top5Entry } from './top5Data';
+import { statValueText } from '../../services/statText';
 import { DEFAULT_ORDER, orderRows, rankColumns, top5Rows, type ClubOrder } from '../../data/clubTable.mjs';
 import { formatDateTime, formatGrouped, formatNumber, formatWeekdayDateTime } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
@@ -20,6 +21,11 @@ export const DASH = '–';
 export function formatStat(value: StatValue): string {
   if (value === null || value === '') return DASH;
   return typeof value === 'number' ? formatNumber(pageLanguage(), value) : String(value);
+}
+
+/** A stat cell: a rules v3.1 value is written by its key (whole count, one or two decimals), any other as formatStat does. */
+export function formatCell(categoryId: CategoryId, column: StatColumn, value: StatValue, v31: boolean): string {
+  return v31 ? statValueText(categoryId, column.key, value) : formatStat(value);
 }
 
 /** Like formatStat, with a thousands separator from 1,000 up (for the big numbers on a page's stat cards). */
@@ -137,9 +143,21 @@ export function HowCalculatedFromFile(props: { id: CategoryId; inCompetition: bo
   return ready ? <HowCalculatedText {...props} rules={rules} /> : null;
 }
 
-/** The sentences of the explanation, by rules version. */
+/**
+ * The "How it works" text of a category (kept ready for the page that will show it): the updated striker text under
+ * rules v3.1 (assists now count before shots on target), the text of every other category and rules version as it was.
+ */
+export function howItWorksKey(id: CategoryId, rules: RulesVersion): string {
+  return rules === '3.1' && id === 'strikers' ? 'howItWorksV31.strikers' : `howItWorks.${id}`;
+}
+
+/** The sentences of the explanation, by rules version. Rules newer than the newest known are read as v3.1. */
 export function explanationKeys(id: CategoryId, inCompetition: boolean, leagueId: string | undefined, rules: RulesVersion): string[] {
-  if (rules === '3.0') {
+  if (rules === '3.1' && id !== 'clubs') {
+    // The v3.0 sentences, then the line that says what the cards show and that the score is per 90 minutes.
+    return [...explanationKeys(id, inCompetition, leagueId, '3.0'), 'explanationsV31.cardTotals'];
+  }
+  if (rules === '3.0' || rules === '3.1') {
     const ucl = leagueId === 'ucl';
     if (id === 'clubs') {
       return inCompetition
@@ -326,7 +344,7 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
                 </td>
                 <td className="px-2 py-3 text-center text-sm tabular-nums text-gray-200">{formatStat(cols.other)}</td>
                 <td className="px-2 py-3 text-center text-sm tabular-nums text-gray-200">{formatStat(entry.played ?? null)}</td>
-                {entry.stats.map((value, i) => (
+                {(entry.table ?? entry.stats).map((value, i) => (
                   <td key={i} className="px-2 py-3 text-center text-sm tabular-nums text-gray-200">
                     {formatStat(value)}
                   </td>

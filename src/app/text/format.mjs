@@ -67,6 +67,11 @@ export function formatOneDecimal(language, n) {
   return withDecimalSign(language, n.toFixed(1));
 }
 
+/** A fixed number of decimals: (2.5, 2) -> "2.50"; 0 decimals gives a whole number. */
+export function formatFixed(language, n, digits) {
+  return withDecimalSign(language, n.toFixed(digits));
+}
+
 /** A weight in percent of the score: 40 -> "40", 12.5 -> "12.5" (the % sign comes from the wording file). */
 export function formatWeightNumber(language, weight) {
   const rounded = Math.round(weight * 10) / 10;

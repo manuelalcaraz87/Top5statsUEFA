@@ -8,6 +8,7 @@ export function formatWeekdayDateTime(language: string, date: When): string;
 export function formatNumber(language: string, n: number): string;
 export function formatGrouped(language: string, n: number): string;
 export function formatOneDecimal(language: string, n: number): string;
+export function formatFixed(language: string, n: number, digits: number): string;
 export function formatWeightNumber(language: string, weight: number): string;
 export function formatDate(language: string, date: When, utc?: boolean): string;
 export function formatMonth(language: string, date: When): string;

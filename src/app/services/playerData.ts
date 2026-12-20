@@ -23,6 +23,8 @@ export interface RankedView {
   fewMatches?: boolean;
   stats: Record<string, string | number | null>;
   ingredients: Ingredient[];
+  /** Rules v3.1: the top of the ingredient scale. */
+  ingredientMax?: number;
   badges: ScoreBadge[];
   change: ScoreChange | null;
   history: [string, number | null][];
@@ -36,13 +38,15 @@ export interface UnrankedView {
     opponentsFacedCode?: string;
     stats: Record<string, string | number | null>;
     ingredients: Ingredient[];
+  /** Rules v3.1: the top of the ingredient scale. */
+  ingredientMax?: number;
   };
   history: [string, number | null][];
 }
 export type ViewEntry = RankedView | UnrankedView;
 
 export interface PlayerFile {
-  /** "3.0" under rules v3.0; missing under v2.5. */
+  /** "3.0" or "3.1" under those rules; missing under v2.5. */
   rulesVersion?: string;
   id: number;
   addressName: string;
@@ -74,6 +78,8 @@ export interface ClubView {
   fewMatches?: boolean;
   stats: Record<string, string | number | null>;
   ingredients: Ingredient[];
+  /** Rules v3.1: the top of the ingredient scale. */
+  ingredientMax?: number;
   badges: ScoreBadge[];
   /** Last five results, oldest first. */
   form: string[];
@@ -90,7 +96,7 @@ export interface ClubView {
 
 /** A club's page file. A club outside the five leagues has competition null and only the Champions League view. */
 export interface ClubFile {
-  /** "3.0" under rules v3.0; missing under v2.5. */
+  /** "3.0" or "3.1" under those rules; missing under v2.5. */
   rulesVersion?: string;
   id: number;
   addressName: string;

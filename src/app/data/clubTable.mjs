@@ -37,7 +37,8 @@ export function playedFromRecord(record) {
 export const ORDERS = ['score', 'points'];
 export const DEFAULT_ORDER = 'score';
 
-const stat = (entry, i) => numberOrNull(entry.stats?.[i]);
+// The table's own numbers: `table` when the entry has it (rules v3.1, where `stats` is the card), else `stats`.
+const stat = (entry, i) => numberOrNull((entry.table ?? entry.stats)?.[i]);
 
 /** The league table's keys for a club: points, goal difference, goals scored (null when unknown). Stats are read by position: 0 points, 2 goals scored, 3 goals conceded. */
 function tableKey(entry) {

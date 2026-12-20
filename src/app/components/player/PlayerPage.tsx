@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { addressPath, entityPageInfo, entityPath, LEAGUE_ADDRESSES, type PageInfo } from '../../data/addresses.mjs';
+import { CARD_KEYS, cardStatKeys } from '../../data/statsV31.mjs';
 import {
   STAT_KEYS, TAB_OF_CATEGORY, ROLE_ORDER, defaultRole, leagueCodeOfView, matchesOfView, noEntryReason, pageSearch, roleFromParam, rolesOf, viewFromParam, viewsOf,
   withDidNotPlay, workedOutStats,
@@ -10,7 +11,7 @@ import {
   loadClubMatches, loadClubsIndex, loadPlayer, loadPlayerMatches, loadPlayersIndex, useLoaded,
   type ViewEntry,
 } from '../../services/playerData';
-import { leagueIdForCompetition, rulesVersionOfPageFile, type ScoreList } from '../../services/scoresService';
+import { isV31, leagueIdForCompetition, rulesVersionOfPageFile, type ScoreList } from '../../services/scoresService';
 import { setPageHead } from '../../data/pageHead';
 import { formatDate } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
@@ -100,7 +101,8 @@ export function PlayerPage({ addressName }: { addressName: string }) {
     () => (allMatches ? withDidNotPlay(allMatches, viewMatches, clubMatches, view) : viewMatches),
     [allMatches, viewMatches, clubMatches, view],
   );
-  const workedOut = useMemo(() => workedOutStats(role, viewMatches), [role, viewMatches]);
+  const rulesV31 = player ? isV31(rulesVersionOfPageFile(player)) : false;
+  const workedOut = useMemo(() => workedOutStats(role, viewMatches, rulesV31 ? CARD_KEYS[role] : undefined), [role, viewMatches, rulesV31]);
 
   // Not in the index, or no page file at all: the site's not-found page.
   if (index.state === 'ready' && !index.data.players.some(p => p.addressName === addressName)) return <NotFound />;
@@ -138,7 +140,11 @@ export function PlayerPage({ addressName }: { addressName: string }) {
   const searchOf = (v: string, r: RoleCategory = role) => pageSearch(v, r, fallbackRole);
 
   // Stat cards: his page file's numbers, or (in a competition he is not ranked in) those worked out from his match list.
-  const statKeys = source ? STAT_KEYS[category] : STAT_KEYS[category].filter(k => k in workedOut);
+  // Under rules v3.1 the tiles are the keys of the file's block that a card shows, in its order (as many as it gives).
+  const v31 = rulesV31;
+  const statKeys = v31
+    ? (source ? cardStatKeys(category, source.stats) : cardStatKeys(category, null).filter(k => k in workedOut))
+    : source ? STAT_KEYS[category] : STAT_KEYS[category].filter(k => k in workedOut);
   const stats: Record<string, string | number | null> = source ? source.stats : workedOut;
 
   const otherRoles = roles.filter(r => r !== role && player.views[view]?.[r]);
@@ -272,7 +278,7 @@ export function PlayerPage({ addressName }: { addressName: string }) {
       {rankedNow && <LastMatch entry={rankedNow} club={player.club.name} matches={allMatches} />}
 
       {/* Season stats */}
-      {statKeys.length > 0 && <StatTiles keys={statKeys} label={key => t(`stats.${tabId}.${key}`)} stats={stats} />}
+      {statKeys.length > 0 && <StatTiles keys={statKeys} label={key => t(v31 ? `statsV31.${tabId}.${key}` : `stats.${tabId}.${key}`)} stats={stats} tabId={v31 ? tabId : undefined} />}
 
       {/* This season + Why this score */}
       <div className={`mb-4 grid grid-cols-1 gap-4 ${entry ? 'lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]' : ''}`}>
@@ -291,7 +297,7 @@ export function PlayerPage({ addressName }: { addressName: string }) {
               />
             )}
         </div>
-        {source && <WhyThisScore ingredients={source.ingredients} list={view as ScoreList} colour={colour} noun={cat.noun} opponents={source} />}
+        {source && <WhyThisScore ingredients={source.ingredients} list={view as ScoreList} colour={colour} noun={cat.noun} opponents={source} v31={v31 ? { tabId, stats: source.stats, ingredientMax: source.ingredientMax } : undefined} />}
       </div>
 
       <div className="mb-4">

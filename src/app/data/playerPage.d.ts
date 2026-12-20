@@ -32,7 +32,7 @@ export function viewsOf(file: { views: Record<string, Partial<Record<Category, u
 export function noEntryReason(file: { views: Record<string, Partial<Record<Category, { ranked?: boolean }>>> }, view: string, role: Category): { type: 'otherRole'; role: Category } | { type: 'minutes' } | null;
 export function pageSearch(view: string, role: Category, fallbackRole: Category): string;
 export function roleLinkSearch(tabId: string): string;
-export function workedOutStats(role: Category, matches: ChartMatch[]): Record<string, number>;
+export function workedOutStats(role: Category, matches: ChartMatch[], keys?: string[]): Record<string, number>;
 export function withDidNotPlay<T extends ChartMatch>(all: T[], inView: T[], clubMatches: ChartMatch[] | null | undefined, view: string): T[];
 export function leagueCodeOfView(view: string): string | null;
 export function viewSlug(view: string): string;

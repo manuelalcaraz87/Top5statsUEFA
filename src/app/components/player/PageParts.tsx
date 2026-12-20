@@ -4,8 +4,10 @@ import { opponentsFacedOf, type Ingredient, type ScoreList } from '../../service
 import { formatDayMonth, formatOneDecimal } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
 import { OpponentsMeter } from '../top5/charts';
-import { IngredientBars, signed } from '../top5/panels';
+import { IngredientBars, PerNinetyNote, signed } from '../top5/panels';
 import { OpponentsInfo, formatStatGrouped } from '../top5/shared';
+import { statValueText, whyValues } from '../../services/statText';
+import { ingredientScaleMax } from '../../services/scoresService';
 
 // Parts the player page and the club page share, so the two pages stay alike.
 
@@ -30,16 +32,19 @@ export function clubRankText(rank: number, view: string): string {
   return t(`clubPage.rank.${leagueCodeOfView(view) ?? 'europe'}`, { rank });
 }
 
-/** The five season stats, one tile each. */
-export function StatTiles({ keys, label, stats }: { keys: string[]; label: (key: string) => string; stats: Record<string, string | number | null> }) {
+/**
+ * The season stats, one tile each. Under rules v3.1 (`tabId` given) there are as many tiles as the file's block gives,
+ * each written by its key; otherwise the five stats of older files, as before.
+ */
+export function StatTiles({ keys, label, stats, tabId }: { keys: string[]; label: (key: string) => string; stats: Record<string, string | number | null>; tabId?: string }) {
   return (
     <section aria-labelledby="stats-heading" className="mb-4">
       <h2 id="stats-heading" className="sr-only">{t('playerPage.stats.heading')}</h2>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <dl className={`grid grid-cols-2 gap-3 sm:grid-cols-3 ${tabId && keys.length >= 6 ? 'lg:grid-cols-6' : 'lg:grid-cols-5'}`}>
         {keys.map(key => (
           <div key={key} className={`${CARD} min-w-0`}>
             <dt className="text-[11px] leading-tight text-gray-400">{label(key)}</dt>
-            <dd className="mt-1 text-2xl font-bold tabular-nums text-white">{formatStatGrouped(stats[key] ?? null)}</dd>
+            <dd className="mt-1 text-2xl font-bold tabular-nums text-white">{tabId ? statValueText(tabId, key, stats[key] ?? null, true) : formatStatGrouped(stats[key] ?? null)}</dd>
           </div>
         ))}
       </dl>
@@ -48,7 +53,7 @@ export function StatTiles({ keys, label, stats }: { keys: string[]; label: (key:
 }
 
 /** "Why this score": the ingredient bars, then (clubs) the Champions League adjustment, then "Opponents faced". */
-export function WhyThisScore({ ingredients, list, colour, noun, opponents, adjustment }: {
+export function WhyThisScore({ ingredients, list, colour, noun, opponents, adjustment, v31 }: {
   ingredients: Ingredient[];
   list: ScoreList;
   colour: string;
@@ -56,15 +61,22 @@ export function WhyThisScore({ ingredients, list, colour, noun, opponents, adjus
   opponents: { opponentsFaced?: string; opponentsFacedCode?: string };
   /** Champions League points added or taken away; leave out for a page that has none. */
   adjustment?: number | null;
+  /** Rules v3.1 only: the entry's stats block, its scale and its category, for the real values and the scale. */
+  v31?: { tabId: string; stats: Record<string, string | number | null>; ingredientMax?: number };
 }) {
   const hasAdjustment = adjustment !== null && adjustment !== undefined;
+  const max = v31 ? ingredientScaleMax(v31.ingredientMax, ingredients) : undefined;
+  const values = v31 ? whyValues(v31.tabId, ingredients, list, v31.stats) : undefined;
   return (
     <section className={`${CARD} min-w-0`} aria-labelledby="why-heading">
       <h2 id="why-heading" className="text-display mb-3 text-base text-white">{t('playerPage.why.heading')}</h2>
       {ingredients.length === 0 ? (
         <p className="text-sm text-gray-400">{t('common.noCurrentData')}</p>
       ) : (
-        <IngredientBars ingredients={ingredients} list={list} colour={colour} />
+        <>
+          <IngredientBars ingredients={ingredients} list={list} colour={colour} max={max} values={values} />
+          {v31 && v31.tabId !== 'clubs' && <PerNinetyNote />}
+        </>
       )}
       {hasAdjustment && (
         <p className="mt-3 flex items-baseline justify-between gap-3 border-t border-[#2a2c33] pt-3 text-sm">
@@ -72,7 +84,11 @@ export function WhyThisScore({ ingredients, list, colour, noun, opponents, adjus
           <span className="font-bold tabular-nums text-white">{signed(adjustment)}</span>
         </p>
       )}
-      <p className="mt-3 text-xs text-gray-400">{t(hasAdjustment ? 'whyPanel.noteWithAdjustment' : 'whyPanel.note', { noun })}</p>
+      <p className="mt-3 text-xs text-gray-400">
+        {max !== undefined
+          ? t(hasAdjustment ? 'whyPanel.noteWithAdjustmentMax' : 'whyPanel.noteMax', { noun, max })
+          : t(hasAdjustment ? 'whyPanel.noteWithAdjustment' : 'whyPanel.note', { noun })}
+      </p>
       <div className="mt-4 border-t border-[#2a2c33] pt-3">
         <p className="mb-1 text-[11px] text-gray-400">{t('common.opponentsFaced')}<OpponentsInfo largeTarget /></p>
         <OpponentsMeter level={opponentsFacedOf(opponents)} colour={colour} />

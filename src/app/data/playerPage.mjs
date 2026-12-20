@@ -164,6 +164,7 @@ const WORKED_OUT = {
   successfulDribbles: 'dribbles', passAccuracyPct: 'passAccuracy',
   tackles: 'tackles', interceptions: 'interceptions', duelsWonPct: 'duelsWonPct', blocks: 'blocks', teamCleanSheets: 'teamCleanSheets',
   saves: 'saves', savePct: 'savePct', cleanSheets: 'cleanSheets',
+  goalsConceded: 'goalsConceded',
 };
 
 /**
@@ -171,10 +172,17 @@ const WORKED_OUT = {
  * (never the "did not play" rows): { statKey: number }, only for the keys that can be.
  * A percentage is one decimal. A match with no figure for a stat is left out of it.
  */
-export function workedOutStats(role, matches) {
+export function workedOutStats(role, matches, keys = STAT_KEYS[role]) {
   const played = matches.filter(m => !m.didNotPlay);
   const out = {};
-  for (const key of STAT_KEYS[role]) {
+  for (const key of keys) {
+    if (key === 'tacklesInterceptions') {
+      // Rules v3.1 shows tackles + interceptions together: the two totals of his matches added.
+      const total = id => buildSeries(played, METRICS[role].find(m => m.id === id)).total;
+      const [tackles, interceptions] = [total('tackles'), total('interceptions')];
+      if (tackles !== null && interceptions !== null) out[key] = tackles + interceptions;
+      continue;
+    }
     if (key === 'matchesPlayed') {
       if (played.length) out[key] = played.length;
       continue;

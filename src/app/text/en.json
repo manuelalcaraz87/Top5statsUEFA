@@ -129,6 +129,64 @@
       "matchesPlayed": "Matches played"
     }
   },
+  "statsV31": {
+    "clubs": {
+      "pointsPerGame": "Points per game",
+      "goalDifferencePerGame": "Goal difference per game",
+      "xgDiffPerGame": "Expected goals difference per game",
+      "sotDiffPerGame": "Shots on target difference per game",
+      "lastFivePoints": "Points from the last five",
+      "matchesPlayed": "Matches played"
+    },
+    "strikers": {
+      "goals": "Goals",
+      "assists": "Assists",
+      "shotsOnTarget": "Shots on target",
+      "shots": "Shots",
+      "keyPasses": "Key passes",
+      "minutesPlayed": "Minutes played"
+    },
+    "creators": {
+      "assists": "Assists",
+      "keyPasses": "Key passes",
+      "successfulDribbles": "Successful dribbles",
+      "passAccuracyPct": "Pass accuracy",
+      "minutesPlayed": "Minutes played"
+    },
+    "defenders": {
+      "tacklesInterceptions": "Tackles + interceptions",
+      "duelsWonPct": "Duels won %",
+      "goalsConcededOnPitchPer90": "Team goals conceded per 90 while on the pitch",
+      "blocks": "Blocks",
+      "foulsCards": "Fouls + cards",
+      "minutesPlayed": "Minutes played"
+    },
+    "goalkeepers": {
+      "saves": "Saves",
+      "savePct": "Save %",
+      "goalsConceded": "Goals conceded",
+      "cleanSheets": "Clean sheets",
+      "matchesPlayed": "Matches played",
+      "minutesPlayed": "Minutes played"
+    }
+  },
+  "statsV31Short": {
+    "clubs": {
+      "goalDifferencePerGame": "Goal diff. per game",
+      "xgDiffPerGame": "Exp. goals diff. per game",
+      "sotDiffPerGame": "Shots on target diff. per game",
+      "lastFivePoints": "Last five points"
+    },
+    "defenders": {
+            "goalsConcededOnPitchPer90": "Team conceded per 90 on pitch"
+    }
+  },
+  "explanationsV31": {
+    "cardTotals": "The cards show season totals; the score itself is calculated per 90 minutes."
+  },
+  "howItWorksV31": {
+    "strikers": "We score strikers on goals (a penalty counts half), then assists, shots on target, shots and key passes, all per 90 minutes. Actions against tougher opponents and in tougher leagues count for more, and every player starts with five matches of average play, so a hot week cannot put him on top. Last season's typical striker scores 50 and last season's best 90."
+  },
   "ordinal": {
     "one": "{ordinal}st",
     "two": "{ordinal}nd",
@@ -322,7 +380,8 @@
     "includesUpTo": "Includes matches up to {date}",
     "updatedHourly": "Updated hourly after matches · last check {time}",
     "weight": "{value}%",
-    "outOf100": "{score} out of 100"
+    "outOf100": "{score} out of 100",
+    "outOfMax": "{score} out of {max}"
   },
   "opponents": {
     "easy": "Easy",
@@ -352,6 +411,14 @@
     "adjustmentDown": "−{value} points",
     "note": "Each bar runs from 0 to 100. The grey mark is 50, last season's typical {noun} on that measure.",
     "radarLegend": "Dashed ring = typical 50",
+    "per90": "Scores are calculated per 90 minutes.",
+    "valueOfScore": "{value} · {weight} of score",
+    "noteMax": "Each bar runs from 0 to {max}. The grey mark is 50, last season's typical {noun} on that measure.",
+    "noteWithAdjustmentMax": "Each bar runs from 0 to {max}. The grey mark is 50, last season's typical {noun} on that measure. The Champions League adjustment is added after the bars are weighted.",
+    "radarNoteMax": "Each axis runs from 0 at the centre to {max} at the edge. The dashed ring is 50, last season's typical {role} on that measure.",
+    "radarNoteWithAdjustmentMax": "Each axis runs from 0 at the centre to {max} at the edge. The dashed ring is 50, last season's typical {role} on that measure. The Champions League adjustment is added after the axes are weighted.",
+    "radarLegendOver": "Dashed ring = typical 50 · thin ring = 100",
+    "radarDescriptionMax": "Spider graph of the top five, with {name} chosen. Each axis runs from 0 to {max}: {values}.",
     "radarDescription": "Spider graph of the top five, with {name} chosen. Each axis runs from 0 to 100: {values}.",
     "radarValue": "{name}, {weight} of the score: {score}",
     "chipsLabel": "Choose which entry the graph highlights",

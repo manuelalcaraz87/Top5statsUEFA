@@ -66,6 +66,8 @@ export interface ScoreEntry {
   stats: Record<string, string | number | null>;
   /** What the score is made of, in the file's order, of any length. Missing in older copies of the file. */
   ingredients?: Ingredient[];
+  /** Rules v3.1: the top of the ingredient scale (120, 99 or 100). Missing under older rules: the scale is 0 to 100. */
+  ingredientMax?: number;
   /** Clubs in the "overall" list only: Champions League points added or removed; null when none. */
   championsLeagueAdjustment?: number | null;
   /** Current streak badges. Missing in older copies of the file. */
@@ -104,7 +106,7 @@ export interface ClubLeaders {
 }
 
 export interface ScoresFile {
-  /** "3.0" in every file made under rules v3.0; missing in v2.5 files. */
+  /** "3.0" or "3.1" in every file made under those rules; missing in v2.5 files. */
   rulesVersion?: string;
   generatedAt: string;
   /** UTC ISO time of the kick-off of the latest match included. Missing in older copies of the file. */
@@ -175,14 +177,30 @@ export function leagueIdForList(list: ScoreList): string | null {
 // also read from its data as a fallback: a club entry with an expected-goals-
 // difference ingredient (xgDiffPerGame) means v3.0; v2.5 clubs never have one.
 
-export type RulesVersion = '2.5' | '3.0';
+export type RulesVersion = '2.5' | '3.0' | '3.1';
+
+/** True when the rules are v3.1 (the stats block of v3.1: totals on cards, rates in "Why"). Later rules read as 3.1 too. */
+export function isV31(rules: RulesVersion | undefined): boolean {
+  return rules === '3.1';
+}
+
+/** The top of the ingredient scale: the file's own number, else 100 (or higher when a score is higher, so nothing is cut off). */
+export function ingredientScaleMax(max: number | null | undefined, ingredients: Ingredient[] | null | undefined): number {
+  if (typeof max === 'number' && Number.isFinite(max) && max > 0) return max;
+  return Math.max(100, ...(ingredients ?? []).map(i => (Number.isFinite(i.score) ? Math.ceil(i.score) : 0)));
+}
 
 const V3_CLUB_INGREDIENT = 'xgDiffPerGame';
 const rulesByFile = new WeakMap<ScoresFile, RulesVersion>();
 
 /** The rules of a player page file or a club page file: its own rulesVersion field, nothing else. */
 export function rulesVersionOfPageFile(file: { rulesVersion?: string } | null | undefined): RulesVersion {
-  return file?.rulesVersion === '3.0' ? '3.0' : '2.5';
+  // "major.minor" read as two numbers: 3.1 and anything newer use the newest texts this site knows, never the oldest.
+  const match = /^(\d+)\.(\d+)/.exec(String(file?.rulesVersion ?? ''));
+  if (!match) return '2.5';
+  const [major, minor] = [Number(match[1]), Number(match[2])];
+  if (major > 3 || (major === 3 && minor >= 1)) return '3.1';
+  return major === 3 ? '3.0' : '2.5';
 }
 
 export function rulesVersionOf(file: ScoresFile | null | undefined): RulesVersion {
@@ -371,7 +389,7 @@ export function useFastScoresChecks(active: boolean): void {
 
 export function useScores(): { scores: ScoresFile | null; loading: boolean } {
   // Re-renders whenever a new file replaces the loaded one.
-  const scores = useSyncExternalStore(subscribe, getLoadedScores);
+  const scores = useSyncExternalStore(subscribe, getLoadedScores, getLoadedScores);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
