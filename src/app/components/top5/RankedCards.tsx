@@ -56,6 +56,8 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
       <ol className="space-y-3">
         {entries.map((entry, index) => {
           const isChosen = index === chosenIndex;
+          // A competition's clubs carry the scores file's own rank; the home lists are numbered by place.
+          const rank = entry.fileRank ?? index + 1;
           const choose = () => setChosenKey(entry.key);
           // Clicking anywhere on the card chooses it, except on a link or the info button.
           const onCardClick = (e: MouseEvent) => {
@@ -92,10 +94,10 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
                         : { backgroundColor: '#2a2c33', color: '#e5e7eb' }
                     }
                   >
-                    <span className="sr-only">{t('rankedCards.rankLabel', { rank: index + 1 })}</span>
-                    <span aria-hidden="true">{index + 1}</span>
+                    <span className="sr-only">{t('rankedCards.rankLabel', { rank })}</span>
+                    <span aria-hidden="true">{rank}</span>
                   </span>
-                  <RankMarker entry={entry} category={category} rank={index + 1} />
+                  <RankMarker entry={entry} category={category} rank={rank} />
                 </span>
 
                 <div className="min-w-0">

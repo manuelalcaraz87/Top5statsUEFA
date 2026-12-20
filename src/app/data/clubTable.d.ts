@@ -1,5 +1,7 @@
 export type ClubOrder = 'score' | 'points';
 export interface ClubRowEntry {
+  /** The scores file's own rank for this club in this list; missing when the file has none. */
+  fileRank?: number | null;
   top5Score: number | null;
   position?: number | null;
   played?: number | null;

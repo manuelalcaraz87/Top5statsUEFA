@@ -48,6 +48,45 @@ const pair = top5Rows([club('X', 1, 60, 10, '3–1–0', 9, 2, 1), club('Y', 2, 
 check('goal difference comes before goals scored (X +7 beats Y +4 although Y scored more)', names(orderRows(pair, 'points')) === 'XY' && names(orderRows(pair, 'score')) === 'YX');
 check('any number of stats: extra stat columns change nothing', names(orderRows(top5Rows(table.map(c => ({ ...c, stats: [...c.stats, 1, 2, 3] }))), 'points')) === 'ABCDEGFH');
 
+// ── Equal displayed scores: rank and order come from the scores file ──────
+// The file ranks on the unrounded score, so two clubs can show the same rounded score and
+// still be ranked one above the other. Rank and order must follow the file, whatever order
+// the live table lists the clubs in. (Real case, Champions League list: VfB Stuttgart is 19th and
+// Club Brugge KV 20th, both 48.7, while the live table has Brugge, 15th, above Stuttgart, 23rd.)
+const filed = (name, fileRank, top5Score, position, points, gf, ga) => ({ ...club(name, position, top5Score, points, '3–0–3', gf, ga, 1), fileRank });
+const ucl = [
+  filed('Sporting CP', 10, 60.3, 8, 11, 10, 6),
+  filed('Aston Villa', 11, 60.3, 10, 10, 13, 8),
+  filed('Club Brugge KV', 20, 48.7, 15, 9, 12, 12),   // table position 15, file rank 20
+  filed('VfB Stuttgart', 19, 48.7, 23, 7, 7, 7),      // table position 23, file rank 19
+  filed('Lille', 18, 44.9, 27, 7, 7, 11),
+];
+const uclRows = top5Rows(ucl);
+check('Stuttgart (file rank 19) is above Club Brugge (20) although both show 48.7 and the table lists Brugge first',
+  uclRows.map(r => r.entry.name).join('|') === 'Sporting CP|Aston Villa|Lille|VfB Stuttgart|Club Brugge KV');
+check('their ranks are the file\'s ranks (19 and 20), not recomputed', same(uclRows.map(r => r.rank), [10, 11, 18, 19, 20]));
+check('the same in the other order of the input', same(top5Rows([...ucl].reverse()).map(r => [r.entry.name, r.rank]), uclRows.map(r => [r.entry.name, r.rank])));
+check('the Top5 Score order is the file order', same(orderRows(uclRows, 'score').map(r => r.rank), [10, 11, 18, 19, 20]));
+check('Points order keeps each club\'s file rank (Brugge 9 points above Stuttgart 7 and Lille 7; Stuttgart ahead of Lille on goal difference)',
+  same(orderRows(uclRows, 'points').map(r => [r.entry.name, r.rank]), [['Sporting CP', 10], ['Aston Villa', 11], ['Club Brugge KV', 20], ['VfB Stuttgart', 19], ['Lille', 18]]));
+check('Points order: two clubs equal on points, difference and goals keep the file order (Stuttgart before Brugge)',
+  same(orderRows(top5Rows([filed('Club Brugge KV', 20, 48.7, 15, 9, 7, 7), filed('VfB Stuttgart', 19, 48.7, 23, 9, 7, 7)]), 'points').map(r => r.entry.name), ['VfB Stuttgart', 'Club Brugge KV']));
+// La Liga: Levante (16th) and Celta Vigo (17th) both show 39.9.
+const liga = top5Rows([filed('Celta Vigo', 17, 39.9, 12, 13, 13, 15), filed('Levante', 16, 39.9, 16, 11, 12, 20)]);
+check('La Liga pair on 39.9: Levante 16th above Celta Vigo 17th, as in the file', same(liga.map(r => [r.entry.name, r.rank]), [['Levante', 16], ['Celta Vigo', 17]]));
+check('file ranks are kept even when a club of the list is missing from the table (no renumbering)', same(top5Rows([filed('X', 3, 70, 1, 5, 1, 0), filed('Y', 5, 60, 2, 4, 1, 0)]).map(r => r.rank), [3, 5]));
+
+// The real scores file, when given (SCORES_FILE=path/to/scores.json): every list, clubs shuffled, must come back in the file's order and rank.
+if (process.env.SCORES_FILE) {
+  const file = JSON.parse(readFileSync(process.env.SCORES_FILE, 'utf8'));
+  for (const [list, entries] of Object.entries(file.categories.club)) {
+    const clubs = entries.map(e => ({ name: e.name, top5Score: e.score, fileRank: e.rank, stats: [e.stats?.points ?? null, e.stats?.wonDrawnLost ?? null, e.stats?.goalsScored ?? null, e.stats?.goalsConceded ?? null, null] }));
+    const shuffled = clubs.map((c, i) => ({ c, k: (i * 7919) % 101 })).sort((a, b) => a.k - b.k).map(x => x.c);
+    const out = top5Rows(shuffled);
+    check(`real file, ${list}: ${entries.length} clubs come back in the file's order with the file's ranks`, same(out.map(r => [r.entry.name, r.rank]), entries.map(e => [e.name, e.rank])));
+  }
+}
+
 // ── No header is a sort control ─────────────────────────────────────────────
 const exported = Object.keys(clubTable).sort().join();
 check('the module offers no per-column sorting', !/sort|nextSort|ariaSort|firstDirection/i.test(exported.replace('orderRows', '')));

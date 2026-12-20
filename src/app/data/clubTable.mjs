@@ -10,13 +10,21 @@ export const TOP_CLUBS = 5;
 
 const numberOrNull = value => (typeof value === 'number' && Number.isFinite(value) ? value : null);
 
-/** Clubs in Top5 order (highest score first; clubs without a score last; equal scores keep the order given), with their Top5 rank. */
+/**
+ * Clubs in Top5 order, with their Top5 rank. The scores file has already ranked
+ * the clubs (its rank and list order, which use the unrounded score), so an
+ * entry that carries `fileRank` is ordered and numbered by it and never by the
+ * rounded score shown. Only entries without a file rank (older data) fall back to
+ * highest score first, clubs without a score last, equal scores in the order given.
+ */
 export function top5Rows(entries) {
   const sorted = entries
-    .map((entry, i) => ({ entry, i, score: numberOrNull(entry.top5Score) }))
-    .sort((a, b) => (a.score === null) - (b.score === null) || (b.score ?? 0) - (a.score ?? 0) || a.i - b.i);
+    .map((entry, i) => ({ entry, i, score: numberOrNull(entry.top5Score), file: numberOrNull(entry.fileRank) }))
+    .sort((a, b) => (a.file === null) - (b.file === null)
+      || (a.file !== null ? a.file - b.file : (a.score === null) - (b.score === null) || (b.score ?? 0) - (a.score ?? 0))
+      || a.i - b.i);
   let rank = 0;
-  return sorted.map(({ entry, score }) => ({ entry, rank: score === null ? null : ++rank }));
+  return sorted.map(({ entry, score, file }) => ({ entry, rank: file !== null ? file : score === null ? null : ++rank }));
 }
 
 /** Matches played, from a "won–drawn–lost" record such as "17–0–1"; null when it cannot be read. */

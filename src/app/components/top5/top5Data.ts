@@ -34,6 +34,8 @@ export interface Top5Entry {
   stats: StatValue[];
   /** True when the scores file marks this entry "few matches" (Champions League lists, rules v3.0); false or missing: no mark. */
   fewMatches?: boolean;
+  /** Clubs on a competition page: the scores file's own rank for the club in this competition's list (the Top5 rank); null or missing when the file has none. */
+  fileRank?: number | null;
   /** Clubs on a competition page: the club's place in that competition's table (1 = top); null or missing when unknown. */
   position?: number | null;
   /** Clubs on a competition page: matches played in that competition; null or missing when unknown. */
@@ -196,6 +198,7 @@ function clubsFromFile(scores: ScoresFile | null, league: Top5League, listKey: S
         fewMatches: e.fewMatches === true,
         opponentsFaced: opponentsFacedOf(e),
         played: playedFromRecord(e.stats?.wonDrawnLost),
+        fileRank: e.rank,
         ingredients: e.ingredients ?? null,
         clAdjustment: e.championsLeagueAdjustment ?? null,
         stats: [points, e.stats?.wonDrawnLost ?? null, scored, conceded, fileNumber(e.stats?.cleanSheets)],
@@ -266,6 +269,7 @@ export function useTop5Data(league?: Top5League): Record<CategoryId, CategoryDat
         fewMatches: hit?.fewMatches === true,
         opponentsFaced: opponentsFacedOf(hit),
         position: s.position,
+        fileRank: hit?.rank ?? null,
         played: s.played,
         ingredients: hit?.ingredients ?? null,
         clAdjustment: hit?.championsLeagueAdjustment ?? null,
