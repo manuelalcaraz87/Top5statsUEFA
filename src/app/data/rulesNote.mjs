@@ -5,9 +5,8 @@
 // The note is shown when the scores file loaded is made under rules v3.1, from the day
 // below and for 14 days; a visitor can close it for good (a new day shows it again).
 //
-// PLACEHOLDER, TO BE FILLED IN: the owner gives the day the data switches to rules v3.1.
-// Until then it is empty, so the note stays hidden (it must never show a made-up day).
-export const RULES_UPDATED_ON = '';
+// The data switched to rules v3.1 on 20 Dec 2026 (UTC). Empty would hide the note (it must never show a made-up day).
+export const RULES_UPDATED_ON = '2026-12-20';
 
 // The day of the earlier switch, to rules v3.0. Files still made under v3.0 keep showing their note for it.
 export const RULES_V30_UPDATED_ON = '2026-12-20';
