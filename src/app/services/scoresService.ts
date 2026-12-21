@@ -184,10 +184,18 @@ export function isV31(rules: RulesVersion | undefined): boolean {
   return rules === '3.1';
 }
 
-/** The top of the ingredient scale: the file's own number, else 100 (or higher when a score is higher, so nothing is cut off). */
-export function ingredientScaleMax(max: number | null | undefined, ingredients: Ingredient[] | null | undefined): number {
-  if (typeof max === 'number' && Number.isFinite(max) && max > 0) return max;
-  return Math.max(100, ...(ingredients ?? []).map(i => (Number.isFinite(i.score) ? Math.ceil(i.score) : 0)));
+/**
+ * An ingredient score as the site shows and draws it, always on a 0 to 100 scale. Scores up to 50 are shown as they are;
+ * above 50 they are stretched (or squeezed) so that the file's ingredientMax reads 100:
+ *   shown = 50 + (score - 50) x 50 / (ingredientMax - 50).
+ * ingredientMax 100 changes nothing; without ingredientMax (or one that is 50 or less) nothing is changed either.
+ * Order between players is kept exactly. Only for display: the file's scores, ranks and Top5 Scores are never touched.
+ */
+export function displayIngredientScore(score: number, ingredientMax: number | null | undefined): number {
+  if (!Number.isFinite(score)) return score;
+  if (typeof ingredientMax !== 'number' || !Number.isFinite(ingredientMax) || ingredientMax <= 50) return score;
+  if (score <= 50) return score;
+  return 50 + ((score - 50) * 50) / (ingredientMax - 50);
 }
 
 const V3_CLUB_INGREDIENT = 'xgDiffPerGame';

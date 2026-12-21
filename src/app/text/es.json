@@ -379,8 +379,7 @@
     "includesUpTo": "Incluye partidos hasta {date}",
     "updatedHourly": "Se actualiza cada hora después de los partidos · última revisión {time}",
     "weight": "{value}%",
-    "outOf100": "{score} de 100",
-    "outOfMax": "{score} de {max}"
+    "outOf100": "{score} de 100"
   },
   "opponents": {
     "easy": "Fáciles",
@@ -418,17 +417,11 @@
     "radarLegend": "Anillo punteado = lo típico, 50",
     "per90": "Las calificaciones se calculan cada 90 minutos.",
     "valueOfScore": "{value} · {weight} de la calificación",
-    "noteMax": "Cada barra va de 0 a {max}. La marca gris es 50, el {noun} típico de la temporada pasada en ese rubro.",
-    "noteWithAdjustmentMax": "Cada barra va de 0 a {max}. La marca gris es 50, el {noun} típico de la temporada pasada en ese rubro. El ajuste por Champions League se suma después de ponderar las barras.",
-    "radarNoteMax": "Cada eje va de 0 en el centro a {max} en el borde. El anillo punteado es 50, el {role} típico de la temporada pasada en ese rubro.",
-    "radarNoteWithAdjustmentMax": "Cada eje va de 0 en el centro a {max} en el borde. El anillo punteado es 50, el {role} típico de la temporada pasada en ese rubro. El ajuste por Champions League se suma después de ponderar los ejes.",
-    "radarLegendOver": "Anillo punteado = lo típico, 50 · anillo delgado = 100",
-    "radarDescriptionMax": "Gráfica de araña de los cinco mejores. Selección actual: {name}. Cada eje va de 0 a {max}: {values}.",
     "radarDescription": "Gráfica de araña de los cinco mejores. Selección actual: {name}. Cada eje va de 0 a 100: {values}.",
     "radarValue": "{name}, {weight} de la calificación: {score}",
     "chipsLabel": "Elige a quién resaltar en la gráfica",
-    "radarNote": "Cada eje va de 0 en el centro a 100 en el borde. El anillo es 50, el {role} típico de la temporada pasada en ese rubro.",
-    "radarNoteWithAdjustment": "Cada eje va de 0 en el centro a 100 en el borde. El anillo es 50, el {role} típico de la temporada pasada en ese rubro. El ajuste por Champions League se suma después de ponderar los ejes.",
+    "radarNote": "Cada eje va de 0 en el centro a 100 en el borde. El anillo punteado es 50, el {role} típico de la temporada pasada en ese rubro.",
+    "radarNoteWithAdjustment": "Cada eje va de 0 en el centro a 100 en el borde. El anillo punteado es 50, el {role} típico de la temporada pasada en ese rubro. El ajuste por Champions League se suma después de ponderar los ejes.",
     "noteWithAdjustment": "Cada barra va de 0 a 100. La marca gris es 50, el {noun} típico de la temporada pasada en ese rubro. El ajuste por Champions League se suma después de ponderar las barras."
   },
   "streakBadge": {

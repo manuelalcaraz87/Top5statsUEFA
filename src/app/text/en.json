@@ -381,8 +381,7 @@
     "includesUpTo": "Includes matches up to {date}",
     "updatedHourly": "Updated hourly after matches · last check {time}",
     "weight": "{value}%",
-    "outOf100": "{score} out of 100",
-    "outOfMax": "{score} out of {max}"
+    "outOf100": "{score} out of 100"
   },
   "opponents": {
     "easy": "Easy",
@@ -414,17 +413,11 @@
     "radarLegend": "Dashed ring = typical 50",
     "per90": "Scores are calculated per 90 minutes.",
     "valueOfScore": "{value} · {weight} of score",
-    "noteMax": "Each bar runs from 0 to {max}. The grey mark is 50, last season's typical {noun} on that measure.",
-    "noteWithAdjustmentMax": "Each bar runs from 0 to {max}. The grey mark is 50, last season's typical {noun} on that measure. The Champions League adjustment is added after the bars are weighted.",
-    "radarNoteMax": "Each axis runs from 0 at the centre to {max} at the edge. The dashed ring is 50, last season's typical {role} on that measure.",
-    "radarNoteWithAdjustmentMax": "Each axis runs from 0 at the centre to {max} at the edge. The dashed ring is 50, last season's typical {role} on that measure. The Champions League adjustment is added after the axes are weighted.",
-    "radarLegendOver": "Dashed ring = typical 50 · thin ring = 100",
-    "radarDescriptionMax": "Spider graph of the top five, with {name} chosen. Each axis runs from 0 to {max}: {values}.",
     "radarDescription": "Spider graph of the top five, with {name} chosen. Each axis runs from 0 to 100: {values}.",
     "radarValue": "{name}, {weight} of the score: {score}",
     "chipsLabel": "Choose which entry the graph highlights",
-    "radarNote": "Each axis runs from 0 at the centre to 100 at the edge. The ring is 50, last season's typical {role} on that measure.",
-    "radarNoteWithAdjustment": "Each axis runs from 0 at the centre to 100 at the edge. The ring is 50, last season's typical {role} on that measure. The Champions League adjustment is added after the axes are weighted.",
+    "radarNote": "Each axis runs from 0 at the centre to 100 at the edge. The dashed ring is 50, last season's typical {role} on that measure.",
+    "radarNoteWithAdjustment": "Each axis runs from 0 at the centre to 100 at the edge. The dashed ring is 50, last season's typical {role} on that measure. The Champions League adjustment is added after the axes are weighted.",
     "noteWithAdjustment": "Each bar runs from 0 to 100. The grey mark is 50, last season's typical {noun} on that measure. The Champions League adjustment is added after the bars are weighted."
   },
   "streakBadge": {
