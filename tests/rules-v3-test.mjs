@@ -419,8 +419,11 @@ try {
   }
 
   // ── The note under v3.1 ─────────────────────────────────────────────────────
-  check('the v3.1 note day is an empty, marked placeholder until the owner gives it (nothing is shown meanwhile); v3.0 keeps its day',
-    RULES_UPDATED_ON === '' && noteDayFor('3.1') === '' && noteDayFor('3.0') === RULES_V30_UPDATED_ON && !noteHtml('en', '3.1', undefined, new Date('2027-01-06T10:00:00Z')));
+  check('the v3.1 note day is 20 Dec 2026, shown for 14 days (not on the 14th day after, not before); v3.0 keeps its day; an empty day shows nothing',
+    RULES_UPDATED_ON === '2026-12-20' && noteDayFor('3.1') === '2026-12-20' && noteDayFor('3.0') === RULES_V30_UPDATED_ON
+    && noteIsDue(RULES_UPDATED_ON, new Date('2026-12-20T00:00:00Z')) && noteIsDue(RULES_UPDATED_ON, new Date('2027-01-02T23:59:59Z'))
+    && !noteIsDue(RULES_UPDATED_ON, new Date('2027-01-03T00:00:00Z')) && !noteIsDue(RULES_UPDATED_ON, new Date('2026-12-19T23:59:59Z'))
+    && !noteHtml('en', '3.1', '', new Date('2026-12-21T10:00:00Z')));
   for (const language of ['en', 'es']) {
     const html = flat(noteHtml(language, '3.1', '2027-01-05', new Date('2027-01-06T10:00:00Z')));
     const when = inLanguage(language, () => formatDate(language, '2027-01-05T12:00:00Z', true));
