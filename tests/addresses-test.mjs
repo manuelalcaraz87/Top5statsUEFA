@@ -2,7 +2,7 @@
 // Run after the build and scripts/make-pages.mjs:   node tests/addresses-test.mjs
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { allAddresses, parseAddress, parseEntityAddress, pageInfo, entityPageInfo, entityPath, publicPath, twinPath, ENTITY_KINDS, LANGUAGES, SITE_URL } from '../src/app/data/addresses.mjs';
+import { allAddresses, INFO_PAGES, infoAddresses, infoPageInfo, parseInfoAddress, parseAddress, parseEntityAddress, pageInfo, entityPageInfo, entityPath, publicPath, twinPath, ENTITY_KINDS, LANGUAGES, SITE_URL } from '../src/app/data/addresses.mjs';
 import { languageOfPath, t } from '../src/app/text/text.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -47,6 +47,19 @@ for (const language of LANGUAGES) {
       info.canonical === SITE_URL + path && headOk(read(path), language, info));
   }
 }
+// The information pages: one address per language, each with its own head, and the two are twins.
+check('the information pages are in the list, with a Spanish twin', infoAddresses('en').join() === '/how-it-works/' && infoAddresses('es').join() === '/como-funciona/' &&
+  twinPath('/how-it-works/', 'en', 'es') === '/es/como-funciona/' && twinPath('/como-funciona/', 'es', 'en') === '/how-it-works/' &&
+  parseInfoAddress('/como-funciona/', 'es')?.id === 'howItWorks' && parseInfoAddress('/how-it-works/', 'es') === null && parseAddress('/how-it-works/', 'en') === null);
+for (const language of LANGUAGES) {
+  for (const { id } of INFO_PAGES) {
+    const info = infoPageInfo(id, language);
+    const path = publicPath(infoAddresses(language)[INFO_PAGES.findIndex(p => p.id === id)], language);
+    check(`${path} has a generated page with its own language, title, description and links`,
+      info.canonical === SITE_URL + path && headOk(read(path), language, info) && info.title !== pageInfoHome(language));
+  }
+}
+function pageInfoHome(language) { return t('pages.homeTitle', {}, language); }
 // Every player and club in the two indexes has its own generated page in both languages.
 for (const { kind, index, list } of ENTITY_KINDS) {
   const file = dist + 'data/' + index;

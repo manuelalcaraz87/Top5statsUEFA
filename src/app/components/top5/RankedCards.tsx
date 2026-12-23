@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { EntityLink } from '../EntityLink';
+import { PhoneLabel } from '../PhoneLabel';
 import { LeagueBadge } from '../LeagueBadge';
 import { OpponentsMeter, ScoreRing, ThinBar, statBarFractions } from './charts';
 import { WherePanel, WhyPanel } from './panels';
@@ -146,7 +147,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
                   {columns.map((column, i) => (
                     <div key={column.key} className="flex min-w-0 flex-col">
                       {/* The name takes any spare height, so the numbers in a row line up. */}
-                      <dt className="min-h-[2.1em] grow text-[11px] leading-tight text-gray-400" title={column.label}>{v31 ? column.short : column.label}</dt>
+                      <dt className="min-h-[2.1em] grow text-[11px] leading-tight text-gray-400" title={column.label}>{v31 ? column.short : <PhoneLabel full={column.label} short={column.short} />}</dt>
                       <dd className="mt-0.5 whitespace-nowrap text-lg font-bold tabular-nums leading-tight text-white">
                         {formatCell(category.id, column, rows[index][i], v31)}
                       </dd>

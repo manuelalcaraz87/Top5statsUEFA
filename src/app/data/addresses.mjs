@@ -132,8 +132,44 @@ export function entityPageInfo(kind, addressName, name, language = pageLanguage(
   };
 }
 
+// ── Information pages ───────────────────────────────────────────────────────
+// Pages that belong to no league and no tab. One address per language, each with its own words.
+
+export const INFO_PAGES = [
+  { id: 'howItWorks', slugs: { en: 'how-it-works', es: 'como-funciona' } },
+];
+
+/** Path like "/how-it-works/" (without the language's prefix). */
+export function infoPath(id, language = pageLanguage()) {
+  return `/${INFO_PAGES.find(p => p.id === id).slugs[language]}/`;
+}
+
+/** Every information page's address in one language, each ending in a slash (without the language's prefix). */
+export function infoAddresses(language = pageLanguage()) {
+  return INFO_PAGES.map(p => infoPath(p.id, language));
+}
+
+/** Turns a URL path into { id }, or null if it is not an information page. */
+export function parseInfoAddress(pathname, language = pageLanguage()) {
+  const parts = pathname.split('/').filter(Boolean);
+  if (parts.length !== 1) return null;
+  const page = INFO_PAGES.find(p => p.slugs[language] === parts[0]);
+  return page ? { id: page.id } : null;
+}
+
+/** The head of an information page: its own title and description, canonical link and links to both languages. */
+export function infoPageInfo(id, language = pageLanguage()) {
+  return {
+    title: t(`pages.title.${id}`, {}, language),
+    description: t(`pages.description${id[0].toUpperCase()}${id.slice(1)}`, {}, language),
+    ...headLinks(l => infoPath(id, l), language),
+  };
+}
+
 /** The same page in the other language, with its prefix; the home page when the address is not one of ours. */
 export function twinPath(pathname, from, to) {
+  const info = parseInfoAddress(pathname, from);
+  if (info) return publicPath(infoPath(info.id, to), to);
   const entity = parseEntityAddress(pathname, from);
   if (entity) return publicPath(entityPath(entity.kind, entity.addressName, to), to);
   const address = parseAddress(pathname, from);

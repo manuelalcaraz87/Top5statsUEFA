@@ -2,7 +2,9 @@
   "pages": {
     "homeTitle": "Top5Stats – Estadísticas Top 5 de las ligas europeas",
     "description": "Top5Stats es un sitio independiente que muestra los 5 mejores clubes, delanteros, creadores, defensas y porteros de las 5 principales ligas de Europa y de la Champions League.",
+    "descriptionHowItWorks": "Cómo calcula Top5Stats el Top5 Score, un número de 0 a 100 para cada club y jugador de las cinco grandes ligas de Europa y la Champions League, explicado en palabras sencillas.",
     "title": {
+      "howItWorks": "Cómo funciona el Top5 Score · Top5Stats",
       "league": "{league} · Top5Stats",
       "player": "{name} · Top5 Score · Top5Stats",
       "club": "{name} · Top5Stats",
@@ -52,7 +54,8 @@
     "body": "Estamos preparando la próxima experiencia de día de partido. Vuelve pronto."
   },
   "footer": {
-    "notice": "Top5Stats es un sitio de estadísticas independiente. No está afiliado, avalado ni patrocinado por ninguna liga, club, jugador ni por la UEFA. Todos los nombres se usan únicamente como identificación. Datos: football-data.org, API-Football. Contamos las visitas con Cloudflare Web Analytics, que no usa cookies."
+    "notice": "Top5Stats es un sitio de estadísticas independiente. No está afiliado, avalado ni patrocinado por ninguna liga, club, jugador ni por la UEFA. Todos los nombres se usan únicamente como identificación. Datos: football-data.org, API-Football. Contamos las visitas con Cloudflare Web Analytics, que no usa cookies.",
+    "howItWorks": "Cómo funciona el Top5 Score"
   },
   "common": {
     "close": "Cerrar",
@@ -169,6 +172,10 @@
       "matchesPlayed": "Partidos jugados",
       "minutesPlayed": "Minutos jugados"
     }
+  },
+  "statsShort": {
+    "clubs": { "wonDrawnLost": "Récord G-E-P" },
+    "defenders": { "teamCleanSheets": "Equipo en cero" }
   },
   "statsV31Short": {
     "clubs": {
@@ -405,6 +412,7 @@
     }
   },
   "whyPanel": {
+    "howLink": "Cómo funciona el Top5 Score",
     "title": "Por qué {name} tiene una calificación de {score}",
     "rankLabel": "Número {rank} de la lista.",
     "weightOfScore": "{weight} de la calificación",
@@ -503,6 +511,12 @@
     "sotDiffPerGame": "Diferencia de tiros a gol por partido",
     "sotDiffPerGameChampionsLeague": "Diferencia de tiros a gol por partido en la Champions League"
   },
+  "ingredientsPhone": {
+    "onPitchConceded90": "Recibidos con él cada 90 min",
+    "goalDifferencePerGameChampionsLeague": "Dif. de goles, Champions League",
+    "xgDiffPerGameChampionsLeague": "Dif. de goles esperados, Champions League",
+    "sotDiffPerGameChampionsLeague": "Dif. de tiros a gol, Champions League"
+  },
   "ingredientsShort": {
     "strikerGoals90": "Goles cada 90 min",
     "shots90": "Tiros cada 90 min",
@@ -527,6 +541,67 @@
     "playersLeague": "El jugador típico de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90. Solo cuentan los partidos de este torneo.",
     "clubsChampionsLeague": "Clasificamos a todos los clubes por sus resultados en la Champions League (puntos por partido), diferencia de goles, diferencia de goles esperados y diferencia de tiros a gol, con ajustes por los rivales, y sumamos cinco partidos promedio. El club típico de la Champions League de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90. Solo cuentan los partidos de Champions League, y un club marcado con “Pocos partidos” ha jugado menos de ocho esta temporada.",
     "playersChampionsLeague": "El jugador típico de la Champions League de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90. Solo cuentan los partidos de Champions League. Una calificación marcada con “Pocos partidos” viene de menos de ocho partidos de Champions League de su club esta temporada y todavía puede moverse mucho."
+  },
+  "howItWorksPage": {
+    "heading": "Cómo funciona el Top5 Score",
+    "lead": "Qué significa el número junto a cada club y jugador, y qué no puede decirte.",
+    "whatIs": {
+      "heading": "Qué es el Top5 Score",
+      "body": "El Top5 Score es un número de 0 a 100 para cada club y cada jugador de las cinco grandes ligas de Europa y la Champions League. Pone a los clubes, y a los jugadores de la misma posición, en una misma regla, sin importar en qué liga jueguen.",
+      "scale": "50 es el club o jugador típico de esa posición la temporada pasada. 90 es el mejor de la temporada pasada. Una calificación mayor a 90 es rara: significa que es mejor que cualquiera la temporada pasada.",
+      "drawingLabel": "Una escala de 0 a 100 con el 50 y el 90 marcados",
+      "typical": "El típico de la temporada pasada",
+      "best": "El mejor de la temporada pasada"
+    },
+    "shared": {
+      "heading": "Lo que tienen en común todas las calificaciones",
+      "per90": "Cada 90 minutos. A los jugadores se les mide por lo que hacen cada 90 minutos en la cancha (a los clubes, por lo que hacen por partido), así que jugar menos no los perjudica.",
+      "tougher": "Los rivales y las ligas más duros valen más. Una acción contra un rival fuerte, o en una liga más fuerte, vale más que la misma acción contra uno débil.",
+      "average": "Se suman cinco partidos de juego promedio. Todos empiezan con cinco partidos promedio, así que una semana brillante no puede poner a nadie en la cima. Mientras más juega un club o jugador, menos pesa esto.",
+      "minutes": "Suficientes minutos. Un jugador necesita al menos la mitad de los minutos de su equipo para entrar en la clasificación."
+    },
+    "categories": {
+      "heading": "Las cinco categorías",
+      "intro": "Cada categoría tiene sus propios ingredientes. Las barras muestran cuánto cuenta cada uno en la calificación.",
+      "cardClubs": "La ficha muestra las mismas cifras por partido con las que se calcula la calificación.",
+      "championsLeagueView": "En la vista de la Champions League los pesos son:"
+    },
+    "competitions": {
+      "heading": "Torneos",
+      "own": "La página de cada torneo cuenta solo sus propios partidos. La de la Premier League usa solo partidos de la Premier League, y la de la Champions League, solo partidos de la Champions League.",
+      "europe": "La vista de Europa, en la página de inicio, combina las cinco ligas y la Champions League.",
+      "adjustment": "Para los clubes en la vista de Europa, los resultados de Champions League suman hasta 3 puntos o restan hasta 1.5.",
+      "fewMatches": "En las listas de la Champions League, “{mark}” significa que el club ha jugado menos de ocho partidos de la Champions League esta temporada. Esa calificación todavía puede moverse mucho."
+    },
+    "changes": {
+      "heading": "Cuándo cambian las calificaciones",
+      "body": "Las calificaciones se actualizan cada hora después de los partidos. Una calificación cambia cuando el jugador juega, y también puede cambiar un poco cuando nuestro proveedor de datos confirma las cifras finales de uno de sus partidos anteriores."
+    },
+    "limits": {
+      "heading": "Lo que la calificación no puede hacer",
+      "striker": "Las asistencias de un delantero dependen de que sus compañeros conviertan las ocasiones que él crea."
+    },
+    "faq": {
+      "heading": "Preguntas frecuentes",
+      "q1": "¿Por qué un jugador está por encima de otro con menos goles?",
+      "a1": "En un delantero, los goles son la parte más grande de la calificación, pero no la única: también cuentan las asistencias, los tiros a gol, los tiros y los pases clave, todo cada 90 minutos y según el nivel de los rivales. Un jugador con menos goles puede ir arriba si marca más seguido cada 90 minutos, enfrentó rivales más duros o aporta más en lo demás. “Por qué esta calificación”, en su página, muestra cada ingrediente.",
+      "q2": "¿Por qué mi jugador no aparece en la clasificación?",
+      "a2": "Un jugador necesita al menos la mitad de los minutos de su equipo en ese torneo para entrar en la clasificación. Si estuvo lesionado, llegó tarde o casi siempre es suplente, puede quedarse corto, y puede salir de una lista sin jugar cuando su equipo juega sin él. La página de su club muestra la plantilla completa.",
+      "q3": "¿Por qué cambió su calificación un día en que no jugó?",
+      "a3": "Nuestro proveedor de datos confirma las estadísticas de un partido un tiempo después de que termina, y a veces las corrige. Cuando eso pasa, la calificación de un jugador de ese partido puede moverse un poco, incluso días después.",
+      "q4": "¿Por qué las calificaciones de la Champions League son más bajas?",
+      "a4": "Ahí solo cuentan los partidos de la Champions League, y un club juega pocos. Los cinco partidos de juego promedio pesan mucho al principio y acercan todas las calificaciones a 50, así que van subiendo conforme avanza el torneo.",
+      "q5": "¿Por qué algunas calificaciones nunca llegan a 100?",
+      "a5": "El 90 es lo mejor de la temporada pasada, así que llegar a 100 significa ser claramente mejor que cualquiera la temporada pasada. Además, los cinco partidos de juego promedio acercan un poco a todos a 50, así que casi nadie llega.",
+      "q6": "¿De dónde vienen los datos?",
+      "a6": "Recogemos cada partido después de que termina: el resultado, las estadísticas de cada jugador y las de los dos equipos. Después, las calificaciones se recalculan con esas cifras cada hora."
+    },
+    "history": {
+      "heading": "Qué cambió y cuándo",
+      "v31": "Reglas v3.1. Las fichas muestran lo que se califica. En los delanteros, las asistencias ahora pesan más que los tiros a gol. Hay más margen en la parte alta de cada ingrediente.",
+      "v30": "Reglas v3.0. Cinco partidos de juego promedio para todos los jugadores. Los goles esperados y los tiros a gol ahora cuentan para los clubes. A los defensas se les juzga sobre todo por su propio trabajo.",
+      "v20": "Cada calificación se mide contra la temporada pasada: 50 es lo típico y 90 lo mejor."
+    }
   },
   "howItWorks": {
     "clubs": "Clasificamos a todos los clubes primero por sus resultados (puntos por partido), luego por la diferencia de goles, por cuántas ocasiones buenas más crea que concede (goles esperados, la estimación de nuestro proveedor de datos de lo que valían las ocasiones) y por los tiros a gol, con un poco de peso en los últimos cinco partidos. Todo se ajusta por el nivel de la liga y los rivales, y se suman cinco partidos promedio para que nadie sea juzgado por dos o tres partidos. El club típico de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90; después, los resultados de Champions League suman hasta 3 puntos o restan hasta 1.5.",

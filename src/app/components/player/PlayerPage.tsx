@@ -14,7 +14,7 @@ import {
 import { isV31, leagueIdForCompetition, rulesVersionOfPageFile, type ScoreList } from '../../services/scoresService';
 import { setPageHead } from '../../data/pageHead';
 import { formatDate } from '../../text/format.mjs';
-import { pageLanguage, t } from '../../text/text.mjs';
+import { pageLanguage, t, tryText } from '../../text/text.mjs';
 import { ClubCrest } from '../ClubCrest';
 import { LeagueBadge } from '../LeagueBadge';
 import { NoCurrentData } from '../NoCurrentData';
@@ -278,7 +278,7 @@ export function PlayerPage({ addressName }: { addressName: string }) {
       {rankedNow && <LastMatch entry={rankedNow} club={player.club.name} matches={allMatches} />}
 
       {/* Season stats */}
-      {statKeys.length > 0 && <StatTiles keys={statKeys} label={key => t(v31 ? `statsV31.${tabId}.${key}` : `stats.${tabId}.${key}`)} stats={stats} tabId={v31 ? tabId : undefined} />}
+      {statKeys.length > 0 && <StatTiles keys={statKeys} label={key => t(v31 ? `statsV31.${tabId}.${key}` : `stats.${tabId}.${key}`)} short={key => (v31 ? tryText(`statsV31Short.${tabId}.${key}`) : tryText(`statsShort.${tabId}.${key}`))} stats={stats} tabId={v31 ? tabId : undefined} />}
 
       {/* This season + Why this score */}
       <div className={`mb-4 grid grid-cols-1 gap-4 ${entry ? 'lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]' : ''}`}>

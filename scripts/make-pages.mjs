@@ -7,7 +7,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { t } from '../src/app/text/text.mjs';
-import { allAddresses, parseAddress, pageInfo, entityPageInfo, entityPath, publicPath, ENTITY_KINDS, LANGUAGES, SITE_URL } from '../src/app/data/addresses.mjs';
+import { deriveHowItWorks, HOW_IT_WORKS_FILE } from '../src/app/data/howItWorks.mjs';
+import { allAddresses, infoAddresses, infoPageInfo, parseAddress, pageInfo, entityPageInfo, entityPath, publicPath, ENTITY_KINDS, INFO_PAGES, LANGUAGES, SITE_URL } from '../src/app/data/addresses.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const template = readFileSync(dist + 'index.html', 'utf8');
@@ -41,6 +42,26 @@ for (const language of LANGUAGES) {
     count++;
   }
 }
+
+// The information pages ("How it works"), one per language.
+let infoCount = 0;
+for (const language of LANGUAGES) {
+  for (const path of infoAddresses(language)) {
+    const id = INFO_PAGES.find(p => p.slugs[language] === path.replaceAll('/', '')).id;
+    write(publicPath(path, language), withHead(template, language, infoPageInfo(id, language)));
+    infoCount++;
+  }
+}
+
+// The weights of the "How it works" page, read from the fetched scores file. The page loads this small file and
+// never scores.json. Without scores.json no file is written and the page shows its text without the bars.
+const scoresFile = dist + 'data/scores.json';
+if (existsSync(scoresFile)) {
+  const derived = deriveHowItWorks(JSON.parse(readFileSync(scoresFile, 'utf8')));
+  mkdirSync(dist + 'data-derived', { recursive: true });
+  writeFileSync(dist + HOW_IT_WORKS_FILE, JSON.stringify(derived));
+  console.log(`Wrote ${HOW_IT_WORKS_FILE} (${Object.keys(derived.categories).length} categories)`);
+} else console.warn('dist/data/scores.json is missing: the How it works page will show no bars');
 
 // A page for every player and club in the two indexes the data step put in dist/data.
 let entityCount = 0;
@@ -96,4 +117,4 @@ if (/^\\/es(\\/|$)/.test(location.pathname)) {
 </body>
 </html>
 `);
-console.log(`Wrote ${count} address pages, ${entityCount} player and club pages, and 404.html`);
+console.log(`Wrote ${count} address pages, ${infoCount} information pages, ${entityCount} player and club pages, and 404.html`);

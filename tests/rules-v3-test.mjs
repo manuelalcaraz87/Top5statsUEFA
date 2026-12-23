@@ -23,6 +23,8 @@ const server = await createServer({
   root, configFile: false, logLevel: 'silent', appType: 'custom',
   server: { middlewareMode: true, hmr: false, watch: null },
   optimizeDeps: { noDiscovery: true, include: [] },
+  // One copy of the router for the test and for the components, so a Link finds the StaticRouter.
+  ssr: { noExternal: ['react-router'] },
   plugins: [(await import('@vitejs/plugin-react')).default()],
 });
 const load = path => server.ssrLoadModule(path);

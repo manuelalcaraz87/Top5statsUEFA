@@ -3,7 +3,7 @@ import {
   FILE_CATEGORY, badgeText, clubAddressName, clubScoreIndex, findClubScore, isV31, leagueIdForCompetition, listForLeague, opponentsFacedOf, rulesVersionOf, scoreList, useScores,
   type Ingredient, type RulesVersion, type OpponentsFaced, type ScoreEntry, type ScoreList, type ScoresFile,
 } from '../../services/scoresService';
-import { t } from '../../text/text.mjs';
+import { t, tryText } from '../../text/text.mjs';
 import { LOWER_IS_BETTER } from '../../data/statsV31.mjs';
 import { cardKeys, statLabel } from '../../services/statText';
 import { CATEGORY_COLOURS } from './categoryColours';
@@ -128,6 +128,11 @@ export function homeClubsCategory(): Category {
   };
 }
 
+/** The phone form of a label of the older (rules v3.0 and earlier) cards: the one in the wording file if the label is the standard one; otherwise the label itself. */
+function oldPhoneLabel(id: CategoryId, key: string, label: string): string {
+  return label === t(`stats.${id}.${key}`) ? tryText(`statsShort.${id}.${key}`) ?? label : label;
+}
+
 /** One column of stats on a card or in a table. */
 export interface StatColumn { key: string; label: string; short: string; lowerIsBetter: boolean }
 
@@ -138,7 +143,7 @@ export interface StatColumn { key: string; label: string; short: string; lowerIs
 export function statColumns(category: Category, entries: Top5Entry[]): { columns: StatColumn[]; rows: StatValue[][]; v31: boolean } {
   if (!entries.some(e => e.statKeys)) {
     return {
-      columns: category.statLabels.map((label, i) => ({ key: String(i), label, short: label, lowerIsBetter: category.lowerIsBetter[i] })),
+      columns: category.statLabels.map((label, i) => ({ key: String(i), label, short: oldPhoneLabel(category.id, STAT_KEYS[category.id][i], label), lowerIsBetter: category.lowerIsBetter[i] })),
       rows: entries.map(e => e.stats),
       v31: false,
     };
