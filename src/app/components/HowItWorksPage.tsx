@@ -174,7 +174,7 @@ export function HowItWorksPage() {
 
       <Section id="faq" heading={t('howItWorksPage.faq.heading')}>
         <dl className="space-y-4">
-          {([1, 2, 3, 4, 5, 6] as const).map(n => (
+          {([1, 2, 3, 4, 5, 6, 7] as const).map(n => (
             <div key={n}>
               <dt className="text-sm font-bold text-white">{t(`howItWorksPage.faq.q${n}`)}</dt>
               <dd className={`${P} mt-1`}>{t(`howItWorksPage.faq.a${n}`)}</dd>
