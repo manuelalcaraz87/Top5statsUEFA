@@ -843,6 +843,10 @@
       "removed": "Se quitó a {name}."
     },
     "prompt": "Busca al menos dos nombres para compararlos.",
+    "suggest": {
+      "heading": "O empieza con lo mejor de esta lista",
+      "button": "Los {number} mejores"
+    },
     "mixed": "Estamos actualizando los números. Vuelve a cargar esta página en unos minutos.",
     "header": {
       "label": "Los nombres que se comparan",

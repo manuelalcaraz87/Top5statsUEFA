@@ -270,3 +270,114 @@ export const SERIES_STYLES = [
   { colour: '#34d399', dash: '2 3', marker: 'triangle' },
   { colour: '#c4a1ff', dash: '10 3 2 3', marker: 'diamond' },
 ];
+
+// ── The two small files made at build time ──────────────────────────────────
+// scripts/make-pages.mjs writes both from the fetched data (never from the browser):
+//   data-derived/compare-top.json    the top four of every list, for the one-tap suggestions
+//   data-derived/compare-index.json  every player and club with the roles / competitions it can be compared in, for the search
+// If either is missing or does not read, the page does what it did before them (see decodeCompareIndex, decodeCompareTop).
+
+export const COMPARE_TOP_FILE = 'data-derived/compare-top.json';
+export const COMPARE_INDEX_FILE = 'data-derived/compare-index.json';
+export const TOP_COUNT = 4;
+
+const FILE_CATEGORY_OF = { clubs: 'club', strikers: 'striker', creators: 'creator', defenders: 'defender', goalkeepers: 'goalkeeper' };
+
+/** One bit per role, in the order the player page lists them: striker 1, creator 2, defender 4, goalkeeper 8. */
+export const ROLE_BIT = { striker: 1, creator: 2, defender: 4, goalkeeper: 8 };
+
+/**
+ * { v: 1, rulesVersion, top: { strikers: { overall: [name x4], england: [...], ... }, ... } } from the scores file:
+ * the address names of the first four entries (by rank) of every list, only entries that have a page, only lists that have any.
+ */
+export function deriveCompareTop(scores) {
+  const top = {};
+  for (const category of COMPARE_CATEGORIES) {
+    for (const view of VIEWS) {
+      const list = scores?.categories?.[FILE_CATEGORY_OF[category]]?.[view];
+      if (!Array.isArray(list)) continue;
+      const names = [...list].sort((a, b) => a.rank - b.rank).filter(e => typeof e?.addressName === 'string' && SAFE_NAME.test(e.addressName)).slice(0, TOP_COUNT).map(e => e.addressName);
+      if (names.length) (top[category] ??= {})[view] = names;
+    }
+  }
+  return { v: 1, rulesVersion: typeof scores?.rulesVersion === 'string' ? scores.rulesVersion : null, top };
+}
+
+/** The top lists of a compare-top file as { category: { view: [names] } }, or null when the file is missing or does not read. */
+export function decodeCompareTop(json) {
+  if (!json || json.v !== 1 || typeof json.top !== 'object' || json.top === null) return null;
+  const out = {};
+  for (const category of COMPARE_CATEGORIES) {
+    for (const view of VIEWS) {
+      const names = json.top[category]?.[view];
+      if (Array.isArray(names) && names.every(n => typeof n === 'string' && SAFE_NAME.test(n)) && names.length) (out[category] ??= {})[view] = names.slice(0, TOP_COUNT);
+    }
+  }
+  return out;
+}
+
+const hex = n => n.toString(16);
+
+/**
+ * The compact index of everything that can be compared. `players` is a list of { currentlyRanked, file } (file: the player's page file),
+ * `clubs` a list of club page files. Short keys, and a club's name is written once:
+ *   { v: 1, k: [club names], p: [[addressName, name, club number in k, roles, ranked 1 or 0]], c: [[addressName, name, competitions]] }
+ * "roles" is one hex digit per competition view, in the order of VIEWS (overall, england, spain, ...): the sum of ROLE_BIT of the roles
+ * the player's file has an entry for in that view (0 = none). "competitions" of a club is one bit per view, in the same order.
+ */
+export function deriveCompareIndex({ players, clubs }) {
+  const k = [];
+  const kIndex = new Map();
+  const clubNumber = name => {
+    if (!kIndex.has(name)) { kIndex.set(name, k.length); k.push(name); }
+    return kIndex.get(name);
+  };
+  const p = [];
+  for (const { currentlyRanked, file } of players) {
+    if (!file?.views || typeof file.addressName !== 'string') continue;
+    const roles = VIEWS.map(view => hex(Object.entries(ROLE_BIT).reduce((sum, [role, bit]) => sum + (file.views[view]?.[role] ? bit : 0), 0))).join('');
+    p.push([file.addressName, file.name, clubNumber(file.club?.name ?? ''), roles, currentlyRanked === false ? 0 : 1]);
+  }
+  const c = [];
+  for (const file of clubs) {
+    if (!file?.views || typeof file.addressName !== 'string') continue;
+    c.push([file.addressName, file.name, VIEWS.reduce((sum, view, i) => sum + (file.views[view] ? 1 << i : 0), 0)]);
+  }
+  return { v: 1, k, p, c };
+}
+
+/**
+ * The index as { players: [{ addressName, name, club, currentlyRanked, roles }], clubs: [{ addressName, name, competitions }] },
+ * or null when the file is missing or does not read (the page then uses players-index.json and clubs-index.json as before).
+ * A row that does not read is left out.
+ */
+export function decodeCompareIndex(json) {
+  if (!json || json.v !== 1 || !Array.isArray(json.k) || !Array.isArray(json.p) || !Array.isArray(json.c)) return null;
+  const players = [];
+  for (const row of json.p) {
+    if (!Array.isArray(row) || typeof row[0] !== 'string' || typeof row[1] !== 'string' || typeof row[3] !== 'string' || row[3].length !== VIEWS.length) continue;
+    players.push({ addressName: row[0], name: row[1], club: typeof json.k[row[2]] === 'string' ? json.k[row[2]] : '', roles: row[3], currentlyRanked: row[4] !== 0 });
+  }
+  const clubs = [];
+  for (const row of json.c) {
+    if (Array.isArray(row) && typeof row[0] === 'string' && typeof row[1] === 'string' && Number.isInteger(row[2])) clubs.push({ addressName: row[0], name: row[1], competitions: row[2] });
+  }
+  return { players, clubs };
+}
+
+/** True when a decoded index entry for a player has an entry for the category's role in this view. */
+export function playerFits(entry, category, view) {
+  const digit = entry.roles?.[VIEWS.indexOf(view)];
+  return digit !== undefined && (parseInt(digit, 16) & (ROLE_BIT[CATEGORY_OF_TAB[category]] ?? 0)) !== 0;
+}
+
+/** True when a decoded index entry for a club has an entry in this view. */
+export function clubFits(entry, view) {
+  return (entry.competitions & (1 << VIEWS.indexOf(view))) !== 0;
+}
+
+/** The roles of a decoded player entry in one view, in the order of ROLE_BIT. */
+export function rolesInView(entry, view) {
+  const value = parseInt(entry.roles?.[VIEWS.indexOf(view)] ?? '0', 16);
+  return Object.entries(ROLE_BIT).filter(([, bit]) => value & bit).map(([role]) => role);
+}

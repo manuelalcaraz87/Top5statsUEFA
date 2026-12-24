@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState, type KeyboardEvent, type RefObject } from 'react';
 import { canCompare, kindOfCategory, searchEntries, type CompareCategory } from '../../data/compare.mjs';
-import { loadPlayer, type IndexClub, type IndexPlayer } from '../../services/playerData';
+import { loadPlayer } from '../../services/playerData';
 import { t } from '../../text/text.mjs';
 import { CATEGORIES } from '../top5/top5Data';
 
@@ -15,10 +15,16 @@ const BATCH = 8;
 const MAX_FILES = 48;
 
 interface Suggestion { addressName: string; name: string; club: string }
+/** An entry of either index: the compare index also knows the club of a player. */
+export interface SearchEntry { addressName: string; name: string; club?: string; currentlyRanked?: boolean }
 
-export function CompareSearch({ category, entries, exclude, full, onPick, inputRef }: {
+export function CompareSearch({ category, view, entries, verified, exclude, full, onPick, inputRef }: {
   category: CompareCategory;
-  entries: (IndexPlayer | IndexClub)[];
+  /** The competition being compared (part of what makes a search result current). */
+  view: string;
+  entries: SearchEntry[];
+  /** True when every entry already fits the category and competition (from the compare index): no file is read to check. */
+  verified: boolean;
   /** Address names already chosen. */
   exclude: string[];
   full: boolean;
@@ -33,7 +39,7 @@ export function CompareSearch({ category, entries, exclude, full, onPick, inputR
   const kind = kindOfCategory(category);
   const trimmed = query.trim();
   const excludeKey = exclude.join(',');
-  const searchKey = `${category}|${trimmed}|${excludeKey}|${entries.length}`;
+  const searchKey = `${category}|${view}|${verified}|${trimmed}|${excludeKey}|${entries.length}`;
   const wanted = trimmed.length >= 2 && !full && entries.length > 0;
 
   useEffect(() => {
@@ -42,8 +48,8 @@ export function CompareSearch({ category, entries, exclude, full, onPick, inputR
     const timer = window.setTimeout(async () => {
       const matches = searchEntries(entries, trimmed, { exclude: excludeKey ? excludeKey.split(',') : [], limit: MAX_FILES });
       const items: Suggestion[] = [];
-      if (kind === 'club') {
-        for (const m of matches.slice(0, SHOWN)) items.push({ addressName: m.addressName, name: m.name, club: '' });
+      if (kind === 'club' || verified) {
+        for (const m of matches.slice(0, SHOWN)) items.push({ addressName: m.addressName, name: m.name, club: m.club ?? '' });
       } else {
         for (let i = 0; i < matches.length && items.length < SHOWN; i += BATCH) {
           const batch = matches.slice(i, i + BATCH);
@@ -51,7 +57,7 @@ export function CompareSearch({ category, entries, exclude, full, onPick, inputR
           if (!live) return;
           loaded.forEach((result, j) => {
             if (result.status === 'fulfilled' && canCompare(result.value, category) && items.length < SHOWN) {
-              items.push({ addressName: batch[j].addressName, name: batch[j].name, club: result.value.club?.name ?? (batch[j] as IndexPlayer).club ?? '' });
+              items.push({ addressName: batch[j].addressName, name: batch[j].name, club: result.value.club?.name ?? batch[j].club ?? '' });
             }
           });
         }

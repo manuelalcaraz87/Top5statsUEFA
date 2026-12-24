@@ -4,7 +4,7 @@
 // the best value in a row (more is better, fewer is better, ties), mixed rules versions and the columns.
 import {
   COMPARE_CATEGORIES, MAX_NAMES, MAX_PARSED_NAMES, SERIES_STYLES, canCompare, columnOf, compareHref, compareLink, compareRows, markBest, matchScore,
-  mixedRules, normaliseName, parseCompareSearch, searchEntries, sharedIngredients, validNames, writeCompareSearch,
+  clubFits, decodeCompareIndex, decodeCompareTop, deriveCompareIndex, deriveCompareTop, playerFits, rolesInView, mixedRules, normaliseName, parseCompareSearch, searchEntries, sharedIngredients, validNames, writeCompareSearch,
 } from '../src/app/data/compare.mjs';
 
 // The display scale of src/app/services/scoresService.ts (displayIngredientScore), written out here because that file
@@ -137,6 +137,29 @@ const contrast = hex => {
 };
 const ratio = (a, b) => (Math.max(contrast(a), contrast(b)) + 0.05) / (Math.min(contrast(a), contrast(b)) + 0.05);
 check('every series colour has at least 4.5:1 contrast on the cards and the page, and is not the site\'s gold or crimson', SERIES_STYLES.every(s => ratio(s.colour, '#16181d') >= 4.5 && ratio(s.colour, '#0d0d0d') >= 4.5 && s.colour !== '#f4c95d' && s.colour !== '#c41e3a'));
+
+// ── The two build-time files, and the page's fallback without them ──────────
+const scores = { rulesVersion: '3.1', categories: {
+  striker: { overall: [{ rank: 2, addressName: 'b-2' }, { rank: 1, addressName: 'a-1' }, { rank: 3, name: 'no page' }, { rank: 4, addressName: 'd-4' }, { rank: 5, addressName: 'e-5' }, { rank: 6, addressName: 'f-6' }], england: [{ rank: 1, addressName: 'x-9' }] },
+  club: { overall: [{ rank: 1, addressName: 'barcelona' }, { rank: 2, addressName: 'roma' }] },
+} };
+const top = deriveCompareTop(scores);
+check('top lists: the first four by rank that have a page, only lists that exist', same(top.top.strikers.overall, ['a-1', 'b-2', 'd-4', 'e-5']) && same(top.top.strikers.england, ['x-9']) && same(top.top.clubs.overall, ['barcelona', 'roma']) && !top.top.creators && !top.top.strikers.spain);
+check('top lists survive writing and reading', same(decodeCompareTop(JSON.parse(JSON.stringify(top))).strikers.overall, ['a-1', 'b-2', 'd-4', 'e-5']));
+check('a missing or unreadable top file reads as null; unsafe names are dropped', [null, undefined, {}, { v: 2, top: {} }, 'x', { v: 1 }].every(x => decodeCompareTop(x) === null) &&
+  same(decodeCompareTop({ v: 1, top: { strikers: { overall: ['ok-1', '../x', 5] } } }), {}) && same(decodeCompareTop({ v: 1, top: { strikers: { overall: ['ok-1'] } } }), { strikers: { overall: ['ok-1'] } }));
+const built = deriveCompareIndex({ players: [{ currentlyRanked: true, file: striker }, { currentlyRanked: false, file: keeper }], clubs: [club] });
+const decoded = decodeCompareIndex(JSON.parse(JSON.stringify(built)));
+const [dStriker, dKeeper] = decoded.players;
+check('the index: a club name is written once, a player has one hex digit per competition', built.k.length === 2 && built.p[0][3].length === 7 && built.p[0][3] === '3010000' && built.p[1][3] === '8000000' && built.c[0][2] === 1);
+check('the index reads back: club, ranked flag, roles per competition', dStriker.club === 'Barcelona' && dStriker.currentlyRanked && !dKeeper.currentlyRanked && same(rolesInView(dStriker, 'overall'), ['striker', 'creator']) && same(rolesInView(dStriker, 'spain'), ['striker']) && same(rolesInView(dStriker, 'england'), []));
+check('fits: a role in a competition', playerFits(dStriker, 'strikers', 'overall') && playerFits(dStriker, 'creators', 'overall') && playerFits(dStriker, 'strikers', 'spain') && !playerFits(dStriker, 'creators', 'spain') && !playerFits(dStriker, 'strikers', 'england') && !playerFits(dKeeper, 'strikers', 'overall') && playerFits(dKeeper, 'goalkeepers', 'overall') && !playerFits(dKeeper, 'goalkeepers', 'spain'));
+check('fits: a club in a competition', clubFits(decoded.clubs[0], 'overall') && !clubFits(decoded.clubs[0], 'spain') && decoded.clubs[0].name === 'Barcelona');
+check('fallback: a missing, wrong-version or broken index reads as null so the page uses the plain indexes', [null, undefined, {}, 'x', { v: 2, k: [], p: [], c: [] }, { v: 1, k: [], p: [] }, { v: 1, k: 'a', p: [], c: [] }].every(x => decodeCompareIndex(x) === null));
+check('fallback: a broken row is left out, the others kept', (() => {
+  const d = decodeCompareIndex({ v: 1, k: ['X'], p: [['a-1', 'A', 0, '1000000', 1], ['b-2', 'B', 0, 'short', 1], null, 'junk', [3, 'C', 0, '1000000']], c: [['c', 'C', 1], ['d', 'D', 'x']] });
+  return d.players.length === 1 && d.players[0].club === 'X' && d.clubs.length === 1;
+})());
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log('\nAll compare page checks pass.');

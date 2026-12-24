@@ -824,6 +824,10 @@
       "removed": "{name} removed."
     },
     "prompt": "Search for at least two names to compare them.",
+    "suggest": {
+      "heading": "Or start with the best of this list",
+      "button": "Top {number}"
+    },
     "mixed": "The numbers are being updated. Please reload this page in a few minutes.",
     "header": {
       "label": "The names being compared",

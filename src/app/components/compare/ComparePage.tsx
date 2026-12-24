@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
-  MAX_NAMES, MIN_NAMES, COMPARE_CATEGORIES, columnOf, kindOfCategory, mixedRules, parseCompareSearch, validNames, writeCompareSearch,
+  MAX_NAMES, MIN_NAMES, COMPARE_CATEGORIES, clubFits, columnOf, kindOfCategory, mixedRules, parseCompareSearch, playerFits, validNames, writeCompareSearch,
   type CompareCategory,
 } from '../../data/compare.mjs';
 import { VIEWS } from '../../data/playerPage.mjs';
+import { useCompareDerived } from '../../services/compareData';
 import { loadClub, loadClubsIndex, loadPlayer, loadPlayersIndex, useLoaded } from '../../services/playerData';
 import { isV31, rulesVersionOfPageFile } from '../../services/scoresService';
 import { t } from '../../text/text.mjs';
@@ -15,7 +16,7 @@ import { withAlpha } from '../top5/categoryColours';
 import { CATEGORIES, type CategoryId } from '../top5/top5Data';
 import { CompareChart } from './CompareChart';
 import { CompareHeader, CompareSpider, CompareTable, CopyLink, Legend, type Chosen } from './CompareParts';
-import { CompareSearch } from './CompareSearch';
+import { CompareSearch, type SearchEntry } from './CompareSearch';
 import { LineSample, seriesStyle } from './series';
 
 // The compare page: two to four players or clubs side by side. What is chosen lives in the address (see
@@ -54,21 +55,40 @@ export function ComparePage() {
   const navigate = useNavigate();
   const { category, view, names } = useMemo(() => parseCompareSearch(params.toString()), [params]);
   const kind = kindOfCategory(category);
-  const index = useLoaded(`compare-index:${kind}`, kind === 'club' ? loadClubsIndex : loadPlayersIndex, attempt);
-  const entries = index.state === 'ready' ? ('clubs' in index.data ? index.data.clubs : index.data.players) : [];
+  // The compare index (made at build time) tells which names fit which category and competition. Without it the page reads the two
+  // plain indexes and checks a name by reading its file, as it did before the compare index existed.
+  const derived = useCompareDerived();
+  const source = derived.state === 'loading' ? 'wait' : derived.index ? 'derived' : 'legacy';
+  const legacy = useLoaded(
+    `compare-index:${kind}:${source}`,
+    source === 'legacy' ? (kind === 'club' ? loadClubsIndex : loadPlayersIndex) : () => new Promise<never>(() => {}),
+    attempt,
+  );
+  const indexState: 'loading' | 'ready' | 'error' = source === 'derived' ? 'ready' : source === 'wait' || legacy.state === 'loading' ? 'loading' : legacy.state === 'ready' ? 'ready' : 'error';
+  const entries: (SearchEntry & { roles?: string; competitions?: number })[] = useMemo(() => {
+    if (source === 'derived' && derived.state === 'ready' && derived.index) return kind === 'club' ? derived.index.clubs : derived.index.players;
+    if (source === 'legacy' && legacy.state === 'ready') return 'clubs' in legacy.data ? legacy.data.clubs : legacy.data.players;
+    return [];
+  }, [source, kind, derived, legacy]);
   const known = useMemo(() => new Set(entries.map(e => e.addressName)), [entries]);
-  const { files, pending, failed } = useFiles(kind, index.state === 'ready' ? names.filter(n => known.has(n)) : [], attempt);
+  // Names that fit the chosen category and competition: from the compare index, no file needed.
+  const searchable = useMemo(
+    () => (source !== 'derived' ? entries : entries.filter(e => (kind === 'club' ? clubFits(e as any, view) : playerFits(e as any, category, view)))),
+    [source, entries, kind, category, view],
+  );
+  const { files, pending, failed } = useFiles(kind, indexState === 'ready' ? names.filter(n => known.has(n)) : [], attempt);
+  const topList = (derived.state === 'ready' && derived.top?.[category]?.[view]) || [];
   const searchInput = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState('');
 
-  const valid = useMemo(() => (index.state === 'ready' ? validNames(names, category, known, files) : []), [index.state, names, category, known, files]);
+  const valid = useMemo(() => (indexState === 'ready' ? validNames(names, category, known, files) : []), [indexState, names, category, known, files]);
   const nameOf = (addressName: string): string => files[addressName]?.name ?? addressName;
 
   const go = (next: { category: CompareCategory; view: string; names: string[] }) =>
     navigate({ search: writeCompareSearch(next) }, { replace: true });
 
   // Names that are unknown, not valid for the category or beyond the fourth are dropped from the address once everything has loaded.
-  const settled = index.state === 'ready' && !pending && !failed;
+  const settled = indexState === 'ready' && !pending && !failed;
   useEffect(() => {
     if (settled && valid.join(',') !== names.join(',')) go({ category, view, names: valid });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -86,7 +106,7 @@ export function ComparePage() {
   const cat = CATEGORIES[category as CategoryId];
   const full = valid.length >= MAX_NAMES;
 
-  if (index.state === 'error' || failed) return <LoadError onRetry={() => setAttempt(a => a + 1)} />;
+  if (indexState === 'error' || failed) return <LoadError onRetry={() => setAttempt(a => a + 1)} />;
 
   const choose = (button: string, on: boolean, colour: string) => ({
     'aria-pressed': on,
@@ -127,7 +147,9 @@ export function ComparePage() {
         <div className="mt-4 max-w-xl">
           <CompareSearch
             category={category}
-            entries={entries}
+            view={view}
+            entries={searchable}
+            verified={source === 'derived'}
             exclude={names}
             full={full}
             inputRef={searchInput}
@@ -155,9 +177,29 @@ export function ComparePage() {
         )}
         <p role="status" className="sr-only">{message}</p>
         {valid.length > 0 && <div className="mt-3"><CopyLink /></div>}
+        {/* Fewer than two names: three one-tap starts from the list itself (the top two, three and four of this category in this competition). */}
+        {valid.length < MIN_NAMES && topList.length >= MIN_NAMES && (
+          <div className="mt-4" data-compare-suggestions>
+            <p className="mb-2 text-xs font-semibold text-gray-300">{t('comparePage.suggest.heading')}</p>
+            <div className="flex flex-wrap gap-2">
+              {[2, 3, 4].filter(n => n <= topList.length).map(n => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-label={t('compare.theseLabel', { number: n })}
+                  data-top={n}
+                  onClick={() => go({ category, view, names: topList.slice(0, n) })}
+                  className="min-h-[44px] rounded-lg border border-[#3a3d46] px-4 text-sm font-semibold text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                >
+                  {t('comparePage.suggest.button', { number: n })}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
-      {(index.state === 'loading' || (pending && valid.length === 0 && names.length > 0)) && <NoCurrentData loading />}
+      {(indexState === 'loading' || (pending && valid.length === 0 && names.length > 0)) && <NoCurrentData loading />}
 
       {settled && valid.length < MIN_NAMES && <p className="text-sm text-gray-300" data-compare-prompt>{t('comparePage.prompt')}</p>}
 

@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { t } from '../src/app/text/text.mjs';
 import { deriveHowItWorks, HOW_IT_WORKS_FILE } from '../src/app/data/howItWorks.mjs';
+import { COMPARE_INDEX_FILE, COMPARE_TOP_FILE, deriveCompareIndex, deriveCompareTop } from '../src/app/data/compare.mjs';
 import { allAddresses, infoAddresses, infoPageInfo, parseAddress, pageInfo, entityPageInfo, entityPath, publicPath, ENTITY_KINDS, INFO_PAGES, LANGUAGES, SITE_URL } from '../src/app/data/addresses.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -77,6 +78,26 @@ for (const { kind, index, list } of ENTITY_KINDS) {
       entityCount++;
     }
   }
+}
+
+// The compare page's two small files, from the fetched data. The page loads these instead of scores.json (never read in the browser)
+// and instead of reading player files to search. Without them the page still works, the way it did before they existed.
+if (existsSync(scoresFile)) {
+  const top = deriveCompareTop(JSON.parse(readFileSync(scoresFile, 'utf8')));
+  writeFileSync(dist + COMPARE_TOP_FILE, JSON.stringify(top));
+  console.log(`Wrote ${COMPARE_TOP_FILE} (${Object.keys(top.top).length} categories)`);
+}
+{
+  const read = (folder, addressName) => JSON.parse(readFileSync(`${dist}data/${folder}/${addressName}.json`, 'utf8'));
+  const playersIndex = JSON.parse(readFileSync(dist + 'data/players-index.json', 'utf8')).players;
+  const clubsIndex = JSON.parse(readFileSync(dist + 'data/clubs-index.json', 'utf8')).clubs;
+  const present = (folder, addressName) => existsSync(`${dist}data/${folder}/${addressName}.json`);
+  const index = deriveCompareIndex({
+    players: playersIndex.filter(p => present('players', p.addressName)).map(p => ({ currentlyRanked: p.currentlyRanked, file: read('players', p.addressName) })),
+    clubs: clubsIndex.filter(c => present('clubs', c.addressName)).map(c => read('clubs', c.addressName)),
+  });
+  writeFileSync(dist + COMPARE_INDEX_FILE, JSON.stringify(index));
+  console.log(`Wrote ${COMPARE_INDEX_FILE} (${index.p.length} players, ${index.c.length} clubs)`);
 }
 
 // GitHub Pages serves this one file for every missing address, so it holds both
