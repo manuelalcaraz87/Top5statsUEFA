@@ -547,8 +547,8 @@
     "lead": "Qué significa el número junto a cada club y jugador, y qué no puede decirte.",
     "whatIs": {
       "heading": "Qué es el Top5 Score",
-      "body": "El Top5 Score es un número de 0 a 100 para cada club y cada jugador de las cinco grandes ligas de Europa y la Champions League. Pone a los clubes, y a los jugadores de la misma posición, en una misma regla, sin importar en qué liga jueguen.",
-      "scale": "50 es el club o jugador típico de esa posición la temporada pasada. 90 es el mejor de la temporada pasada. Una calificación mayor a 90 es rara: significa que es mejor que cualquiera la temporada pasada.",
+      "body": "El Top5 Score es un número de 0 a 100 para cada club y cada jugador de las cinco grandes ligas de Europa y la Champions League. Pone a los clubes, y a los jugadores de la misma posición, en una misma escala, sin importar en qué liga jueguen.",
+      "scale": "50 es el club o jugador típico de esa posición en la temporada pasada. 90 es el mejor de la temporada pasada. Una calificación mayor a 90 es rara: significa que es mejor que cualquiera en la temporada pasada.",
       "drawingLabel": "Una escala de 0 a 100 con el 50 y el 90 marcados",
       "typical": "El típico de la temporada pasada",
       "best": "El mejor de la temporada pasada"
@@ -579,24 +579,24 @@
     },
     "limits": {
       "heading": "Lo que la calificación no puede hacer",
-      "striker": "Las asistencias de un delantero dependen de que sus compañeros conviertan las ocasiones que él crea."
+      "striker": "Las asistencias de un delantero dependen de que sus compañeros conviertan las oportunidades que él crea."
     },
     "faq": {
       "heading": "Preguntas frecuentes",
-      "q1": "¿Por qué un jugador con menos goles aparece en la clasificación por encima de uno con más?",
-      "a1": "En un delantero, los goles son la parte más grande de la calificación, pero no la única: también cuentan las asistencias, los tiros a gol, los tiros y los pases clave, todo cada 90 minutos y según el nivel de los rivales. Un jugador con menos goles puede ir arriba si marca más seguido cada 90 minutos, enfrentó rivales más duros o aporta más en lo demás. “Por qué esta calificación”, en su página, muestra cada ingrediente.",
+      "q1": "¿Por qué un jugador con menos goles está arriba de uno con más?",
+      "a1": "En un delantero, los goles son la parte más grande de la calificación, pero no la única: también cuentan las asistencias, los tiros a gol, los tiros y los pases clave, todo cada 90 minutos y según el nivel de los rivales. Un jugador con menos goles puede ir arriba si anota más seguido cada 90 minutos, enfrentó rivales más duros o aporta más en lo demás. “Por qué esta calificación”, en su página, muestra cada ingrediente.",
       "q2": "¿Por qué un gol de penal cuenta como medio gol?",
-      "a2": "Los penales se anotan unas tres de cada cuatro veces, sin importar quién los cobre, así que un gol de penal dice menos de un delantero que un gol de jugada. En la calificación cuenta como medio gol. La tarjeta sí muestra todos sus goles.",
+      "a2": "Los penales se anotan unas tres de cada cuatro veces, sin importar quién los cobre, así que un gol de penal dice menos de un delantero que un gol de jugada. En la calificación cuenta como medio gol. La ficha sí muestra todos sus goles.",
       "q3": "¿Por qué mi jugador no aparece en la clasificación?",
-      "a3": "Un jugador necesita al menos la mitad de los minutos de su equipo en ese torneo para entrar en la clasificación. Si estuvo lesionado, llegó tarde o casi siempre es suplente, puede quedarse corto, y puede salir de una lista sin jugar cuando su equipo juega sin él. La página de su club muestra la plantilla completa.",
+      "a3": "Un jugador necesita al menos la mitad de los minutos de su equipo en ese torneo para entrar en la clasificación. Si estuvo lesionado, llegó a media temporada o casi siempre es suplente, puede quedarse corto, y puede salir de una lista sin jugar cuando su equipo juega sin él. La página de su club muestra la plantilla completa.",
       "q4": "¿Por qué cambió su calificación un día en que no jugó?",
       "a4": "Nuestro proveedor de datos confirma las estadísticas de un partido un tiempo después de que termina, y a veces las corrige. Cuando eso pasa, la calificación de un jugador de ese partido puede moverse un poco, incluso días después.",
       "q5": "¿Por qué las calificaciones de la Champions League son más bajas?",
       "a5": "Ahí solo cuentan los partidos de la Champions League, y un club juega pocos. Los cinco partidos de juego promedio pesan mucho al principio y acercan todas las calificaciones a 50, así que van subiendo conforme avanza el torneo.",
       "q6": "¿Por qué algunas calificaciones nunca llegan a 100?",
-      "a6": "El 90 es lo mejor de la temporada pasada, así que llegar a 100 significa ser claramente mejor que cualquiera la temporada pasada. Además, los cinco partidos de juego promedio acercan un poco a todos a 50, así que casi nadie llega.",
+      "a6": "El 90 es lo mejor de la temporada pasada, así que llegar a 100 significa ser claramente mejor que cualquiera en la temporada pasada. Además, los cinco partidos de juego promedio acercan un poco a todos a 50, así que casi nadie llega.",
       "q7": "¿De dónde vienen los datos?",
-      "a7": "Recogemos cada partido después de que termina: el resultado, las estadísticas de cada jugador y las de los dos equipos. Después, las calificaciones se recalculan con esas cifras cada hora."
+      "a7": "Registramos cada partido después de que termina: el resultado, las estadísticas de cada jugador y las de los dos equipos. Después, las calificaciones se recalculan con esas cifras cada hora."
     },
     "history": {
       "heading": "Qué cambió y cuándo",
@@ -612,8 +612,8 @@
     "defenders": "Calificamos a los defensas sobre todo por su propio trabajo: entradas e intercepciones, duelos ganados, bloqueos, goles y asistencias, y no meterse en problemas (faltas y tarjetas). Una quinta parte de la calificación es qué tan pocos goles recibió su equipo mientras él estaba en el campo, ajustado por los ataques que enfrentó, y todos empiezan con cinco partidos de juego promedio. El defensa típico de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90.",
     "goalkeepers": "Calificamos a los porteros por el porcentaje de tiros a gol que atajan, los goles que reciben, sus porterías en cero y sus atajadas, cada 90 minutos. Los tiros de ataques más fuertes valen más, y cada portero empieza con cinco partidos de juego promedio, así que unos cuantos partidos con suerte no lo ponen en la cima. El portero típico de la temporada pasada tiene 50 y el mejor de la temporada pasada, 90.",
     "limits": {
-      "goalkeepers": "La calificación de un portero todavía depende mucho del equipo que tiene delante: una defensa fuerte deja pasar menos tiros y más fáciles. Ninguna estadística que tenemos separa las dos cosas de forma justa todavía.",
-      "expectedGoals": "Los goles esperados son la estimación de nuestro proveedor de datos de cuántos goles valían las ocasiones de un equipo, no algo que se cuente. La parte de goles esperados de la calificación de un club es tan buena como esa estimación."
+      "goalkeepers": "La calificación de un portero todavía depende mucho del equipo que tiene delante: una defensa fuerte deja pasar menos tiros y más fáciles. Todavía no tenemos una estadística que separe las dos cosas de forma justa.",
+      "expectedGoals": "Los goles esperados son la estimación de nuestro proveedor de datos de cuántos goles valían las oportunidades de un equipo, no algo que se cuente. La parte de goles esperados de la calificación de un club es tan buena como esa estimación."
     }
   },
   "clubPage": {
