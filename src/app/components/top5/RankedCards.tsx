@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { Link } from 'react-router';
+import { compareLink } from '../../data/compare.mjs';
 import { EntityLink } from '../EntityLink';
 import { PhoneLabel } from '../PhoneLabel';
 import { LeagueBadge } from '../LeagueBadge';
@@ -36,7 +38,12 @@ function useFitsOnScreen() {
   return { ref, fits };
 }
 
-export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.lastFiveLeague') }: { category: Category; entries: Top5Entry[]; lastFiveLabel?: string }) {
+const COMPARE_LINK = 'inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#3a3d46] px-3 text-xs font-semibold text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:min-h-0 sm:py-1';
+
+/** `compareView` is the competition being listed ("overall" or a league's view); the Compare links open the compare page on it. */
+export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.lastFiveLeague'), compareView = 'overall' }: { category: Category; entries: Top5Entry[]; lastFiveLabel?: string; compareView?: string }) {
+  // "Compare these": the top four of the list that have a page of their own.
+  const comparable = entries.filter(e => e.addressName).slice(0, 4);
   const [chosenKey, setChosenKey] = useState<string | null>(null);
   const chosenIndex = Math.max(0, entries.findIndex(e => e.key === chosenKey));
   const { columns, rows, v31 } = statColumns(category, entries);
@@ -63,6 +70,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="min-w-0">
       <ol className="space-y-3">
         {entries.map((entry, index) => {
           const isChosen = index === chosenIndex;
@@ -139,6 +147,18 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
                     )}
                     <StreakBadge badge={entry.badge} colour={colour} />
                   </div>
+                  {linked && (
+                    <div className="mt-2">
+                      <Link
+                        to={compareLink({ category: category.id, view: compareView, names: [entry.addressName as string] })}
+                        aria-label={t('compare.buttonLabel', { name: entry.name })}
+                        data-compare-button
+                        className={COMPARE_LINK}
+                      >
+                        {t('compare.button')}
+                      </Link>
+                    </div>
+                  )}
                 </div>
 
                 <ScoreRing score={entry.top5Score} colour={colour} size={68} gold={index === 0} fewMatches={entry.fewMatches ? (category.id === 'clubs' ? 'club' : 'player') : undefined} />
@@ -180,6 +200,19 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
           );
         })}
       </ol>
+      {comparable.length >= 2 && (
+        <p className="mt-3">
+          <Link
+            to={compareLink({ category: category.id, view: compareView, names: comparable.map(e => e.addressName as string) })}
+            aria-label={t('compare.theseLabel', { number: comparable.length })}
+            data-compare-these
+            className={COMPARE_LINK}
+          >
+            {t('compare.these')}
+          </Link>
+        </p>
+      )}
+      </div>
 
       <aside ref={aside.ref} className={`space-y-4 lg:self-start ${aside.fits ? 'lg:sticky lg:top-4' : ''}`} aria-label={t('rankedCards.chartsLabel')}>
         <WherePanel entries={entries} category={category} />

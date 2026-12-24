@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
-import { addressPath, infoPageInfo, pageInfo, parseAddress, parseEntityAddress, parseInfoAddress, LEAGUE_ADDRESSES } from './data/addresses.mjs';
+import { addressPath, infoPageInfo, infoPath, pageInfo, parseAddress, parseEntityAddress, parseInfoAddress, LEAGUE_ADDRESSES } from './data/addresses.mjs';
 import { SiteLogo } from './components/SiteLogo';
 import { MatchesSection } from './components/MatchesSection';
 import { TopStatsSection } from './components/TopStatsSection';
@@ -10,6 +10,7 @@ import { PlayerPage } from './components/player/PlayerPage';
 import { ClubPage } from './components/player/ClubPage';
 import { LanguageOffer, LanguageSwitch } from './components/LanguageSwitch';
 import { HowItWorksPage } from './components/HowItWorksPage';
+import { ComparePage } from './components/compare/ComparePage';
 import { HowItWorksLink } from './components/HowItWorksLink';
 import { RulesNote } from './components/RulesNote';
 import { setPageHead } from './data/pageHead';
@@ -29,8 +30,11 @@ function SiteFooter({ showLink = false }: { showLink?: boolean }) {
         {t('footer.notice')}
       </p>
       {showLink && (
-        <p className="mx-auto mt-3 max-w-[1800px] text-center text-xs text-[#94a3b8]">
+        <p className="mx-auto mt-3 flex max-w-[1800px] flex-wrap items-center justify-center gap-x-6 text-center text-xs text-[#94a3b8]">
           <HowItWorksLink textKey="footer.howItWorks" />
+          <Link to={infoPath('compare')} data-compare-link className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:min-h-0">
+            {t('footer.compare')}
+          </Link>
         </p>
       )}
     </footer>
@@ -45,6 +49,7 @@ export default function App() {
   const address = entity || info ? null : parseAddress(pathname);
   const selectedLeague = leagues.find(l => l.id === address?.league?.code) ?? leagues[0];
   const activeView: 'home' | 'league' = address?.league ? 'league' : 'home';
+  const onCompare = info?.id === 'compare';
 
   // Each address has its own page title, canonical link and links to the other language.
   useEffect(() => {
@@ -98,7 +103,7 @@ export default function App() {
             <Link
               to="/"
               className={`px-6 py-4 flex items-center gap-2 transition-colors border-r border-gray-800 ${
-                activeView === 'home'
+                activeView === 'home' && !onCompare
                   ? 'bg-[#c41e3a] hover:bg-[#a01829]'
                   : 'bg-black hover:bg-gray-900'
               }`}
@@ -129,6 +134,14 @@ export default function App() {
                   <span>{t(`leagues.${league.id}.name`)}</span>
                 </Link>
               ))}
+              <Link
+                to={infoPath('compare')}
+                data-nav-compare
+                aria-current={onCompare ? 'page' : undefined}
+                className={`px-4 py-3 text-white whitespace-nowrap transition-colors border-l border-r border-gray-800 flex items-center ${onCompare ? 'bg-[#c41e3a] hover:bg-[#a01829]' : 'hover:bg-[#252525]'}`}
+              >
+                {t('compare.nav')}
+              </Link>
             </div>
 
             <LanguageSwitch />
@@ -140,7 +153,7 @@ export default function App() {
 
       {/* Player and club pages: no match strip and no match requests. Only the site's own data files are read. */}
       {info ? (
-        <HowItWorksPage />
+        info.id === 'compare' ? <ComparePage /> : <HowItWorksPage />
       ) : entity ? (
         entity.kind === 'player' ? <PlayerPage key={entity.addressName} addressName={entity.addressName} /> : <ClubPage key={entity.addressName} addressName={entity.addressName} />
       ) : (

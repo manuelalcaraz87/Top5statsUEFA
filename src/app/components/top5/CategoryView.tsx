@@ -4,6 +4,7 @@ import { RankedCards } from './RankedCards';
 import { CategoryTable, HowCalculated, LastUpdated } from './shared';
 import { withAlpha } from './categoryColours';
 import { homeClubsCategory, type Category, type CategoryData } from './top5Data';
+import { listForLeague } from '../../services/scoresService';
 import { t } from '../../text/text.mjs';
 import { TOP_CLUBS, clubsView, top5Rows } from '../../data/clubTable.mjs';
 
@@ -13,7 +14,7 @@ import { TOP_CLUBS, clubsView, top5Rows } from '../../data/clubTable.mjs';
  * sortable table in place. Closed at first. With five clubs or fewer there are
  * only the cards and no button.
  */
-function LeagueClubs({ category, data, lastFiveLabel }: { category: Category; data: CategoryData; lastFiveLabel: string }) {
+function LeagueClubs({ category, data, lastFiveLabel, compareView }: { category: Category; data: CategoryData; lastFiveLabel: string; compareView: string }) {
   const [open, setOpen] = useState(false);
   const tableId = useId();
   const all = data.entries;
@@ -21,7 +22,7 @@ function LeagueClubs({ category, data, lastFiveLabel }: { category: Category; da
   const top = top5Rows(all).slice(0, TOP_CLUBS).map(row => row.entry);
   return (
     <div>
-      <RankedCards category={category} entries={top} lastFiveLabel={lastFiveLabel} />
+      <RankedCards category={category} entries={top} lastFiveLabel={lastFiveLabel} compareView={compareView} />
       {view.button && (
         <>
           <div className="mt-4">
@@ -59,6 +60,8 @@ export function CategoryView({ category: baseCategory, data, title }: {
   // On the home page the five club stats are league numbers, so they are labelled that way.
   const category = baseCategory.id === 'clubs' && !league ? homeClubsCategory() : baseCategory;
   const showTable = Boolean(league) && category.id === 'clubs';
+  // The competition the list is about, for the Compare links ("overall" on the home page).
+  const compareView = listForLeague(league?.id);
   return (
     <div>
       <div
@@ -77,9 +80,9 @@ export function CategoryView({ category: baseCategory, data, title }: {
       {entries.length === 0 ? (
         <NoCurrentData loading={loading} />
       ) : showTable ? (
-        <LeagueClubs category={category} data={data} lastFiveLabel={league?.id === 'ucl' ? t('clubExtras.lastFiveChampions') : t('clubExtras.lastFiveLeague')} />
+        <LeagueClubs category={category} data={data} lastFiveLabel={league?.id === 'ucl' ? t('clubExtras.lastFiveChampions') : t('clubExtras.lastFiveLeague')} compareView={compareView} />
       ) : (
-        <RankedCards category={category} entries={entries} lastFiveLabel={league?.id === 'ucl' ? t('clubExtras.lastFiveChampions') : t('clubExtras.lastFiveLeague')} />
+        <RankedCards category={category} entries={entries} lastFiveLabel={league?.id === 'ucl' ? t('clubExtras.lastFiveChampions') : t('clubExtras.lastFiveLeague')} compareView={compareView} />
       )}
 
       {league && category.id !== 'clubs' && entries.length > 0 && (

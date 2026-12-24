@@ -3,8 +3,10 @@
     "homeTitle": "Top5Stats – Top 5 European league stats",
     "description": "Top5Stats is an independent site showing the top 5 teams, scorers, assist providers, defenders and goalkeepers across the top 5 European football leagues and the Champions League.",
     "descriptionHowItWorks": "How Top5Stats works out the Top5 Score, a number from 0 to 100 for every club and player in Europe's top five leagues and the Champions League, explained in plain English.",
+    "descriptionCompare": "Put two to four players or clubs side by side: their Top5 Score, their season numbers and what each score is made of.",
     "title": {
       "howItWorks": "How the Top5 Score works · Top5Stats",
+      "compare": "Compare players and clubs · Top5Stats",
       "league": "{league} · Top5Stats",
       "player": "{name} · Top5 Score · Top5Stats",
       "club": "{name} · Top5Stats",
@@ -55,7 +57,8 @@
   },
   "footer": {
     "notice": "Top5Stats is an independent statistics site. It is not affiliated with, endorsed by or sponsored by any league, club, player or UEFA. All names are used for identification only. Data: football-data.org, API-Football. We count visits with Cloudflare Web Analytics, which uses no cookies.",
-    "howItWorks": "How the Top5 Score works"
+    "howItWorks": "How the Top5 Score works",
+    "compare": "Compare"
   },
   "common": {
     "close": "Close",
@@ -788,6 +791,83 @@
       "away": "Away",
       "showFewer": "Show only the latest {count}",
       "showAll": "Show all {count} matches"
+    }
+  },
+  "compare": {
+    "nav": "Compare",
+    "button": "Compare",
+    "buttonLabel": "Compare {name} with others",
+    "these": "Compare these",
+    "theseLabel": "Compare the top {number} of this list"
+  },
+  "comparePage": {
+    "heading": "Compare players and clubs",
+    "intro": "Choose two to four names and see them side by side, with the same numbers as their own pages.",
+    "categoryLabel": "What to compare",
+    "competitionLabel": "Competition",
+    "search": {
+      "label": "Search by name",
+      "placeholder": "Start typing a name",
+      "searching": "Searching…",
+      "count": {
+        "one": "{count} suggestion available. Use the up and down arrow keys, then Enter.",
+        "other": "{count} suggestions available. Use the up and down arrow keys, then Enter."
+      },
+      "none": "No match for “{query}”.",
+      "full": "You have chosen four. Remove one to add another.",
+      "detail": "{club} · {role}"
+    },
+    "chips": {
+      "label": "Chosen to compare",
+      "remove": "Remove {name}",
+      "added": "{name} added.",
+      "removed": "{name} removed."
+    },
+    "prompt": "Search for at least two names to compare them.",
+    "suggest": {
+      "heading": "Or start with the best of this list",
+      "button": "Top {number}"
+    },
+    "mixed": "The numbers are being updated. Please reload this page in a few minutes.",
+    "header": {
+      "label": "The names being compared",
+      "rank": "No. {rank}",
+      "notRanked": "Not ranked now, as of {date}",
+      "noData": "No current data in this competition"
+    },
+    "spider": {
+      "heading": "What each score is made of",
+      "description": "Spider graph of {names}. Each axis runs from 0 at the centre to 100 at the edge. {values}.",
+      "axis": "{axis}: {scores}",
+      "axisScore": "{name} {score}",
+      "axesLabel": "Axes of the graph",
+      "legendLabel": "Key to the lines"
+    },
+    "table": {
+      "heading": "Side by side",
+      "caption": "Each column is one name. The best value in each row is marked.",
+      "region": "Comparison table. It scrolls sideways.",
+      "stat": "Stat",
+      "best": "best",
+      "fewerNote": "Where fewer is better, the lowest number is marked.",
+      "section": {
+        "card": "Season numbers",
+        "value": "Numbers behind the score",
+        "score": "Ingredient scores, 0 to 100"
+      },
+      "scoreRow": "{name}: score"
+    },
+    "chart": {
+      "heading": "Top5 Score over the season",
+      "label": "Line chart of the Top5 Score over the season for {names}, on a scale from 0 to 100.",
+      "seriesSummary": "{name}: {count} changes. Highest {high} on {highDate}, lowest {low} on {lowDate}, latest {now} on {nowDate}.",
+      "note": "Each line steps when that name's Top5 Score changes after a match. A dotted stretch means not ranked then."
+    },
+    "copy": {
+      "button": "Copy link",
+      "done": "Link copied",
+      "fallback": "Copying is blocked here. Select the link below to copy it:",
+      "label": "Link to this comparison"
     }
   }
 }

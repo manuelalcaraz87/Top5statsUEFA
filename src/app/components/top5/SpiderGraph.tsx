@@ -4,6 +4,8 @@ import { displayIngredientScore, formatWeight, ingredientName } from '../../serv
 import type { Ingredient, ScoreList } from '../../services/scoresService';
 import { formatOneDecimal } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
+import type { SeriesStyle } from '../../data/compare.mjs';
+import { Marker } from '../compare/series';
 
 // The spider (radar) graph in "Why {name} scores {score}": one axis per
 // ingredient, 0 at the centre to 100 at the edge (under rules v3.1 scores come through displayIngredientScore,
@@ -42,6 +44,16 @@ function layout(n: number, width: number) {
   return { radius, dirs, minY, height: Math.max(...ys) + BADGE + 1 - minY };
 }
 
+/** One name drawn over others on the compare page: its own colour, line style and marker. */
+export interface SpiderOverlay {
+  key: string;
+  name: string;
+  style: SeriesStyle;
+  ingredients: Ingredient[];
+  /** Rules v3.1: this name's ingredientMax, for displayIngredientScore. */
+  max?: number;
+}
+
 /** The numbered circle that ties a spoke of the graph to its row in the list. */
 export function SpokeNumber({ n }: { n: number }) {
   return (
@@ -70,14 +82,18 @@ function useWidth() {
   return { ref, width };
 }
 
-export function SpiderGraph({ entries, chosenIndex, ingredients, list, colour, max }: {
-  entries: Top5Entry[];
-  chosenIndex: number;
+export function SpiderGraph({ entries = [], chosenIndex = 0, ingredients, list, colour = MARK, max, overlay, description }: {
+  entries?: Top5Entry[];
+  chosenIndex?: number;
   ingredients: Ingredient[];
   list: ScoreList | null;
-  colour: string;
+  colour?: string;
   /** Rules v3.1: the file's ingredientMax, for displayIngredientScore. Missing: scores are drawn as they are. */
   max?: number;
+  /** The compare page: draw every one of these, each in its own colour and line style, instead of one chosen entry over grey ones. */
+  overlay?: SpiderOverlay[];
+  /** The compare page's text description of the graph (the graph is read aloud from this). */
+  description?: string;
 }) {
   const top = 100;
   const { ref, width } = useWidth();
@@ -87,31 +103,34 @@ export function SpiderGraph({ entries, chosenIndex, ingredients, list, colour, m
   const geometry = width > 0 ? layout(ingredients.length, width) : null;
 
   const chosen = entries[chosenIndex];
-  const description = t('whyPanel.radarDescription', {
+  const label = description ?? t('whyPanel.radarDescription', {
     name: chosen.name,
     values: ingredients
       .map(item => t('whyPanel.radarValue', { name: ingredientName(item, list), weight: formatWeight(item.weight), score: formatOneDecimal(lang, displayIngredientScore(item.score, max)) }))
       .join(t('common.listSeparator')),
   });
 
-  const polygon = (entry: Top5Entry) => {
+  // The corners of a polygon, as drawn (null when an axis has no score for this name).
+  const corners = (scores: Ingredient[] | null | undefined, scale: number | undefined) => {
     if (!geometry) return null;
-    const points: string[] = [];
+    const out: { x: number; y: number }[] = [];
     for (let i = 0; i < ingredients.length; i++) {
-      const found = entry.ingredients?.find(x => x.key === ingredients[i].key);
+      const found = scores?.find(x => x.key === ingredients[i].key);
       if (!found) return null;
-      const r = spokeRadius(displayIngredientScore(found.score, entry.ingredientMax ?? max), top, geometry.radius);
-      points.push(`${(geometry.dirs[i].ux * r).toFixed(1)},${(geometry.dirs[i].uy * r).toFixed(1)}`);
+      const r = spokeRadius(displayIngredientScore(found.score, scale), top, geometry.radius);
+      out.push({ x: geometry.dirs[i].ux * r, y: geometry.dirs[i].uy * r });
     }
-    return points.join(' ');
+    return out;
   };
+  const toPoints = (list: { x: number; y: number }[] | null) => (list ? list.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') : null);
+  const polygon = (entry: Top5Entry) => toPoints(corners(entry.ingredients, entry.ingredientMax ?? max));
 
   return (
     <div ref={ref} className="-mx-2">
       {geometry && (
         <svg
           role="img"
-          aria-label={description}
+          aria-label={label}
           width={width}
           height={geometry.height}
           viewBox={`${-width / 2} ${geometry.minY} ${width} ${geometry.height}`}
@@ -130,14 +149,24 @@ export function SpiderGraph({ entries, chosenIndex, ingredients, list, colour, m
           {geometry.dirs.map((d, i) => (
             <line key={i} x1={0} y1={0} x2={d.ux * geometry.radius} y2={d.uy * geometry.radius} stroke={GRID} strokeWidth={1} />
           ))}
-          {entries.map((entry, i) => {
+          {overlay?.map(series => {
+            const points = corners(series.ingredients, series.max);
+            if (!points) return null;
+            return (
+              <g key={series.key}>
+                <polygon points={toPoints(points)!} fill={series.style.colour} fillOpacity={0.07} stroke={series.style.colour} strokeWidth={2.2} strokeDasharray={series.style.dash || undefined} strokeLinejoin="round" />
+                {points.map((p, i) => <Marker key={i} style={series.style} x={p.x} y={p.y} r={3.2} />)}
+              </g>
+            );
+          })}
+          {!overlay && entries.map((entry, i) => {
             if (i === chosenIndex) return null;
             const points = polygon(entry);
             return points ? (
               <polygon key={entry.key} points={points} fill="none" stroke={OTHER} strokeWidth={1} strokeLinejoin="round" opacity={0.85} />
             ) : null;
           })}
-          {(() => {
+          {!overlay && (() => {
             const points = polygon(chosen);
             return points ? (
               <polygon points={points} fill={colour} fillOpacity={0.3} stroke={colour} strokeWidth={2.5} strokeLinejoin="round" />
