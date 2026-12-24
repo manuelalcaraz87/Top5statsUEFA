@@ -78,7 +78,7 @@ for (const p of patterns) {
   if (hits.length === 0) fail(`${p.file}: no key in en.json fits \`${p.text}\``);
   hits.forEach(k => used.add(k));
 }
-// Texts written ahead for a page that is still to be built ("How it works"): they may wait unused, in both languages.
+// The category texts and the two limits of the "How it works" page are read through howItWorksKey() and by keys the search above cannot see.
 const WAITING_FOR_A_PAGE = ['howItWorks.'];
 for (const key of keys) if (!used.has(key) && !WAITING_FOR_A_PAGE.some(prefix => key.startsWith(prefix))) fail(`en.json: the key "${key}" is not used in the code`);
 

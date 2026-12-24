@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
-import { addressPath, pageInfo, parseAddress, parseEntityAddress, LEAGUE_ADDRESSES } from './data/addresses.mjs';
+import { addressPath, infoPageInfo, pageInfo, parseAddress, parseEntityAddress, parseInfoAddress, LEAGUE_ADDRESSES } from './data/addresses.mjs';
 import { SiteLogo } from './components/SiteLogo';
 import { MatchesSection } from './components/MatchesSection';
 import { TopStatsSection } from './components/TopStatsSection';
@@ -9,6 +9,8 @@ import { LeaguePage } from './components/LeaguePage';
 import { PlayerPage } from './components/player/PlayerPage';
 import { ClubPage } from './components/player/ClubPage';
 import { LanguageOffer, LanguageSwitch } from './components/LanguageSwitch';
+import { HowItWorksPage } from './components/HowItWorksPage';
+import { HowItWorksLink } from './components/HowItWorksLink';
 import { RulesNote } from './components/RulesNote';
 import { setPageHead } from './data/pageHead';
 import { t } from './text/text.mjs';
@@ -20,12 +22,17 @@ const leagues = ['la-liga', 'epl', 'serie-a', 'bundesliga', 'ligue-1', 'ucl'].ma
   accentColor: '#94a3b8',
 }));
 
-function SiteFooter() {
+function SiteFooter({ showLink = false }: { showLink?: boolean }) {
   return (
     <footer className="border-t border-gray-800 bg-[#0d0d0d] px-4 py-5 sm:px-6 lg:px-8">
       <p className="mx-auto max-w-[1800px] text-center text-xs leading-relaxed text-[#94a3b8]">
         {t('footer.notice')}
       </p>
+      {showLink && (
+        <p className="mx-auto mt-3 max-w-[1800px] text-center text-xs text-[#94a3b8]">
+          <HowItWorksLink textKey="footer.howItWorks" />
+        </p>
+      )}
     </footer>
   );
 }
@@ -34,14 +41,16 @@ export default function App() {
   const { pathname } = useLocation();
   // The page shown comes from the address.
   const entity = parseEntityAddress(pathname);
-  const address = entity ? null : parseAddress(pathname);
+  const info = entity ? null : parseInfoAddress(pathname);
+  const address = entity || info ? null : parseAddress(pathname);
   const selectedLeague = leagues.find(l => l.id === address?.league?.code) ?? leagues[0];
   const activeView: 'home' | 'league' = address?.league ? 'league' : 'home';
 
   // Each address has its own page title, canonical link and links to the other language.
   useEffect(() => {
     if (address) setPageHead(pageInfo(address.league, address.tab));
-  }, [address?.league?.slug, address?.tab.id]);
+    if (info) setPageHead(infoPageInfo(info.id));
+  }, [address?.league?.slug, address?.tab.id, info?.id]);
 
   const shouldShowUnderConstruction =
     import.meta.env.VITE_SHOW_UNDER_CONSTRUCTION === 'true';
@@ -77,7 +86,7 @@ export default function App() {
     );
   }
 
-  if (!address && !entity) return <Navigate to="/" replace />;
+  if (!address && !entity && !info) return <Navigate to="/" replace />;
 
   return (
     <div className="min-h-screen bg-[#0d0d0d]">
@@ -130,7 +139,9 @@ export default function App() {
       <LanguageOffer />
 
       {/* Player and club pages: no match strip and no match requests. Only the site's own data files are read. */}
-      {entity ? (
+      {info ? (
+        <HowItWorksPage />
+      ) : entity ? (
         entity.kind === 'player' ? <PlayerPage key={entity.addressName} addressName={entity.addressName} /> : <ClubPage key={entity.addressName} addressName={entity.addressName} />
       ) : (
       <>
@@ -149,7 +160,7 @@ export default function App() {
       </>
       )}
 
-      <SiteFooter />
+      <SiteFooter showLink />
     </div>
   );
 }

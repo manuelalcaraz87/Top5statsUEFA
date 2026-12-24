@@ -2,7 +2,9 @@
   "pages": {
     "homeTitle": "Top5Stats – Top 5 European league stats",
     "description": "Top5Stats is an independent site showing the top 5 teams, scorers, assist providers, defenders and goalkeepers across the top 5 European football leagues and the Champions League.",
+    "descriptionHowItWorks": "How Top5Stats works out the Top5 Score, a number from 0 to 100 for every club and player in Europe's top five leagues and the Champions League, explained in plain English.",
     "title": {
+      "howItWorks": "How the Top5 Score works · Top5Stats",
       "league": "{league} · Top5Stats",
       "player": "{name} · Top5 Score · Top5Stats",
       "club": "{name} · Top5Stats",
@@ -52,7 +54,8 @@
     "body": "We're preparing the next matchday experience. Please check back soon."
   },
   "footer": {
-    "notice": "Top5Stats is an independent statistics site. It is not affiliated with, endorsed by or sponsored by any league, club, player or UEFA. All names are used for identification only. Data: football-data.org, API-Football. We count visits with Cloudflare Web Analytics, which uses no cookies."
+    "notice": "Top5Stats is an independent statistics site. It is not affiliated with, endorsed by or sponsored by any league, club, player or UEFA. All names are used for identification only. Data: football-data.org, API-Football. We count visits with Cloudflare Web Analytics, which uses no cookies.",
+    "howItWorks": "How the Top5 Score works"
   },
   "common": {
     "close": "Close",
@@ -169,6 +172,10 @@
       "matchesPlayed": "Matches played",
       "minutesPlayed": "Minutes played"
     }
+  },
+  "statsShort": {
+    "clubs": { "wonDrawnLost": "Won, drawn, lost" },
+    "defenders": { "teamCleanSheets": "Team clean sheets" }
   },
   "statsV31Short": {
     "clubs": {
@@ -401,6 +408,7 @@
     "summary": "Each dot is one of the top {count}: {scores}. The grey mark is 50, last season's typical {noun}."
   },
   "whyPanel": {
+    "howLink": "How the Top5 Score works",
     "title": "Why {name} scores {score}",
     "rankLabel": "Number {rank} in the list.",
     "weightOfScore": "{weight} of score",
@@ -499,6 +507,12 @@
     "sotDiffPerGame": "Shots on target difference per game",
     "sotDiffPerGameChampionsLeague": "Champions League shots on target difference per game"
   },
+  "ingredientsPhone": {
+    "onPitchConceded90": "Team goals conceded per 90 while on the pitch",
+    "goalDifferencePerGameChampionsLeague": "Champions League goal difference per game",
+    "xgDiffPerGameChampionsLeague": "Champions League expected goals difference per game",
+    "sotDiffPerGameChampionsLeague": "Champions League shots on target difference per game"
+  },
   "ingredientsShort": {
     "strikerGoals90": "Goals per 90",
     "shots90": "Shots per 90",
@@ -523,6 +537,69 @@
     "playersLeague": "Last season's typical player scores 50 and last season's best 90. Only matches in this competition count.",
     "clubsChampionsLeague": "We rank every club on its Champions League results (points per game), goal difference, expected goals difference and shots on target difference, adjusted for opponents, with five average matches added. Last season's typical Champions League club scores 50 and last season's best 90. Only Champions League matches count, and a club marked “few matches” has played fewer than eight of them this season.",
     "playersChampionsLeague": "Last season's typical Champions League player scores 50 and last season's best 90. Only Champions League matches count. A score marked “few matches” comes from fewer than eight Champions League matches of his club this season and can still move a lot."
+  },
+  "howItWorksPage": {
+    "heading": "How the Top5 Score works",
+    "lead": "What the number next to every club and player means, and what it cannot tell you.",
+    "whatIs": {
+      "heading": "What the Top5 Score is",
+      "body": "The Top5 Score is one number from 0 to 100 for every club and every player in Europe's top five leagues and the Champions League. It puts clubs, and players in the same role, on one ruler, whichever league they play in.",
+      "scale": "50 is last season's typical club or player in that role. 90 is last season's best. Scores above 90 are rare: they mean better than anyone was last season.",
+      "drawingLabel": "A scale from 0 to 100 with 50 and 90 marked",
+      "typical": "Last season's typical",
+      "best": "Last season's best"
+    },
+    "shared": {
+      "heading": "What every score shares",
+      "per90": "Per 90 minutes. Players are measured on what they do for every 90 minutes on the pitch (clubs, on what they do per game), so a player is judged on what he does while he is on the pitch.",
+      "tougher": "Tougher opponents and leagues count for more. An action against a strong opponent, or in a stronger league, is worth more than the same action against a weak one.",
+      "average": "Five matches of average play are mixed in. Everyone starts with five average matches, so one hot week cannot put anyone on top. The more a club or player plays, the less this matters.",
+      "minutes": "Enough minutes. A player needs at least half of his team's minutes to be ranked."
+    },
+    "categories": {
+      "heading": "The five categories",
+      "intro": "Each category has its own ingredients. The bars show how much each one counts towards the score.",
+      "cardClubs": "The card shows the same per-game figures the score is built on.",
+      "championsLeagueView": "In the Champions League view the weights are:"
+    },
+    "competitions": {
+      "heading": "Competitions",
+      "own": "Each competition page counts only its own matches. The Premier League page uses Premier League matches only, and the Champions League page uses Champions League matches only.",
+      "europe": "The Europe view, on the home page, combines the five leagues and the Champions League.",
+      "adjustment": "For clubs in the Europe view, Champions League results then add up to 3 points or take away up to 1.5.",
+      "fewMatches": "In the Champions League lists, \"{mark}\" means the club has played fewer than eight Champions League matches this season. That score can still move a lot."
+    },
+    "changes": {
+      "heading": "When scores change",
+      "body": "Scores are updated every hour after matches. A score changes when he plays, and it may also change slightly when our data provider finalises one of his past matches."
+    },
+    "limits": {
+      "heading": "What the score cannot do",
+      "striker": "A striker's assists depend on his team-mates finishing the chances he creates."
+    },
+    "faq": {
+      "heading": "Common questions",
+      "q1": "Why is a player with fewer goals ranked above one with more?",
+      "a1": "For a striker, goals are the biggest part of the score, but not the only one: assists, shots on target, shots and key passes count too, all per 90 minutes and against the level of the opponents. A player with fewer goals can be ahead if he scores more often per 90 minutes, faced tougher opponents or does more of the rest. \"Why this score\" on his page shows every ingredient.",
+      "q2": "Why does a penalty count as half a goal?",
+      "a2": "Penalties are scored about three times in four, whoever takes them, so a penalty goal says less about a striker than a goal from open play. In the score it counts as half a goal. The card still shows all of his goals.",
+      "q3": "Why is my player not ranked?",
+      "a3": "A player needs at least half of his team's minutes in that competition to be ranked. If he was injured, joined late or mostly sits on the bench, he can fall short, and he can drop out of a list without playing when his team plays without him. His club's page lists the whole squad.",
+      "q4": "Why did his score change on a day he did not play?",
+      "a4": "Our data provider finalises the statistics of a match some time after it ends, and sometimes corrects them. When that happens, the score of a player in that match can move slightly, even days later.",
+      "q5": "Why are Champions League scores lower?",
+      "a5": "Only Champions League matches count there, and a club plays few of them. The five matches of average play weigh heavily at first and pull every score towards 50, so scores build up as the competition goes on.",
+      "q6": "Why do scores almost never reach 100?",
+      "a6": "90 is last season's best, so reaching 100 means being clearly better than anyone was last season. The five matches of average play also pull everyone a little towards 50, so almost nobody gets there.",
+      "q7": "Where does the data come from?",
+      "a7": "We collect each match after it has finished: the result, the statistics of every player and the statistics of both teams. The scores are then recalculated from those numbers every hour."
+    },
+    "history": {
+      "heading": "What changed and when",
+      "v31": "Rules v3.1. Cards show what is scored. For strikers, assists now weigh more than shots on target. There is more room at the top of each ingredient.",
+      "v30": "Rules v3.0. Five matches of average play for every player. Expected goals and shots on target now count for clubs. Defenders are judged mostly on their own work.",
+      "v20": "Every score is measured against last season: 50 is typical, 90 is the best."
+    }
   },
   "howItWorks": {
     "clubs": "We rank every club on its results first (points per game), then on goal difference, on how many more good chances it creates than it allows (expected goals, our data provider's estimate of what the chances were worth) and on shots on target, with a little weight on the last five matches. Everything is adjusted for league strength and opponents, with five average matches added so nobody is judged on two or three games. Last season's typical club scores 50 and last season's best 90; Champions League results then add up to 3 points or take away up to 1.5.",

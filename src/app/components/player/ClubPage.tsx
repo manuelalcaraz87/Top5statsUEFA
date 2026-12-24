@@ -10,7 +10,8 @@ import { statLabel, statValueText } from '../../services/statText';
 import { loadClub, loadClubMatches, loadClubsIndex, useLoaded, type ClubView } from '../../services/playerData';
 import { badgeText, isV31, leagueIdForCompetition, rulesVersionOfPageFile, type ScoreList } from '../../services/scoresService';
 import { formatOneDecimal } from '../../text/format.mjs';
-import { pageLanguage, t } from '../../text/text.mjs';
+import { PhoneLabel } from '../PhoneLabel';
+import { pageLanguage, t, tryText } from '../../text/text.mjs';
 import { ClubCrest } from '../ClubCrest';
 import { LeagueBadge } from '../LeagueBadge';
 import { NoCurrentData } from '../NoCurrentData';
@@ -163,8 +164,8 @@ export function ClubPage({ addressName }: { addressName: string }) {
 
       {/* Season stats */}
       {v31
-        ? <StatTiles keys={cardStatKeys('club', entry.stats)} label={key => statLabel('clubs', key)} stats={entry.stats} tabId="clubs" />
-        : <StatTiles keys={CLUB_STAT_KEYS} label={key => t(`stats.${labelGroup}.${key}`)} stats={entry.stats} />}
+        ? <StatTiles keys={cardStatKeys('club', entry.stats)} label={key => statLabel('clubs', key)} short={key => statLabel('clubs', key, true)} stats={entry.stats} tabId="clubs" />
+        : <StatTiles keys={CLUB_STAT_KEYS} label={key => t(`stats.${labelGroup}.${key}`)} short={key => (labelGroup === 'clubs' ? tryText(`statsShort.clubs.${key}`) : null)} stats={entry.stats} />}
 
       {/* This season + Why this score */}
       <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
@@ -225,7 +226,7 @@ export function ClubPage({ addressName }: { addressName: string }) {
                     <dl className="mt-3 space-y-1 border-t border-[#2a2c33] pt-3">
                       {(v31 ? cardStatKeys(role, leader.stats) : STAT_KEYS[role]).map(key => (
                         <div key={key} className="flex items-baseline justify-between gap-2 text-sm">
-                          <dt className="text-gray-300">{v31 ? statLabel(tabId, key, true) : t(`stats.${tabId}.${key}`)}</dt>
+                          <dt className="text-gray-300">{v31 ? statLabel(tabId, key, true) : <PhoneLabel full={t(`stats.${tabId}.${key}`)} short={tryText(`statsShort.${tabId}.${key}`)} />}</dt>
                           <dd className="shrink-0 tabular-nums text-gray-100">{v31 ? statValueText(tabId, key, leader.stats[key]) : leader.stats[key] ?? '–'}</dd>
                         </div>
                       ))}

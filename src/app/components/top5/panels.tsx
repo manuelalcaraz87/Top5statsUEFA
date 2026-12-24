@@ -9,6 +9,7 @@ import { displayIngredientScore } from '../../services/scoresService';
 import { withAlpha } from './categoryColours';
 import { formatOneDecimal } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
+import { HowItWorksLink } from '../HowItWorksLink';
 
 // The two side panels next to the ranked cards.
 
@@ -233,6 +234,7 @@ export function WhyPanel({ entries, chosenIndex, onChoose, category }: { entries
             : t(hasAdjustment ? 'whyPanel.noteWithAdjustment' : 'whyPanel.note', { noun: category.noun })}
         </p>
       )}
+      <p className="mt-3 text-sm text-gray-300"><HowItWorksLink /></p>
     </Panel>
   );
 }

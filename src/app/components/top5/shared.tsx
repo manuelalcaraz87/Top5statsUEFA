@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ClubCrest } from '../ClubCrest';
 import { EntityLink } from '../EntityLink';
+import { PhoneLabel } from '../PhoneLabel';
 import { LeagueBadge } from '../LeagueBadge';
 import { OpponentsMeter, ScoreChip } from './charts';
 import { StreakBadge } from './StreakBadge';
@@ -12,7 +13,7 @@ import type { Category, CategoryData, CategoryId, StatColumn, StatValue, Top5Ent
 import { statValueText } from '../../services/statText';
 import { DEFAULT_ORDER, orderRows, rankColumns, top5Rows, type ClubOrder } from '../../data/clubTable.mjs';
 import { formatDateTime, formatGrouped, formatNumber, formatWeekdayDateTime } from '../../text/format.mjs';
-import { pageLanguage, t } from '../../text/text.mjs';
+import { hasText, pageLanguage, t, tryText } from '../../text/text.mjs';
 
 // Building blocks shared by the Top 5 tabs.
 
@@ -125,6 +126,13 @@ export function OpponentsInfo({ largeTarget = false }: { largeTarget?: boolean }
   );
 }
 
+/** The phone form of an ingredient's name (Spanish only, see PhoneLabel): its text in "ingredientsPhone" where it has one, otherwise the short form. */
+function phoneIngredientName(item: { key: string; label: string }, list: ScoreList | null): string {
+  const championsKey = `${item.key}ChampionsLeague`;
+  const key = list === 'champions-league' && hasText(`ingredientsPhone.${championsKey}`) ? championsKey : item.key;
+  return tryText(`ingredientsPhone.${key}`) ?? ingredientName(item, list, true);
+}
+
 /** The ingredients (name + weight) of the first entry of this category on this page's list in the scores file, or null if unavailable. */
 function liveIngredients(scores: ScoresFile | null, id: CategoryId, leagueId?: string): Ingredient[] | null {
   const first = scores?.categories?.[FILE_CATEGORY[id]]?.[listForLeague(leagueId)]?.[0];
@@ -192,7 +200,7 @@ export function HowCalculatedText({ id, inCompetition, list, ingredients, rules 
         <dl className="mt-3 space-y-1.5 border-t border-gray-800 pt-3">
           {ingredients.map(({ key, label, weight }) => (
             <div key={key} className="flex items-baseline justify-between gap-3 text-sm">
-              <dt className="text-gray-400">{ingredientName({ key, label }, list)}</dt>
+              <dt className="text-gray-400"><PhoneLabel full={ingredientName({ key, label }, list)} short={phoneIngredientName({ key, label }, list)} /></dt>
               <dd className="tabular-nums text-gray-100">{formatWeight(weight)}</dd>
             </div>
           ))}

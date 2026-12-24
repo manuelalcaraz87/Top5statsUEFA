@@ -1,4 +1,5 @@
 import { ClubCrest } from '../ClubCrest';
+import { PhoneLabel } from '../PhoneLabel';
 import { EntityLink } from '../EntityLink';
 import { LeagueBadge } from '../LeagueBadge';
 import { NoCurrentData } from '../NoCurrentData';
@@ -59,7 +60,7 @@ function LeaderCard({ category, leader, loading, lastFiveLabel }: { category: Ca
           <dl className="space-y-1.5 border-t border-gray-800 pt-3">
             {columns.map((column, i) => (
               <div key={column.key} className="flex items-baseline justify-between gap-2 text-sm">
-                <dt className="text-gray-300">{column.label}</dt>
+                <dt className="text-gray-300"><PhoneLabel full={column.label} short={column.short} /></dt>
                 <dd className="shrink-0 tabular-nums text-gray-100">{formatCell(category.id, column, rows[0][i], v31)}</dd>
               </div>
             ))}

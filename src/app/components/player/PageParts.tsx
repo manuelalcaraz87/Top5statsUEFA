@@ -3,6 +3,8 @@ import type { ScoreChange } from '../../services/scoresService';
 import { opponentsFacedOf, type Ingredient, type ScoreList } from '../../services/scoresService';
 import { formatDayMonth, formatOneDecimal } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
+import { HowItWorksLink } from '../HowItWorksLink';
+import { PhoneLabel } from '../PhoneLabel';
 import { OpponentsMeter } from '../top5/charts';
 import { IngredientBars, PerNinetyNote, signed } from '../top5/panels';
 import { OpponentsInfo, formatStatGrouped } from '../top5/shared';
@@ -35,14 +37,14 @@ export function clubRankText(rank: number, view: string): string {
  * The season stats, one tile each. Under rules v3.1 (`tabId` given) there are as many tiles as the file's block gives,
  * each written by its key; otherwise the five stats of older files, as before.
  */
-export function StatTiles({ keys, label, stats, tabId }: { keys: string[]; label: (key: string) => string; stats: Record<string, string | number | null>; tabId?: string }) {
+export function StatTiles({ keys, label, short, stats, tabId }: { keys: string[]; label: (key: string) => string; /** The phone form of a label (Spanish only; see PhoneLabel). */ short?: (key: string) => string | null; stats: Record<string, string | number | null>; tabId?: string }) {
   return (
     <section aria-labelledby="stats-heading" className="mb-4">
       <h2 id="stats-heading" className="sr-only">{t('playerPage.stats.heading')}</h2>
       <dl className={`grid grid-cols-2 gap-3 sm:grid-cols-3 ${tabId && keys.length >= 6 ? 'lg:grid-cols-6' : 'lg:grid-cols-5'}`}>
         {keys.map(key => (
           <div key={key} className={`${CARD} min-w-0`}>
-            <dt className="text-[11px] leading-tight text-gray-400">{label(key)}</dt>
+            <dt className="text-[11px] leading-tight text-gray-400"><PhoneLabel full={label(key)} short={short?.(key)} /></dt>
             <dd className="mt-1 text-2xl font-bold tabular-nums text-white">{tabId ? statValueText(tabId, key, stats[key] ?? null, true) : formatStatGrouped(stats[key] ?? null)}</dd>
           </div>
         ))}
@@ -86,6 +88,7 @@ export function WhyThisScore({ ingredients, list, colour, noun, opponents, adjus
       <p className="mt-3 text-xs text-gray-400">
         {t(hasAdjustment ? 'whyPanel.noteWithAdjustment' : 'whyPanel.note', { noun })}
       </p>
+      <p className="mt-3 text-sm text-gray-300"><HowItWorksLink /></p>
       <div className="mt-4 border-t border-[#2a2c33] pt-3">
         <p className="mb-1 text-[11px] text-gray-400">{t('common.opponentsFaced')}<OpponentsInfo largeTarget /></p>
         <OpponentsMeter level={opponentsFacedOf(opponents)} colour={colour} />
