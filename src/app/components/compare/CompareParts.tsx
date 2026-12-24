@@ -206,8 +206,9 @@ export function CompareTable({ chosen, category, view, v31 }: { chosen: Chosen[]
   return (
     <section className={`${CARD} mb-4 min-w-0`} aria-labelledby="compare-table-heading">
       <h2 id="compare-table-heading" className="text-display mb-3 text-base text-white">{t('comparePage.table.heading')}</h2>
-      {/* The table scrolls sideways inside its own box (focusable, so the keyboard can scroll it); its first column stays put. */}
-      <div role="region" aria-label={t('comparePage.table.region')} tabIndex={0} className="overflow-x-auto rounded-lg border border-[#2a2c33] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70" data-compare-table>
+      {/* The table scrolls sideways inside its own box (focusable, so the keyboard can scroll it); its first column stays put.
+      "relative" makes the box the home of the screen-reader-only spans in its cells (they are positioned absolutely), so none of them can sit outside it and widen the page. */}
+      <div role="region" aria-label={t('comparePage.table.region')} tabIndex={0} className="relative overflow-x-auto rounded-lg border border-[#2a2c33] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70" data-compare-table>
         <table className="w-full min-w-max border-separate border-spacing-0 text-sm">
           <caption className="sr-only">{t('comparePage.table.caption')}</caption>
           <thead>
