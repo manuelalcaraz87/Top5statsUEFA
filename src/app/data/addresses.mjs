@@ -137,6 +137,7 @@ export function entityPageInfo(kind, addressName, name, language = pageLanguage(
 
 export const INFO_PAGES = [
   { id: 'howItWorks', slugs: { en: 'how-it-works', es: 'como-funciona' } },
+  { id: 'compare', slugs: { en: 'compare', es: 'comparar' } },
 ];
 
 /** Path like "/how-it-works/" (without the language's prefix). */

@@ -2,7 +2,7 @@
 // Run after the build and scripts/make-pages.mjs:   node tests/addresses-test.mjs
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { allAddresses, INFO_PAGES, infoAddresses, infoPageInfo, parseInfoAddress, parseAddress, parseEntityAddress, pageInfo, entityPageInfo, entityPath, publicPath, twinPath, ENTITY_KINDS, LANGUAGES, SITE_URL } from '../src/app/data/addresses.mjs';
+import { allAddresses, INFO_PAGES, infoAddresses, infoPageInfo, infoPath, parseInfoAddress, parseAddress, parseEntityAddress, pageInfo, entityPageInfo, entityPath, publicPath, twinPath, ENTITY_KINDS, LANGUAGES, SITE_URL } from '../src/app/data/addresses.mjs';
 import { languageOfPath, t } from '../src/app/text/text.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -48,9 +48,21 @@ for (const language of LANGUAGES) {
   }
 }
 // The information pages: one address per language, each with its own head, and the two are twins.
-check('the information pages are in the list, with a Spanish twin', infoAddresses('en').join() === '/how-it-works/' && infoAddresses('es').join() === '/como-funciona/' &&
+check('the information pages are in the list, with a Spanish twin', infoAddresses('en').join() === '/how-it-works/,/compare/' && infoAddresses('es').join() === '/como-funciona/,/comparar/' &&
   twinPath('/how-it-works/', 'en', 'es') === '/es/como-funciona/' && twinPath('/como-funciona/', 'es', 'en') === '/how-it-works/' &&
   parseInfoAddress('/como-funciona/', 'es')?.id === 'howItWorks' && parseInfoAddress('/how-it-works/', 'es') === null && parseAddress('/how-it-works/', 'en') === null);
+check('the compare page: /compare/ and /es/comparar/ are twins, in the list, and a selection in the address is not part of the path', infoAddresses('en').includes('/compare/') && infoAddresses('es').includes('/comparar/') &&
+  twinPath('/compare/', 'en', 'es') === '/es/comparar/' && twinPath('/comparar/', 'es', 'en') === '/compare/' &&
+  parseInfoAddress('/compare/', 'en')?.id === 'compare' && parseInfoAddress('/comparar/', 'es')?.id === 'compare' &&
+  parseInfoAddress('/compare/', 'es') === null && parseInfoAddress('/comparar/', 'en') === null &&
+  parseInfoAddress('/compare/?t=strikers', 'en') === null && parseAddress('/compare/', 'en') === null && parseEntityAddress('/compare/', 'en') === null);
+check('the compare page has its own title and description in both languages, and its canonical never has parameters', LANGUAGES.every(language => {
+  const info = infoPageInfo('compare', language);
+  return info.title === t('pages.title.compare', {}, language) && info.description === t('pages.descriptionCompare', {}, language) &&
+    info.title !== t('pages.homeTitle', {}, language) && !info.canonical.includes('?') &&
+    info.canonical === SITE_URL + publicPath(infoPath('compare', language), language) && info.alternates.length === 3;
+}));
+check('the compare page keeps noindex', ['/compare/', '/es/comparar/'].every(path => read(path).includes('<meta name="robots" content="noindex, nofollow" />')));
 for (const language of LANGUAGES) {
   for (const { id } of INFO_PAGES) {
     const info = infoPageInfo(id, language);

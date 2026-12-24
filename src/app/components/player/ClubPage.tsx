@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { compareLink } from '../../data/compare.mjs';
 import { addressPath, entityPageInfo, entityPath, LEAGUE_ADDRESSES } from '../../data/addresses.mjs';
 import {
   STAT_KEYS, TAB_OF_CATEGORY, VIEWS, matchesOfView, roleLinkSearch, viewFromParam, viewSlug,
@@ -117,6 +118,16 @@ export function ClubPage({ addressName }: { addressName: string }) {
               <ClubCrest club={club.name} size={44} />
               <h1 className="text-display min-w-0 break-words text-3xl text-white sm:text-4xl">{club.name}</h1>
             </div>
+            <p className="mt-3">
+              <Link
+                to={compareLink({ category: 'clubs', view, names: [addressName] })}
+                aria-label={t('compare.buttonLabel', { name: club.name })}
+                data-compare-button
+                className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#3a3d46] px-4 text-sm font-semibold text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              >
+                {t('compare.button')}
+              </Link>
+            </p>
             {entry.form.length > 0 && (
               <div className="mt-3">
                 <ClubExtras

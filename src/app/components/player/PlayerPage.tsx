@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { compareLink } from '../../data/compare.mjs';
 import { addressPath, entityPageInfo, entityPath, LEAGUE_ADDRESSES, type PageInfo } from '../../data/addresses.mjs';
 import { CARD_KEYS, cardStatKeys } from '../../data/statsV31.mjs';
 import {
@@ -183,6 +184,16 @@ export function PlayerPage({ addressName }: { addressName: string }) {
             <p className="mt-2 flex items-center gap-2">
               <ClubCrest club={player.club.name} size={24} />
               <Link to={entityPath('club', player.club.addressName)} className="text-gray-200 underline-offset-2 hover:underline">{player.club.name}</Link>
+            </p>
+            <p className="mt-3">
+              <Link
+                to={compareLink({ category: tabId, view, names: [addressName] })}
+                aria-label={t('compare.buttonLabel', { name: player.name })}
+                data-compare-button
+                className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#3a3d46] px-4 text-sm font-semibold text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              >
+                {t('compare.button')}
+              </Link>
             </p>
             {roles.length > 1 && (
               <div role="group" aria-label={t('playerPage.roles.label')} className="mt-4 flex flex-wrap gap-2">

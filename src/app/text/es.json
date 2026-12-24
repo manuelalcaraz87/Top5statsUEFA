@@ -3,8 +3,10 @@
     "homeTitle": "Top5Stats – Estadísticas Top 5 de las ligas europeas",
     "description": "Top5Stats es un sitio independiente que muestra los 5 mejores clubes, delanteros, creadores, defensas y porteros de las 5 principales ligas de Europa y de la Champions League.",
     "descriptionHowItWorks": "Cómo calcula Top5Stats el Top5 Score, un número de 0 a 100 para cada club y jugador de las cinco grandes ligas de Europa y la Champions League, explicado en palabras sencillas.",
+    "descriptionCompare": "Pon lado a lado de dos a cuatro jugadores o clubes: su Top5 Score, sus cifras de la temporada y de qué se compone cada calificación.",
     "title": {
       "howItWorks": "Cómo funciona el Top5 Score · Top5Stats",
+      "compare": "Comparar jugadores y clubes · Top5Stats",
       "league": "{league} · Top5Stats",
       "player": "{name} · Top5 Score · Top5Stats",
       "club": "{name} · Top5Stats",
@@ -55,7 +57,8 @@
   },
   "footer": {
     "notice": "Top5Stats es un sitio de estadísticas independiente. No está afiliado, avalado ni patrocinado por ninguna liga, club, jugador ni por la UEFA. Todos los nombres se usan únicamente como identificación. Datos: football-data.org, API-Football. Contamos las visitas con Cloudflare Web Analytics, que no usa cookies.",
-    "howItWorks": "Cómo funciona el Top5 Score"
+    "howItWorks": "Cómo funciona el Top5 Score",
+    "compare": "Comparar"
   },
   "common": {
     "close": "Cerrar",
@@ -807,6 +810,79 @@
         "one": "Mostrar {count} partido",
         "other": "Mostrar los {count} partidos"
       }
+    }
+  },
+  "compare": {
+    "nav": "Comparar",
+    "button": "Comparar",
+    "buttonLabel": "Comparar a {name} con otros",
+    "these": "Comparar estos",
+    "theseLabel": "Comparar los primeros {number} de esta lista"
+  },
+  "comparePage": {
+    "heading": "Comparar jugadores y clubes",
+    "intro": "Elige de dos a cuatro nombres y míralos lado a lado, con las mismas cifras que en sus páginas.",
+    "categoryLabel": "Qué quieres comparar",
+    "competitionLabel": "Torneo",
+    "search": {
+      "label": "Buscar por nombre",
+      "placeholder": "Escribe un nombre",
+      "searching": "Buscando…",
+      "count": {
+        "one": "{count} sugerencia disponible. Usa las flechas arriba y abajo y luego Enter.",
+        "other": "{count} sugerencias disponibles. Usa las flechas arriba y abajo y luego Enter."
+      },
+      "none": "Sin resultados para “{query}”.",
+      "full": "Ya elegiste cuatro. Quita uno para agregar otro.",
+      "detail": "{club} · {role}"
+    },
+    "chips": {
+      "label": "Elegidos para comparar",
+      "remove": "Quitar a {name}",
+      "added": "Se agregó a {name}.",
+      "removed": "Se quitó a {name}."
+    },
+    "prompt": "Busca al menos dos nombres para compararlos.",
+    "mixed": "Estamos actualizando los números. Vuelve a cargar esta página en unos minutos.",
+    "header": {
+      "label": "Los nombres que se comparan",
+      "rank": "N.º {rank}",
+      "notRanked": "Sin clasificación por ahora, al {date}",
+      "noData": "Sin datos actuales en este torneo"
+    },
+    "spider": {
+      "heading": "De qué se compone cada calificación",
+      "description": "Gráfica de araña de {names}. Cada eje va de 0 en el centro a 100 en el borde. {values}.",
+      "axis": "{axis}: {scores}",
+      "axisScore": "{name} {score}",
+      "axesLabel": "Ejes de la gráfica",
+      "legendLabel": "Clave de las líneas"
+    },
+    "table": {
+      "heading": "Lado a lado",
+      "caption": "Cada columna es un nombre. En cada fila se marca el mejor valor.",
+      "region": "Tabla de comparación. Se desplaza hacia los lados.",
+      "stat": "Cifra",
+      "best": "mejor",
+      "fewerNote": "Donde menos es mejor, se marca el número más bajo.",
+      "section": {
+        "card": "Cifras de la temporada",
+        "value": "Cifras detrás de la calificación",
+        "score": "Calificación de cada ingrediente, de 0 a 100"
+      },
+      "scoreRow": "{name}: calificación"
+    },
+    "chart": {
+      "heading": "Top5 Score durante la temporada",
+      "label": "Gráfica de líneas del Top5 Score durante la temporada de {names}, en una escala de 0 a 100.",
+      "seriesSummary": "{name}: {count} cambios. Máximo {high} el {highDate}, mínimo {low} el {lowDate}, último {now} el {nowDate}.",
+      "note": "Cada línea cambia cuando varía el Top5 Score de ese nombre después de un partido. Un tramo punteado significa que no estaba clasificado."
+    },
+    "copy": {
+      "button": "Copiar enlace",
+      "done": "Enlace copiado",
+      "fallback": "Aquí está bloqueado copiar. Selecciona el enlace de abajo para copiarlo:",
+      "label": "Enlace a esta comparación"
     }
   }
 }

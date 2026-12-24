@@ -17,7 +17,7 @@ export const ENTITY_KINDS: EntityKind[];
 export function entityPath(kind: 'player' | 'club', addressName: string, language?: Language): string;
 export function parseEntityAddress(pathname: string, language?: Language): { kind: 'player' | 'club'; addressName: string } | null;
 export function entityPageInfo(kind: 'player' | 'club', addressName: string, name: string, language?: Language): PageInfo;
-export interface InfoPage { id: 'howItWorks'; slugs: Record<Language, string> }
+export interface InfoPage { id: 'howItWorks' | 'compare'; slugs: Record<Language, string> }
 export const INFO_PAGES: InfoPage[];
 export function infoPath(id: InfoPage['id'], language?: Language): string;
 export function infoAddresses(language?: Language): string[];
