@@ -551,7 +551,7 @@
     },
     "shared": {
       "heading": "What every score shares",
-      "per90": "Per 90 minutes. Players are measured on what they do for every 90 minutes on the pitch (clubs, on what they do per game), so playing less is not held against anyone.",
+      "per90": "Per 90 minutes. Players are measured on what they do for every 90 minutes on the pitch (clubs, on what they do per game), so a player is judged on what he does while he is on the pitch.",
       "tougher": "Tougher opponents and leagues count for more. An action against a strong opponent, or in a stronger league, is worth more than the same action against a weak one.",
       "average": "Five matches of average play are mixed in. Everyone starts with five average matches, so one hot week cannot put anyone on top. The more a club or player plays, the less this matters.",
       "minutes": "Enough minutes. A player needs at least half of his team's minutes to be ranked."
@@ -589,7 +589,7 @@
       "a4": "Our data provider finalises the statistics of a match some time after it ends, and sometimes corrects them. When that happens, the score of a player in that match can move slightly, even days later.",
       "q5": "Why are Champions League scores lower?",
       "a5": "Only Champions League matches count there, and a club plays few of them. The five matches of average play weigh heavily at first and pull every score towards 50, so scores build up as the competition goes on.",
-      "q6": "Why do some scores never reach 100?",
+      "q6": "Why do scores almost never reach 100?",
       "a6": "90 is last season's best, so reaching 100 means being clearly better than anyone was last season. The five matches of average play also pull everyone a little towards 50, so almost nobody gets there.",
       "q7": "Where does the data come from?",
       "a7": "We collect each match after it has finished: the result, the statistics of every player and the statistics of both teams. The scores are then recalculated from those numbers every hour."

@@ -555,7 +555,7 @@
     },
     "shared": {
       "heading": "Lo que tienen en común todas las calificaciones",
-      "per90": "Cada 90 minutos. A los jugadores se les mide por lo que hacen cada 90 minutos en la cancha (a los clubes, por lo que hacen por partido), así que jugar menos no los perjudica.",
+      "per90": "Cada 90 minutos. A los jugadores se les mide por lo que hacen cada 90 minutos en la cancha (a los clubes, por lo que hacen por partido), así cada jugador se mide por lo que hace mientras está en la cancha.",
       "tougher": "Los rivales y las ligas más duros valen más. Una acción contra un rival fuerte, o en una liga más fuerte, vale más que la misma acción contra uno débil.",
       "average": "Se suman cinco partidos de juego promedio. Todos empiezan con cinco partidos promedio, así que una semana brillante no puede poner a nadie en la cima. Mientras más juega un club o jugador, menos pesa esto.",
       "minutes": "Suficientes minutos. Un jugador necesita al menos la mitad de los minutos de su equipo para entrar en la clasificación."
@@ -593,7 +593,7 @@
       "a4": "Nuestro proveedor de datos confirma las estadísticas de un partido un tiempo después de que termina, y a veces las corrige. Cuando eso pasa, la calificación de un jugador de ese partido puede moverse un poco, incluso días después.",
       "q5": "¿Por qué las calificaciones de la Champions League son más bajas?",
       "a5": "Ahí solo cuentan los partidos de la Champions League, y un club juega pocos. Los cinco partidos de juego promedio pesan mucho al principio y acercan todas las calificaciones a 50, así que van subiendo conforme avanza el torneo.",
-      "q6": "¿Por qué algunas calificaciones nunca llegan a 100?",
+      "q6": "¿Por qué las calificaciones casi nunca llegan a 100?",
       "a6": "El 90 es lo mejor de la temporada pasada, así que llegar a 100 significa ser claramente mejor que cualquiera en la temporada pasada. Además, los cinco partidos de juego promedio acercan un poco a todos a 50, así que casi nadie llega.",
       "q7": "¿De dónde vienen los datos?",
       "a7": "Registramos cada partido después de que termina: el resultado, las estadísticas de cada jugador y las de los dos equipos. Después, las calificaciones se recalculan con esas cifras cada hora."
