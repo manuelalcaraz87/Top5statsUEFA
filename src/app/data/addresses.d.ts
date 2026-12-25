@@ -24,3 +24,5 @@ export function infoAddresses(language?: Language): string[];
 export function parseInfoAddress(pathname: string, language?: Language): { id: InfoPage['id'] } | null;
 export function infoPageInfo(id: InfoPage['id'], language?: Language): PageInfo;
 export function twinPath(pathname: string, from: Language, to: Language): string;
+export const TITLE_LIMIT: number;
+export function fitTitle(base: string, language: Language): string;

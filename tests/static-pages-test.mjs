@@ -144,9 +144,12 @@ for (const language of LANGUAGES) {
   const dupDescriptions = mine.filter((p, i) => mine.findIndex(q => q.description === p.description) !== i);
   check(`${language}: every title is unique`, dupTitles.length === 0, dupTitles.slice(0, 3).map(p => p.title).join(' | '));
   check(`${language}: every description is unique`, dupDescriptions.length === 0, dupDescriptions.slice(0, 3).map(p => p.description).join(' | '));
-  check(`${language}: no title is over 110 characters, no description over 160`, mine.every(p => p.title.length <= 110 && p.description.length <= 160), mine.filter(p => p.title.length > 110 || p.description.length > 160).slice(0, 3).map(p => p.path + ' ' + p.description.length).join(' '));
-  const longTitles = mine.filter(p => p.title.length > 60).length;
-  console.log(`      ${language}: ${longTitles} of ${mine.length} titles are over 60 characters (longest ${Math.max(...mine.map(p => p.title.length))}); longest description ${Math.max(...mine.map(p => p.description.length))}`);
+  const suffix = t('pages.titleSuffix', {}, language);
+  check(`${language}: no description over 160 characters`, mine.every(p => p.description.length <= 160));
+  check(`${language}: a title keeps " | Top5Stats" only when it fits in 60 characters; without it, a name is never cut`, mine.every(p => (p.title.endsWith(suffix) ? p.title.length <= 60 : !p.title.endsWith('Top5Stats') && (p.title.length + suffix.length > 60 || p.kind === 'list' && p.path === publicPath('/', language)))), mine.filter(p => p.title.endsWith(suffix) && p.title.length > 60).slice(0, 3).map(p => p.title).join(' | '));
+  const longTitles = mine.filter(p => p.title.length > 60);
+  console.log(`      ${language}: ${longTitles.length} of ${mine.length} titles are over 60 characters; longest description ${Math.max(...mine.map(p => p.description.length))}`);
+  for (const p of [...mine].sort((x, y) => y.title.length - x.title.length).slice(0, 10)) console.log(`        ${p.title.length}  ${p.title}`);
   check(`${language}: titles and descriptions carry no numbers that go stale`, mine.every(p => !/\d/.test(withoutNames(p.title).replace(/Top ?5/g, '').replace(/Ligue 1/g, '')) && !/\d/.test(withoutNames(p.description).replace(/Top ?5/g, '').replace(/Ligue 1/g, '').replace(/\b0 (a|to) 100\b/g, ''))), mine.filter(p => /\d/.test(withoutNames(p.title).replace(/Top ?5/g, '').replace(/Ligue 1/g, ''))).slice(0, 3).map(p => p.title).join(' | '));
 }
 

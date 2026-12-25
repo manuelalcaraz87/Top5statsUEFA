@@ -4,6 +4,7 @@
     "description": "Top5Stats ranks the best clubs, strikers, creators, defenders and goalkeepers in Europe's top five leagues and the Champions League by Top5 Score.",
     "descriptionHowItWorks": "How Top5Stats works out the Top5 Score, a number from 0 to 100 for every club and player in Europe's top five leagues and the Champions League.",
     "descriptionCompare": "Put two to four players or clubs side by side: their Top5 Score, their season numbers and what each score is made of.",
+    "titleSuffix": " | Top5Stats",
     "descriptionPlayers": "Every player currently ranked on Top5Stats, grouped by club, with a link to each player's Top5 Score and stats.",
     "descriptionAllClubs": "Every club in the Top5 Score, from Europe's top five leagues and the Champions League, with a link to each club's page.",
     "descriptionLeague": "{league} on Top5Stats: the leading clubs, strikers, creators, defenders and goalkeepers by Top5 Score.",
@@ -24,26 +25,26 @@
     "descriptionPlayer": "{name} plays for {club} as a {role}. Top5 Score, season stats, ranking by competition and what makes up the score.",
     "descriptionClub": "{name} on Top5Stats: Top5 Score and ranking by competition, season stats, the best player in each role and the squad.",
     "title": {
-      "howItWorks": "How the Top5 Score works | Top5Stats",
-      "compare": "Compare players and clubs | Top5Stats",
-      "players": "All ranked players, by club | Top5Stats",
-      "allClubs": "All clubs in the Top5 Score | Top5Stats",
-      "league": "{league}: top clubs and players | Top5Stats",
-      "player": "{name}, {club} {role}: Top5 Score, stats and ranking | Top5Stats",
-      "club": "{name}: Top5 Score, stats and best players | Top5Stats",
+      "howItWorks": "How the Top5 Score works",
+      "compare": "Compare players and clubs",
+      "players": "All ranked players, by club",
+      "allClubs": "All clubs in the Top5 Score",
+      "league": "{league}: top clubs and players",
+      "player": "{name} ({club}): Top5 Score and stats",
+      "club": "{name}: Top5 Score, stats and best players",
       "tab": {
-        "clubs": "Best clubs in Europe by Top5 Score | Top5Stats",
-        "strikers": "Best strikers in Europe by Top5 Score | Top5Stats",
-        "creators": "Best creators in Europe by Top5 Score | Top5Stats",
-        "defenders": "Best defenders in Europe by Top5 Score | Top5Stats",
-        "goalkeepers": "Best goalkeepers in Europe by Top5 Score | Top5Stats"
+        "clubs": "Best clubs in Europe by Top5 Score",
+        "strikers": "Best strikers in Europe by Top5 Score",
+        "creators": "Best creators in Europe by Top5 Score",
+        "defenders": "Best defenders in Europe by Top5 Score",
+        "goalkeepers": "Best goalkeepers in Europe by Top5 Score"
       },
       "leagueTab": {
-        "clubs": "{league} clubs ranked by Top5 Score | Top5Stats",
-        "strikers": "{league} strikers ranked by Top5 Score | Top5Stats",
-        "creators": "{league} creators ranked by Top5 Score | Top5Stats",
-        "defenders": "{league} defenders ranked by Top5 Score | Top5Stats",
-        "goalkeepers": "{league} goalkeepers ranked by Top5 Score | Top5Stats"
+        "clubs": "{league} clubs ranked by Top5 Score",
+        "strikers": "{league} strikers ranked by Top5 Score",
+        "creators": "{league} creators ranked by Top5 Score",
+        "defenders": "{league} defenders ranked by Top5 Score",
+        "goalkeepers": "{league} goalkeepers ranked by Top5 Score"
       }
     }
   },

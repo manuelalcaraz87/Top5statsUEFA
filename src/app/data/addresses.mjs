@@ -84,16 +84,25 @@ function headLinks(pathOf, language) {
   };
 }
 
+/** Longest title we aim for (characters). */
+export const TITLE_LIMIT = 60;
+
+/** A title with " | Top5Stats" after it, or without it when that would pass the limit. A name is never cut. */
+export function fitTitle(base, language) {
+  const full = base + t('pages.titleSuffix', {}, language);
+  return full.length <= TITLE_LIMIT ? full : base;
+}
+
 /** Title, description, canonical link and language links for one address. */
 export function pageInfo(league, tab, language = pageLanguage()) {
   const leagueName = league ? t(`leagues.${league.code}.name`, {}, language) : '';
   let title;
   let description;
   if (tab.id === 'top5') {
-    title = league ? t('pages.title.league', { league: leagueName }, language) : t('pages.homeTitle', {}, language);
+    title = league ? fitTitle(t('pages.title.league', { league: leagueName }, language), language) : t('pages.homeTitle', {}, language);
     description = league ? t('pages.descriptionLeague', { league: leagueName }, language) : t('pages.description', {}, language);
   } else {
-    title = league ? t(`pages.title.leagueTab.${tab.id}`, { league: leagueName }, language) : t(`pages.title.tab.${tab.id}`, {}, language);
+    title = fitTitle(league ? t(`pages.title.leagueTab.${tab.id}`, { league: leagueName }, language) : t(`pages.title.tab.${tab.id}`, {}, language), language);
     description = league ? t(`pages.descriptionLeagueTab.${tab.id}`, { league: leagueName }, language) : t(`pages.descriptionTab.${tab.id}`, {}, language);
   }
   return {
@@ -138,7 +147,7 @@ const ROLE_TAB = { striker: 'strikers', creator: 'creators', defender: 'defender
 export function entityPageInfo(kind, addressName, name, language = pageLanguage(), details = {}) {
   const params = kind === 'player' ? { name, club: details.club, role: t(`categories.${ROLE_TAB[details.role]}.noun`, {}, language) } : { name };
   return {
-    title: t(kind === 'player' ? 'pages.title.player' : 'pages.title.club', params, language),
+    title: fitTitle(t(kind === 'player' ? 'pages.title.player' : 'pages.title.club', params, language), language),
     description: t(kind === 'player' ? 'pages.descriptionPlayer' : 'pages.descriptionClub', params, language),
     ...headLinks(l => entityPath(kind, addressName, l), language),
   };
@@ -176,7 +185,7 @@ export function parseInfoAddress(pathname, language = pageLanguage()) {
 /** The head of an information page: its own title and description, canonical link and links to both languages. */
 export function infoPageInfo(id, language = pageLanguage()) {
   return {
-    title: t(`pages.title.${id}`, {}, language),
+    title: fitTitle(t(`pages.title.${id}`, {}, language), language),
     description: t(`pages.description${id[0].toUpperCase()}${id.slice(1)}`, {}, language),
     ...headLinks(l => infoPath(id, l), language),
   };
