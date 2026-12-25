@@ -88,11 +88,17 @@ function headLinks(pathOf, language) {
 export function pageInfo(league, tab, language = pageLanguage()) {
   const leagueName = league ? t(`leagues.${league.code}.name`, {}, language) : '';
   let title;
-  if (tab.id === 'top5') title = league ? t('pages.title.league', { league: leagueName }, language) : t('pages.homeTitle', {}, language);
-  else title = league ? t(`pages.title.leagueTab.${tab.id}`, { league: leagueName }, language) : t(`pages.title.tab.${tab.id}`, {}, language);
+  let description;
+  if (tab.id === 'top5') {
+    title = league ? t('pages.title.league', { league: leagueName }, language) : t('pages.homeTitle', {}, language);
+    description = league ? t('pages.descriptionLeague', { league: leagueName }, language) : t('pages.description', {}, language);
+  } else {
+    title = league ? t(`pages.title.leagueTab.${tab.id}`, { league: leagueName }, language) : t(`pages.title.tab.${tab.id}`, {}, language);
+    description = league ? t(`pages.descriptionLeagueTab.${tab.id}`, { league: leagueName }, language) : t(`pages.descriptionTab.${tab.id}`, {}, language);
+  }
   return {
     title,
-    description: t('pages.description', {}, language),
+    description,
     ...headLinks(l => addressPath(league?.slug ?? '', tab.slugs[l]), language),
   };
 }
@@ -123,11 +129,17 @@ export function parseEntityAddress(pathname, language = pageLanguage()) {
   return { kind: found.kind, addressName };
 }
 
-/** The head of one player or club page (the canonical never has ?c=). */
-export function entityPageInfo(kind, addressName, name, language = pageLanguage()) {
+const ROLE_TAB = { striker: 'strikers', creator: 'creators', defender: 'defenders', goalkeeper: 'goalkeepers' };
+
+/**
+ * The head of one player or club page (the canonical never has ?c=). A player's title and description also name his club
+ * and his main role: details = { club: 'Barcelona', role: 'striker' } (role is the file's word: striker, creator ...).
+ */
+export function entityPageInfo(kind, addressName, name, language = pageLanguage(), details = {}) {
+  const params = kind === 'player' ? { name, club: details.club, role: t(`categories.${ROLE_TAB[details.role]}.noun`, {}, language) } : { name };
   return {
-    title: t(kind === 'player' ? 'pages.title.player' : 'pages.title.club', { name }, language),
-    description: t('pages.description', {}, language),
+    title: t(kind === 'player' ? 'pages.title.player' : 'pages.title.club', params, language),
+    description: t(kind === 'player' ? 'pages.descriptionPlayer' : 'pages.descriptionClub', params, language),
     ...headLinks(l => entityPath(kind, addressName, l), language),
   };
 }
@@ -138,6 +150,9 @@ export function entityPageInfo(kind, addressName, name, language = pageLanguage(
 export const INFO_PAGES = [
   { id: 'howItWorks', slugs: { en: 'how-it-works', es: 'como-funciona' } },
   { id: 'compare', slugs: { en: 'compare', es: 'comparar' } },
+  // The two directories: every currently ranked player grouped by club, and every club.
+  { id: 'players', slugs: { en: 'players', es: 'jugadores' } },
+  { id: 'allClubs', slugs: { en: 'all-clubs', es: 'todos-los-clubes' } },
 ];
 
 /** Path like "/how-it-works/" (without the language's prefix). */

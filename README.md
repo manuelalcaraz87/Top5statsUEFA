@@ -56,6 +56,8 @@ To check that the server stays within API-Football's limits, using a fake API-Fo
 
 Anything merged into the `main` branch is published automatically to top5stats.com by the GitHub Actions workflow in `.github/workflows/deploy.yml`. The server is hosted separately; its public address is set in the repository variable `VITE_API_PROXY_URL`.
 
+**Search engines (the indexing switch).** Every built page carries its real content as plain HTML (the app replaces it when it starts), social tags, structured data, and `sitemap.xml` / `robots.txt` are written at build time. Whether search engines are invited is one repository variable, `ALLOW_INDEXING` (GitHub: Settings → Secrets and variables → Actions → Variables). Not set, or anything but the word `true`: every page says `noindex, nofollow` and `robots.txt` asks search engines not to crawl. `true`: the pages that should be found say `index, follow`, players who are not ranked right now say `noindex, follow` and stay out of the sitemap, and `robots.txt` allows crawling and points at the sitemap. The change takes effect with the next deploy.
+
 ## Licences
 
 See `ATTRIBUTIONS.md` for third-party credits.

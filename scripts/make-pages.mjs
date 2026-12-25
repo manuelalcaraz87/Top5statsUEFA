@@ -1,33 +1,30 @@
 // Run after `pnpm build`: node scripts/make-pages.mjs
-// GitHub Pages cannot rewrite addresses, so this writes a copy of the built
-// index.html into a folder for every address in src/app/data/addresses.mjs, in
-// English at the root and in Spanish under es/ (each with its own language,
-// title, description, canonical link and links to both languages), plus a real
-// 404.html.
+// GitHub Pages cannot rewrite addresses, so this writes a copy of the built index.html into a folder for every
+// address in src/app/data/addresses.mjs, in English at the root and in Spanish under es/. Each copy has its own language,
+// title, description, canonical link, links to both languages, social tags and structured data (src/app/data/seoFiles.mjs),
+// and carries the page's real content as plain HTML inside the app's root element (src/app/data/staticPages.mjs), which the
+// app replaces when it starts. It also writes sitemap.xml, robots.txt and a real 404.html.
+//
+// THE SWITCH: the build setting ALLOW_INDEXING decides whether search engines are invited. Anything but "true" is off:
+// every page says "noindex, nofollow" and robots.txt asks search engines not to crawl.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { t } from '../src/app/text/text.mjs';
 import { deriveHowItWorks, HOW_IT_WORKS_FILE } from '../src/app/data/howItWorks.mjs';
 import { COMPARE_INDEX_FILE, COMPARE_TOP_FILE, deriveCompareIndex, deriveCompareTop } from '../src/app/data/compare.mjs';
-import { allAddresses, infoAddresses, infoPageInfo, parseAddress, pageInfo, entityPageInfo, entityPath, publicPath, ENTITY_KINDS, INFO_PAGES, LANGUAGES, SITE_URL } from '../src/app/data/addresses.mjs';
+import { ENTITY_KINDS, SITE_URL, publicPath } from '../src/app/data/addresses.mjs';
+import { buildPages, esc } from '../src/app/data/staticPages.mjs';
+import { indexingFromSetting, renderPage, robotsTxt, sitemapFiles, sitemapPages } from '../src/app/data/seoFiles.mjs';
+import { readSiteData } from './read-site-data.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const template = readFileSync(dist + 'index.html', 'utf8');
 if (!/<title>[^<]*<\/title>/.test(template)) throw new Error('dist/index.html has no <title>');
 if (!/<html lang="[^"]*"/.test(template)) throw new Error('dist/index.html has no <html lang>');
-const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
-function withHead(html, language, { title, description, canonical, alternates }) {
-  let out = html.replace(/<html lang="[^"]*"/, () => `<html lang="${language}"`);
-  out = out.replace(/<title>[^<]*<\/title>/, () => `<title>${esc(title)}</title>`);
-  out = out.replace(/(<meta name="description" content=")[^"]*/, (_, start) => start + esc(description));
-  out = out.replace(/\s*<link rel="(?:canonical|alternate)"[^>]*>/g, '');
-  const links = [
-    `<link rel="canonical" href="${canonical}" />`,
-    ...alternates.map(a => `<link rel="alternate" hreflang="${a.hreflang}" href="${a.href}" />`),
-  ];
-  return out.replace('</title>', () => `</title>\n    ${links.join('\n    ')}`);
-}
+// THE SWITCH (see the top of this file and src/app/data/seoFiles.mjs).
+const indexing = indexingFromSetting(process.env.ALLOW_INDEXING);
+console.log(`Indexing is ${indexing ? 'ON: the pages that should be found are open to search engines' : 'OFF: every page says noindex and robots.txt asks search engines not to crawl'}`);
 
 /** Writes the page served at `path` (a public path ending in a slash). */
 function write(path, html) {
@@ -35,70 +32,52 @@ function write(path, html) {
   writeFileSync(dist + path.slice(1) + 'index.html', html);
 }
 
-let count = 0;
-for (const language of LANGUAGES) {
-  for (const path of allAddresses(language)) {
-    const { league, tab } = parseAddress(path, language);
-    write(publicPath(path, language), withHead(template, language, pageInfo(league, tab, language)));
-    count++;
-  }
+// Every player and club in the two indexes needs a safe address, a page file to be built from, and the scores file.
+for (const { index, list } of ENTITY_KINDS) {
+  const file = dist + 'data/' + index;
+  if (!existsSync(file)) throw new Error(`dist/data/${index} is missing: run the "Fetch latest data" step before this one`);
+  const entries = JSON.parse(readFileSync(file, 'utf8'))[list];
+  if (!Array.isArray(entries) || entries.length === 0) throw new Error(`dist/data/${index} has no "${list}" list`);
+  for (const { addressName } of entries) if (!/^[a-z0-9-]+$/.test(addressName)) throw new Error(`Unsafe address name in ${index}: ${addressName}`);
 }
+const data = readSiteData(dist + 'data/');
 
-// The information pages ("How it works"), one per language.
-let infoCount = 0;
-for (const language of LANGUAGES) {
-  for (const path of infoAddresses(language)) {
-    const id = INFO_PAGES.find(p => p.slugs[language] === path.replaceAll('/', '')).id;
-    write(publicPath(path, language), withHead(template, language, infoPageInfo(id, language)));
-    infoCount++;
-  }
+// One page per address and language: lists, information and directory pages, clubs, players.
+const pages = buildPages(data);
+const count = { list: 0, info: 0, club: 0, player: 0 };
+for (const page of pages) {
+  write(page.path, renderPage(template, page, { indexing }));
+  count[page.kind]++;
 }
 
 // The weights of the "How it works" page, read from the fetched scores file. The page loads this small file and
 // never scores.json. Without scores.json no file is written and the page shows its text without the bars.
 const scoresFile = dist + 'data/scores.json';
 if (existsSync(scoresFile)) {
-  const derived = deriveHowItWorks(JSON.parse(readFileSync(scoresFile, 'utf8')));
+  const derived = deriveHowItWorks(data.scores);
   mkdirSync(dist + 'data-derived', { recursive: true });
   writeFileSync(dist + HOW_IT_WORKS_FILE, JSON.stringify(derived));
   console.log(`Wrote ${HOW_IT_WORKS_FILE} (${Object.keys(derived.categories).length} categories)`);
-} else console.warn('dist/data/scores.json is missing: the How it works page will show no bars');
-
-// A page for every player and club in the two indexes the data step put in dist/data.
-let entityCount = 0;
-for (const { kind, index, list } of ENTITY_KINDS) {
-  const file = dist + 'data/' + index;
-  if (!existsSync(file)) throw new Error(`dist/data/${index} is missing: run the "Fetch latest data" step before this one`);
-  const entries = JSON.parse(readFileSync(file, 'utf8'))[list];
-  if (!Array.isArray(entries) || entries.length === 0) throw new Error(`dist/data/${index} has no "${list}" list`);
-  for (const { addressName, name } of entries) {
-    if (!/^[a-z0-9-]+$/.test(addressName)) throw new Error(`Unsafe address name in ${index}: ${addressName}`);
-    for (const language of LANGUAGES) {
-      write(publicPath(entityPath(kind, addressName, language), language), withHead(template, language, entityPageInfo(kind, addressName, name, language)));
-      entityCount++;
-    }
-  }
-}
-
-// The compare page's two small files, from the fetched data. The page loads these instead of scores.json (never read in the browser)
-// and instead of reading player files to search. Without them the page still works, the way it did before they existed.
-if (existsSync(scoresFile)) {
-  const top = deriveCompareTop(JSON.parse(readFileSync(scoresFile, 'utf8')));
+  const top = deriveCompareTop(data.scores);
   writeFileSync(dist + COMPARE_TOP_FILE, JSON.stringify(top));
   console.log(`Wrote ${COMPARE_TOP_FILE} (${Object.keys(top.top).length} categories)`);
 }
+// The compare page's search index, from the player and club page files. Without them the page still works, the way it did before they existed.
 {
-  const read = (folder, addressName) => JSON.parse(readFileSync(`${dist}data/${folder}/${addressName}.json`, 'utf8'));
-  const playersIndex = JSON.parse(readFileSync(dist + 'data/players-index.json', 'utf8')).players;
-  const clubsIndex = JSON.parse(readFileSync(dist + 'data/clubs-index.json', 'utf8')).clubs;
-  const present = (folder, addressName) => existsSync(`${dist}data/${folder}/${addressName}.json`);
+  const present = (read, entry) => read(entry.addressName) !== null;
   const index = deriveCompareIndex({
-    players: playersIndex.filter(p => present('players', p.addressName)).map(p => ({ currentlyRanked: p.currentlyRanked, file: read('players', p.addressName) })),
-    clubs: clubsIndex.filter(c => present('clubs', c.addressName)).map(c => read('clubs', c.addressName)),
+    players: data.playersIndex.players.filter(p => present(data.readPlayer, p)).map(p => ({ currentlyRanked: p.currentlyRanked, file: data.readPlayer(p.addressName) })),
+    clubs: data.clubsIndex.clubs.filter(c => present(data.readClub, c)).map(c => data.readClub(c.addressName)),
   });
   writeFileSync(dist + COMPARE_INDEX_FILE, JSON.stringify(index));
   console.log(`Wrote ${COMPARE_INDEX_FILE} (${index.p.length} players, ${index.c.length} clubs)`);
 }
+
+// The sitemap (always written, so it can be checked; robots.txt only points at it when indexing is on) and robots.txt.
+const sitemaps = sitemapFiles(pages);
+for (const { name, content } of sitemaps) writeFileSync(dist + name, content);
+writeFileSync(dist + 'robots.txt', robotsTxt(indexing));
+console.log(`Wrote ${sitemaps.map(f => f.name).join(', ')} (${sitemapPages(pages).length} addresses) and robots.txt`);
 
 // GitHub Pages serves this one file for every missing address, so it holds both
 // languages and picks by the address.
@@ -138,4 +117,4 @@ if (/^\\/es(\\/|$)/.test(location.pathname)) {
 </body>
 </html>
 `);
-console.log(`Wrote ${count} address pages, ${infoCount} information pages, ${entityCount} player and club pages, and 404.html`);
+console.log(`Wrote ${count.list} list pages, ${count.info} information and directory pages, ${count.club} club pages, ${count.player} player pages, and 404.html`);
