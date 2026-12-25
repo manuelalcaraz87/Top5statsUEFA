@@ -63,9 +63,14 @@ jobs:
           node -e "const fs=require('fs'); const s=JSON.parse(fs.readFileSync('dist/data/scores.json','utf8')); if(!s.generatedAt||!s.categories){console.error('scores.json is missing generatedAt or categories');process.exit(1)} for(const f of ['players-index.json','clubs-index.json']){JSON.parse(fs.readFileSync('dist/data/'+f,'utf8'))} console.log('data OK, scores generated', s.generatedAt)"
 
       - name: Write a page for every address
+        env:
+          # THE SWITCH: a repository variable named ALLOW_INDEXING. Not set, or anything but the word "true": every page
+          # says noindex and robots.txt asks search engines not to crawl. "true": the pages that should be found are opened to search.
+          ALLOW_INDEXING: ${{ vars.ALLOW_INDEXING }}
         run: |
           node scripts/make-pages.mjs
           node tests/addresses-test.mjs
+          node tests/static-pages-test.mjs
 
       - name: Run the other tests
         run: |

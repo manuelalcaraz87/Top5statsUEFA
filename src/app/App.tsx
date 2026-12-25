@@ -10,6 +10,7 @@ import { PlayerPage } from './components/player/PlayerPage';
 import { ClubPage } from './components/player/ClubPage';
 import { LanguageOffer, LanguageSwitch } from './components/LanguageSwitch';
 import { HowItWorksPage } from './components/HowItWorksPage';
+import { DirectoryPage } from './components/DirectoryPage';
 import { ComparePage } from './components/compare/ComparePage';
 import { HowItWorksLink } from './components/HowItWorksLink';
 import { RulesNote } from './components/RulesNote';
@@ -34,6 +35,12 @@ function SiteFooter({ showLink = false }: { showLink?: boolean }) {
           <HowItWorksLink textKey="footer.howItWorks" />
           <Link to={infoPath('compare')} data-compare-link className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:min-h-0">
             {t('footer.compare')}
+          </Link>
+          <Link to={infoPath('players')} data-directory-link className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:min-h-0">
+            {t('footer.players')}
+          </Link>
+          <Link to={infoPath('allClubs')} data-directory-link className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:min-h-0">
+            {t('footer.allClubs')}
           </Link>
         </p>
       )}
@@ -153,7 +160,7 @@ export default function App() {
 
       {/* Player and club pages: no match strip and no match requests. Only the site's own data files are read. */}
       {info ? (
-        info.id === 'compare' ? <ComparePage /> : <HowItWorksPage />
+        info.id === 'compare' ? <ComparePage /> : info.id === 'players' || info.id === 'allClubs' ? <DirectoryPage kind={info.id} /> : <HowItWorksPage />
       ) : entity ? (
         entity.kind === 'player' ? <PlayerPage key={entity.addressName} addressName={entity.addressName} /> : <ClubPage key={entity.addressName} addressName={entity.addressName} />
       ) : (

@@ -75,7 +75,7 @@ export function PlayerPage({ addressName }: { addressName: string }) {
   // His current club's match list, for the matches he did not play. If it cannot be loaded his own matches are shown, as before.
   const clubAddress = player?.club.addressName ?? '';
   const clubMatchesFile = useLoaded(`club-matches:${clubAddress}`, () => (clubAddress ? loadClubMatches(clubAddress) : Promise.reject({ status: 0 })), attempt);
-  usePageHead(player ? entityPageInfo('player', addressName, player.name) : null);
+  usePageHead(player ? entityPageInfo('player', addressName, player.name, undefined, { club: player.club.name, role: defaultRole(player.position, rolesOf(player)) }) : null);
   useEffect(() => { window.scrollTo(0, 0); }, [addressName]);
 
   const clubAddresses = useMemo(() => new Set(clubs.state === 'ready' ? clubs.data.clubs.map(c => c.addressName) : []), [clubs]);
