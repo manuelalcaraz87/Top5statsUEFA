@@ -1,10 +1,13 @@
 // The plain content of the built pages, the head tags, the sitemap and the indexing switch.
 // Run after the build and scripts/make-pages.mjs:   node tests/static-pages-test.mjs
 // Reads dist/ (the built files and the fetched data) and also builds every page in memory, so it can check both states of the switch.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { LANGUAGES, LEAGUE_ADDRESSES, SITE_URL, TAB_ADDRESSES, addressPath, entityPath, infoPath, publicPath, tabSlug } from '../src/app/data/addresses.mjs';
-import { PLAYER_LIMIT, buildPages } from '../src/app/data/staticPages.mjs';
+import { buildPages } from '../src/app/data/staticPages.mjs';
+import { TOP_N } from '../src/app/data/listSize.mjs';
+import { TOP_CLUBS } from '../src/app/data/clubTable.mjs';
+import { chosenView, defaultRole, noEntryReason, pageSearch, rolesOf, seasonStats, viewsOf, matchesOfView, VIEWS } from '../src/app/data/playerPage.mjs';
 import { indexingFromSetting, pristineTemplate, renderPage, robotsContent, robotsTxt, sitemapFiles, sitemapPages } from '../src/app/data/seoFiles.mjs';
 import { deriveHowItWorks, weightsFor } from '../src/app/data/howItWorks.mjs';
 import { playersByClub } from '../src/app/data/directory.mjs';
@@ -40,42 +43,66 @@ for (const language of LANGUAGES) {
     const path = publicPath(addressPath(league?.slug ?? '', tabSlug(tabId, language)), language);
     const html = mainOf(pageFile(path));
     const view = league ? VIEW_OF[league.code] : 'overall';
-    const expected = [...data.scores.categories[FILE_CATEGORY[tabId]][view]].sort((a, b) => a.rank - b.rank).slice(0, tabId === 'clubs' ? Infinity : PLAYER_LIMIT);
+    const expected = [...data.scores.categories[FILE_CATEGORY[tabId]][view]].sort((a, b) => a.rank - b.rank).slice(0, tabId === 'clubs' && league ? TOP_CLUBS : TOP_N);
     const rows = rowsOf(html).slice(1);
     check(`${path}: ${expected.length} rows in the file's order, with the file's rank, name and score`,
       rows.length === expected.length && expected.every((e, i) => rows[i][0] === String(e.rank) && rows[i][1] === e.name && rows[i][rows[i].length - 1] === fmt(e.score)), `${rows.length} rows`);
     if (tabId !== 'clubs') check(`${path}: each row names the player's club`, expected.every((e, i) => rows[i][2] === e.club));
+    check(`${path}: holds only what the app shows at first (${expected.length} of ${TOP_N} entries), and its heading says Top 5`, expected.length === Math.min(TOP_N, data.scores.categories[FILE_CATEGORY[tabId]][view].length) && html.includes(`Top ${TOP_N}`));
     check(`${path}: one h1`, (html.match(/<h1>/g) ?? []).length === 1);
     check(`${path}: every name is a link to its page`, expected.every(e => html.includes(`href="${publicPath(entityPath(tabId === 'clubs' ? 'club' : 'player', e.addressName, language), language)}"`)));
   }
   const home = mainOf(pageFile(publicPath('/', language)));
   const leaders = ['clubs', 'strikers', 'creators', 'defenders', 'goalkeepers'].map(id => [...data.scores.categories[FILE_CATEGORY[id]].overall].sort((a, b) => a.rank - b.rank)[0]);
+  check(`${publicPath('/', language)}: one leader per category, as the app's leader cards (${leaders.length} rows)`, rowsOf(home).filter(r => r[0] !== t('static.table.player', {}, language) && r[0] !== t('static.table.club', {}, language)).length === leaders.length);
   check(`${publicPath('/', language)}: the leader of every category is on the home page`, leaders.every(e => home.includes(`>${e.name.replace(/&/g, '&amp;')}</a>`)));
 }
 
-// ── Player pages ─────────────────────────────────────────────────────────────────────────────
+// ── Player pages: what the app shows when the address is opened with no parameters ────────────────
+const readMatches = a => data.readPlayerMatches(a)?.matches ?? null;
 for (const language of LANGUAGES) {
-  const ranked = ['lamine-yamal-386828', 'raphinha-1496'];
+  const ranked = ['lamine-yamal-386828', 'raphinha-1496', 'benoit-badiashile-95'];
   const unranked = data.playersIndex.players.filter(p => !p.currentlyRanked).slice(0, 3).map(p => p.addressName);
   for (const addressName of [...ranked, ...unranked]) {
     const file = data.readPlayer(addressName);
+    if (!file) continue;
     const path = publicPath(entityPath('player', addressName, language), language);
     const html = mainOf(pageFile(path));
     const rows = rowsOf(html);
+    const matches = readMatches(addressName);
+    const roles = rolesOf(file);
+    const role = defaultRole(file.position, roles);
+    const views = viewsOf(file, matches);
+    const view = chosenView(null, views);
+    const e = file.views[view]?.[role];
     check(`${path}: h1 is the name, and the club is a link to its page`, html.includes(`<h1>${file.name}</h1>`) && html.includes(`href="${publicPath(entityPath('club', file.club.addressName, language), language)}"`));
-    const entries = Object.entries(file.views).flatMap(([view, roles]) => Object.entries(roles).map(([role, e]) => ({ view, role, e })));
-    const rankedEntries = entries.filter(x => x.e.ranked);
-    if (rankedEntries.length) {
-      check(`${path}: every ranked competition view has its rank and Top5 Score`, rankedEntries.every(({ e }) => rows.some(r => r.includes(String(e.rank)) && r.includes(fmt(e.score)))));
-      check(`${path}: a ranked player is not described as unranked`, !html.includes(t('static.table.lastDate', {}, language)) || entries.some(x => !x.e.ranked));
-    } else {
-      const last = entries.map(x => x.e.lastRanked).sort((a, b) => b.date.localeCompare(a.date))[0];
-      check(`${path}: a player not ranked now has his last score and its date`, html.includes(fmt(last.score)) && /sp-note/.test(html) && rows.some(r => r.includes(fmt(last.score))));
+    if (e && e.ranked) check(`${path}: the app's default role and view (${role}, ${view}): its rank and Top5 Score`, new RegExp(`sp-rankline">[^<]*\\b${e.rank}\\b[^<]*\\b${fmt(e.score).replace('.', '[.,]')}`).test(html));
+    else if (e) check(`${path}: the app's default entry is not ranked: last score and date shown`, html.includes(fmt(e.lastRanked.score)) && /sp-note/.test(html));
+    else check(`${path}: no entry in the app's default view (${view}) for the default role: says so, no scores of other views`, /sp-note/.test(html) && noEntryReason(file, view, role) !== null);
+    // The season stats come from the entry the app uses (or, with none, from his matches of the view).
+    const { keys, stats } = seasonStats(file, role, view, matches ? matchesOfView(matches, view) : [], /^(\d+)\.(\d+)/.test(file.rulesVersion ?? '') && (Number(file.rulesVersion.split('.')[0]) > 3 || Number(file.rulesVersion.split('.')[1]) >= 1));
+    const dds = [...html.matchAll(/<dd>([^<]*)<\/dd>/g)].map(m => decode(m[1]));
+    check(`${path}: the ${keys.length} stat tiles are the app's (same entry or matches), same count`, dds.length === keys.length, `${dds.length} vs ${keys.length}`);
+    if (e) check(`${path}: no table of other roles or competitions with numbers (only links)`, !/class="sp-rank[ "]/.test(html) && rows.every(r => r.length <= 2));
+    const others = roles.filter(r => r !== role && file.views[view]?.[r]).map(r => pageSearch(view, r, role)).concat(views.filter(v => v !== view).map(v => pageSearch(v, role, role)));
+    check(`${path}: each other role and competition is a link (${others.length}), as the app's`, others.every(q => html.includes(`href="${path}${q}"`)));
+    check(`${path}: the page links to its club and the comparison`, hrefsOf(html).some(h => h.startsWith(publicPath(infoPath('compare', language), language) + '?')));
+    if (e) {
+      const source = e.ranked ? e : e.lastRanked;
+      check(`${path}: the ingredients and their weights are all there`, source.ingredients.every(i => rows.some(r => r[1] && r[1].replace('%', '').replace(',', '.') === String(i.weight))) || source.ingredients.every(i => html.includes(`${i.weight}%`)));
     }
-    const source = (rankedEntries[0] ?? entries[0]).e;
-    const stats = rankedEntries.length ? source : source.lastRanked;
-    check(`${path}: the ingredients and their weights are all there`, stats.ingredients.every(i => rows.some(r => r[1] && r[1].replace('%', '').replace(',', '.') === String(i.weight))) || stats.ingredients.every(i => html.includes(`${i.weight}%`)));
-    check(`${path}: the page links to its club, a list and the comparison`, hrefsOf(html).some(h => h.startsWith(publicPath(infoPath('compare', language), language) + '?')) && hrefsOf(html).some(h => h === publicPath(addressPath('', tabSlug(['strikers', 'creators', 'defenders', 'goalkeepers'].find(id => html.includes(`href="${publicPath(addressPath('', tabSlug(id, language)), language)}"`)) ?? 'strikers', language)), language)));
+  }
+}
+// Benoît Badiashile: the app opens on his league view with no entry, and his stats are worked out from his matches there, not the Champions League's.
+{
+  const file = data.readPlayer('benoit-badiashile-95');
+  if (file) {
+    const matches = readMatches('benoit-badiashile-95');
+    const role = defaultRole(file.position, rolesOf(file));
+    const view = chosenView(null, viewsOf(file, matches));
+    const fromLeague = seasonStats(file, role, view, matchesOfView(matches, view), true);
+    const clView = file.views['champions-league']?.[role];
+    check('Badiashile: the static stats are those of the view the app opens on', view !== 'champions-league' && fromLeague.keys.length > 0 && (!clView || !same(fromLeague.stats, (clView.ranked ? clView : clView.lastRanked).stats)));
   }
 }
 
@@ -88,10 +115,11 @@ for (const language of LANGUAGES) {
     const html = mainOf(pageFile(path));
     const rows = rowsOf(html);
     check(`${path}: h1 is the name`, html.includes(`<h1>${file.name}</h1>`));
-    check(`${path}: every view has its rank and Top5 Score`, Object.values(file.views).every(v => rows.some(r => r.includes(String(v.rank)) && r.includes(fmt(v.score)))));
-    const leaders = Object.values(file.views.overall.leaders ?? {});
+    const view = chosenView(null, VIEWS.filter(v => file.views[v]));
+    check(`${path}: the app's default view (${view}): its rank and Top5 Score, and no table of other views`, new RegExp(`sp-rankline">[^<]*\\b${file.views[view].rank}\\b[^<]*${fmt(file.views[view].score).replace('.', '[.,]')}`).test(html) && !/class="sp-rank[ "]/.test(html));
+    const leaders = Object.values(file.views[view].leaders ?? {});
     check(`${path}: the best player in each role is a link`, leaders.every(l => html.includes(`href="${publicPath(entityPath('player', l.addressName, language), language)}"`)));
-    const squad = file.views.overall.squad ?? [];
+    const squad = file.views[view].squad ?? [];
     check(`${path}: the whole squad (${squad.length}) is listed as links, each with role and score`, squad.length > 0 && squad.every(p => html.includes(`href="${publicPath(entityPath('player', p.addressName, language), language)}">${p.name.replace(/&/g, '&amp;')}</a>`) && (p.score === null || html.includes(fmt(p.score)))));
   }
 }
@@ -133,6 +161,33 @@ for (const language of LANGUAGES) {
 function frameLinks(page) {
   const html = pageFile(page.path);
   return hrefsOf(/<div id="root">([\s\S]*?)<\/div><script|<div id="root">([\s\S]*)/.exec(html)[0].split('<script')[0]);
+}
+
+// ── Crawling: every page that should be found is reachable by a link from another page ─────────────────
+{
+  const linked = new Set();
+  for (const page of pages) for (const href of frameLinks(page)) if (!/^https?:|^mailto:/.test(href)) linked.add(href.split('?')[0].split('#')[0]);
+  const orphans = pages.filter(p => !linked.has(p.path));
+  check(`no page of the site is without a link to it from another page: ${pages.length - orphans.length} of ${pages.length} are linked, ${orphans.length} are not`, orphans.length === 0, orphans.slice(0, 3).map(p => p.path).join(' '));
+  for (const language of LANGUAGES) {
+    const dir = mainOf(pageFile(publicPath(infoPath('players', language), language)));
+    const rankedNow = data.playersIndex.players.filter(p => p.currentlyRanked);
+    const inSquad = new Map();
+    for (const c of data.clubsIndex.clubs) {
+      const f = data.readClub(c.addressName);
+      const v = f ? chosenView(null, VIEWS.filter(x => f.views[x])) : null;
+      const squadHtml = f ? mainOf(pageFile(publicPath(entityPath('club', c.addressName, language), language))) : '';
+      for (const p of f?.views[v]?.squad ?? []) if (squadHtml.includes(`href="${publicPath(entityPath('player', p.addressName, language), language)}"`)) inSquad.set(p.addressName, true);
+    }
+    const ownClub = rankedNow.filter(p => data.readPlayer(p.addressName)).filter(p => {
+      const f = data.readPlayer(p.addressName); const club = data.readClub(f.club.addressName);
+      return club && (club.views.overall?.squad ?? Object.values(club.views)[0]?.squad ?? []).some(q => q.addressName === p.addressName);
+    });
+    check(`${language}: each of the ${rankedNow.length} ranked players is in the players directory`, rankedNow.every(p => dir.includes(`href="${publicPath(entityPath('player', p.addressName, language), language)}"`)));
+    check(`${language}: each ranked player whose club's squad lists him (${ownClub.length} of ${rankedNow.length}) is linked from that squad list`, ownClub.every(p => inSquad.get(p.addressName)));
+  }
+  const allClubs = mainOf(pageFile(publicPath(infoPath('allClubs', 'en'), 'en')));
+  check('every club is linked from the clubs directory', data.clubsIndex.clubs.every(c => allClubs.includes(`href="${publicPath(entityPath('club', c.addressName, 'en'), 'en')}"`)));
 }
 
 // ── Titles and descriptions ────────────────────────────────────────────────────────────────────
@@ -206,7 +261,8 @@ for (const language of LANGUAGES) {
     return (alts.en === loc || alts.es === loc) && urls.includes(alts.en) && urls.includes(alts.es) && alts['x-default'] === alts.en;
   }));
   check('every address has lastmod from the data\'s date', entries.every(e => new RegExp(`<lastmod>${String(data.scores.generatedAt).slice(0, 10)}</lastmod>`).test(e)));
-  check('the sitemap file in dist/ is the same', !existsSync(dist + 'sitemap.xml') || readFileSync(dist + 'sitemap.xml', 'utf8') === xml);
+  const built = /<meta name="robots" content="index, follow"/.test(pageFile('/players/lamine-yamal-386828/'));
+  check(built ? 'ON build: sitemap.xml in dist/ is the same' : 'OFF build: there is no sitemap.xml (or sitemap-N.xml) in dist/ at all', built ? readFileSync(dist + 'sitemap.xml', 'utf8') === xml : !existsSync(dist + 'sitemap.xml') && !readdirSync(dist).some(f => /^sitemap/.test(f)));
   check('the sitemap pages are exactly the pages marked indexable', sitemapPages(pages).length === expected.size);
   const many = Array.from({ length: 18 }, () => pages).flat().filter(p => p.indexable);
   const split = sitemapFiles(many);

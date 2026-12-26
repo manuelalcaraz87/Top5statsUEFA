@@ -52,16 +52,10 @@
     "nav": {
       "label": "Navegación principal"
     },
-    "h1": {
-      "home": "Fútbol europeo Top 5: los mejores clubes y jugadores",
-      "homeTab": "{category} de Europa, ordenados por Top5 Score",
-      "league": "{league}: los mejores clubes y jugadores",
-      "leagueTab": "{league}: {category} ordenados por Top5 Score"
-    },
     "intro": {
       "home": "Top5Stats da a cada club y a cada jugador de las cinco grandes ligas de Europa y de la Champions League un Top5 Score de 0 a 100. Estos son los líderes de cada categoría.",
       "league": "Los mejores clubes y jugadores de {league} según el Top5 Score, un número de 0 a 100 que se calcula igual para todas las ligas.",
-      "clubs": "Los {count} clubes {inCompetition}, ordenados por Top5 Score, un número de 0 a 100. Abre un club para ver sus estadísticas, sus mejores jugadores y su plantilla.",
+      "clubs": "Los {count} mejores clubes {inCompetition}, ordenados por Top5 Score, un número de 0 a 100. Abre un club para ver sus estadísticas, sus mejores jugadores y su plantilla.",
       "players": "Los {count} mejores {category} {inCompetition}, ordenados por Top5 Score, un número de 0 a 100. Abre un nombre para ver sus estadísticas y de qué se compone su calificación."
     },
     "list": {
@@ -75,19 +69,12 @@
       "rank": "Puesto",
       "player": "Jugador",
       "club": "Club",
-      "competition": "Competición",
-      "role": "Puesto en el campo",
-      "lastScore": "Último Top5 Score",
-      "lastDate": "Último día clasificado",
       "ingredient": "Ingrediente",
       "weight": "Peso"
     },
     "player": {
       "summary": "{name} juega en {club} como {role}.",
       "scoreIs": "Top5 Score: {score}.",
-      "rankedHeading": "{name}: Top5 Score y puesto",
-      "lastHeading": "{name}: último Top5 Score",
-      "notRanked": "{name} no está clasificado ahora, porque ha jugado menos de la mitad de los minutos de su equipo esta temporada. Su último Top5 Score fue {score}, el {date}.",
       "statsHeading": "{name}: estadísticas de la temporada",
       "ingredientsHeading": "De qué se compone el Top5 Score de {name}",
       "ingredientsNote": "Cada peso es la parte del Top5 Score que aporta ese ingrediente.",
@@ -97,7 +84,6 @@
     "club": {
       "summary": "{name} juega en {league}.",
       "summaryEurope": "{name} es un club de la Champions League.",
-      "squadRank": "N.º {rank}",
       "squadLast": "último Top5 Score {score}"
     },
     "compare": {

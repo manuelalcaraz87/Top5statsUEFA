@@ -17,5 +17,6 @@ export function readSiteData(dir) {
     clubsIndex: json('clubs-index.json'),
     readPlayer: addressName => read('players', addressName),
     readClub: addressName => read('clubs', addressName),
+    readPlayerMatches: addressName => read('player-matches', addressName),
   };
 }

@@ -3,11 +3,11 @@
 // address in src/app/data/addresses.mjs, in English at the root and in Spanish under es/. Each copy has its own language,
 // title, description, canonical link, links to both languages, social tags and structured data (src/app/data/seoFiles.mjs),
 // and carries the page's real content as plain HTML inside the app's root element (src/app/data/staticPages.mjs), which the
-// app replaces when it starts. It also writes sitemap.xml, robots.txt and a real 404.html.
+// app replaces when it starts. It also writes robots.txt, sitemap.xml (only when indexing is on) and a real 404.html.
 //
 // THE SWITCH: the build setting ALLOW_INDEXING decides whether search engines are invited. Anything but "true" is off:
 // every page says "noindex, nofollow" and robots.txt asks search engines not to crawl.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { t } from '../src/app/text/text.mjs';
 import { deriveHowItWorks, HOW_IT_WORKS_FILE } from '../src/app/data/howItWorks.mjs';
@@ -73,11 +73,17 @@ if (existsSync(scoresFile)) {
   console.log(`Wrote ${COMPARE_INDEX_FILE} (${index.p.length} players, ${index.c.length} clubs)`);
 }
 
-// The sitemap (always written, so it can be checked; robots.txt only points at it when indexing is on) and robots.txt.
-const sitemaps = sitemapFiles(pages);
-for (const { name, content } of sitemaps) writeFileSync(dist + name, content);
+// The sitemap is written only when indexing is on; with the switch off there is no sitemap.xml at all (and an old one left in
+// dist/ by an earlier run is removed). robots.txt is always written.
+for (const name of readdirSync(dist)) if (/^sitemap(-\d+)?\.xml$/.test(name)) rmSync(dist + name);
 writeFileSync(dist + 'robots.txt', robotsTxt(indexing));
-console.log(`Wrote ${sitemaps.map(f => f.name).join(', ')} (${sitemapPages(pages).length} addresses) and robots.txt`);
+if (indexing) {
+  const sitemaps = sitemapFiles(pages);
+  for (const { name, content } of sitemaps) writeFileSync(dist + name, content);
+  console.log(`Wrote ${sitemaps.map(f => f.name).join(', ')} (${sitemapPages(pages).length} addresses) and robots.txt`);
+} else {
+  console.log('Wrote robots.txt; no sitemap.xml, because indexing is off');
+}
 
 // GitHub Pages serves this one file for every missing address, so it holds both
 // languages and picks by the address.

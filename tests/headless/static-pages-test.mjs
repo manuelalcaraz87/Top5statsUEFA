@@ -91,7 +91,8 @@ async function visit(base, path, { width, scripts }) {
 const isNew = path => NEW_PAGES.has(path);
 for (const language of ['en', 'es']) {
   for (const path of PAGES[language]) {
-    for (const width of [390, 1280]) {
+    if (process.env.ONLY && !path.includes(process.env.ONLY)) continue; // ONLY=<part of an address>, WIDTH=1280: run just those
+    for (const width of [390, 1280].filter(w => !process.env.WIDTH || String(w) === process.env.WIDTH)) {
       const label = `${path} at ${width} px`;
       // Scripts off: the plain page, readable and tidy on its own.
       const off = await visit(site.base, path, { width, scripts: false });

@@ -52,16 +52,10 @@
     "nav": {
       "label": "Main navigation"
     },
-    "h1": {
-      "home": "Top 5 European football: the best clubs and players",
-      "homeTab": "{category} in Europe, ranked by Top5 Score",
-      "league": "{league}: the best clubs and players",
-      "leagueTab": "{league}: {category} ranked by Top5 Score"
-    },
     "intro": {
       "home": "Top5Stats gives every club and every player in Europe's top five leagues and the Champions League a Top5 Score from 0 to 100. Here are the leaders in each category.",
       "league": "The leading clubs and players in {league} by Top5 Score, a number from 0 to 100 that is worked out the same way for every league.",
-      "clubs": "All {count} clubs {inCompetition}, ranked by Top5 Score, a number from 0 to 100. Open a club for its stats, best players and squad.",
+      "clubs": "The top {count} clubs {inCompetition}, ranked by Top5 Score, a number from 0 to 100. Open a club for its stats, best players and squad.",
       "players": "The {count} best {category} {inCompetition}, ranked by Top5 Score, a number from 0 to 100. Open a name for stats and what the score is made of."
     },
     "list": {
@@ -75,19 +69,12 @@
       "rank": "Rank",
       "player": "Player",
       "club": "Club",
-      "competition": "Competition",
-      "role": "Role",
-      "lastScore": "Last Top5 Score",
-      "lastDate": "Last ranked",
       "ingredient": "Ingredient",
       "weight": "Weight"
     },
     "player": {
       "summary": "{name} plays for {club} as a {role}.",
       "scoreIs": "Top5 Score: {score}.",
-      "rankedHeading": "{name}: Top5 Score and rank",
-      "lastHeading": "{name}: last Top5 Score",
-      "notRanked": "{name} is not ranked right now, because they have played less than half of their team's minutes this season. The last Top5 Score was {score}, on {date}.",
       "statsHeading": "{name}: season stats",
       "ingredientsHeading": "What the Top5 Score of {name} is made of",
       "ingredientsNote": "Each weight is that ingredient's share of the Top5 Score.",
@@ -97,7 +84,6 @@
     "club": {
       "summary": "{name} plays in {league}.",
       "summaryEurope": "{name} is a club in the Champions League.",
-      "squadRank": "No. {rank}",
       "squadLast": "last Top5 Score {score}"
     },
     "compare": {
