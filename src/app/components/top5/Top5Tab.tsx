@@ -78,6 +78,7 @@ function LeaderCard({ category, leader, loading, lastFiveLabel }: { category: Ca
 }
 
 export function Top5Tab({ data, league }: { data: Record<CategoryId, CategoryData>; league?: Top5League }) {
+  const Heading = league ? 'h2' : 'h1';
   const times = CATEGORY_ORDER.map(id => data[id].lastUpdated).filter((t): t is Date => t !== null);
   const latest = times.length ? new Date(Math.max(...times.map(t => t.getTime()))) : null;
 
@@ -85,9 +86,10 @@ export function Top5Tab({ data, league }: { data: Record<CategoryId, CategoryDat
     <div>
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h3 className="text-display text-xl text-white">
+          {/* The home page has no other heading; a competition's page already has its own h1 (the competition's name). */}
+          <Heading className="text-display text-xl text-white">
             {league ? t('topTab.currentLeaders') : t('topTab.bestInEurope')}
-          </h3>
+          </Heading>
           <p className="text-sm text-gray-300">
             {league
               ? t(`leagues.${league.id}.name`)

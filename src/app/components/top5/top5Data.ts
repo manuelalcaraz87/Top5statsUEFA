@@ -7,6 +7,7 @@ import { t, tryText } from '../../text/text.mjs';
 import { LOWER_IS_BETTER } from '../../data/statsV31.mjs';
 import { cardKeys, statLabel } from '../../services/statText';
 import { CATEGORY_COLOURS } from './categoryColours';
+import { TOP_N } from '../../data/listSize.mjs';
 import { insertIntoTable, playedFromRecord, withTablePositions } from '../../data/clubTable.mjs';
 
 // Shared data for the Top 5 area. Rankings, Top5 Scores and player stats come
@@ -159,7 +160,6 @@ export function statColumns(category: Category, entries: Top5Entry[]): { columns
 
 export const CATEGORY_ORDER: CategoryId[] = ['clubs', 'strikers', 'creators', 'defenders', 'goalkeepers'];
 
-const TOP_N = 5;
 
 /** The stat keys in the scores file, in the order of each category's statLabels. */
 const STAT_KEYS: Record<CategoryId, [string, string, string, string, string]> = {

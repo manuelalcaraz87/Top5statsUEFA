@@ -4,6 +4,7 @@
 // import it (tests/player-page-test.mjs).
 
 import { LEAGUE_ADDRESSES } from './addresses.mjs';
+import { CARD_KEYS, cardStatKeys } from './statsV31.mjs';
 
 /** The file's views, in the order the page lists them. "overall" is all competitions. */
 export const VIEWS = ['overall', 'england', 'spain', 'italy', 'germany', 'france', 'champions-league'];
@@ -55,6 +56,27 @@ export function rolesOf(file) {
 export function defaultRole(position, roles) {
   const main = mainCategory(position);
   return roles.length === 0 || roles.includes(main) ? main : roles[0];
+}
+
+/** The view the page opens on: the one the ?c= word names if he has it, otherwise "all competitions", otherwise his first view. */
+export function chosenView(param, views) {
+  const wanted = viewFromParam(param, views);
+  return views.includes(wanted) ? wanted : views[0];
+}
+
+/**
+ * The season stat tiles of the page for one role and view: { entry, source, keys, stats }.
+ * `source` is the entry's current numbers, or its last ranked ones; with no entry in this view the tiles are the
+ * stats worked out from his matches of the view (`viewMatches`). `v31` is true for rules v3.1 and newer.
+ */
+export function seasonStats(file, role, view, viewMatches, v31) {
+  const entry = file.views[view]?.[role] ?? null;
+  const source = entry ? (entry.ranked ? entry : entry.lastRanked) : null;
+  const workedOut = workedOutStats(role, viewMatches, v31 ? CARD_KEYS[role] : undefined);
+  const keys = v31
+    ? (source ? cardStatKeys(role, source.stats) : cardStatKeys(role, null).filter(k => k in workedOut))
+    : source ? STAT_KEYS[role] : STAT_KEYS[role].filter(k => k in workedOut);
+  return { entry, source, keys, stats: source ? source.stats : workedOut };
 }
 
 /** The role a ?r= word names, if he has that role; otherwise the default role. */

@@ -49,3 +49,5 @@ export function sharedZeroScales(ranges: { min: number; max: number }[]): { min:
 export function monthStarts(start: number, end: number): number[];
 export function threeLetterCode(name: string): string;
 export function darken(hex: string, factor: number): string;
+export function chosenView(param: string | null, views: string[]): string;
+export function seasonStats(file: any, role: Category, view: string, viewMatches: ChartMatch[], v31: boolean): { entry: any; source: any; keys: string[]; stats: Record<string, any> };

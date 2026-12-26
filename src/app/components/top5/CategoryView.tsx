@@ -59,6 +59,7 @@ export function CategoryView({ category: baseCategory, data, title }: {
   const { entries, loading, lastUpdated, league } = data;
   // On the home page the five club stats are league numbers, so they are labelled that way.
   const category = baseCategory.id === 'clubs' && !league ? homeClubsCategory() : baseCategory;
+  const Heading = league ? 'h2' : 'h1';
   const showTable = Boolean(league) && category.id === 'clubs';
   // The competition the list is about, for the Compare links ("overall" on the home page).
   const compareView = listForLeague(league?.id);
@@ -72,7 +73,8 @@ export function CategoryView({ category: baseCategory, data, title }: {
           <p className="text-xs font-bold uppercase tracking-widest" style={{ color: category.colour }}>
             {category.label}
           </p>
-          <h3 className="text-display text-xl text-white">{title ?? t('categoryView.title', { category: category.label })}</h3>
+          {/* The home page has no other heading; a competition's page already has its own h1 (the competition's name). */}
+          <Heading className="text-display text-xl text-white">{title ?? t('categoryView.title', { category: category.label })}</Heading>
         </div>
         <LastUpdated time={lastUpdated} />
       </div>

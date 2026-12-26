@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { compareLink } from '../../data/compare.mjs';
 import { addressPath, entityPageInfo, entityPath, LEAGUE_ADDRESSES } from '../../data/addresses.mjs';
 import {
-  STAT_KEYS, TAB_OF_CATEGORY, VIEWS, matchesOfView, roleLinkSearch, viewFromParam, viewSlug,
+  STAT_KEYS, TAB_OF_CATEGORY, VIEWS, chosenView, matchesOfView, roleLinkSearch, viewSlug,
   type Category as RoleCategory,
 } from '../../data/playerPage.mjs';
 import { cardStatKeys } from '../../data/statsV31.mjs';
@@ -64,8 +64,7 @@ export function ClubPage({ addressName }: { addressName: string }) {
   const views = VIEWS.filter(v => club.views[v]);
   if (views.length === 0) return <div className="mx-auto max-w-[1800px] p-4 sm:p-6"><NoCurrentData /></div>;
   // A club outside the five leagues has only the Champions League view.
-  const wanted = viewFromParam(params.get('c'), views);
-  const view = views.includes(wanted) ? wanted : views[0];
+  const view = chosenView(params.get('c'), views);
   const entry: ClubView = club.views[view];
   const cat = CATEGORIES.clubs;
   const colour = cat.colour;

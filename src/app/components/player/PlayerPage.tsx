@@ -2,10 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { compareLink } from '../../data/compare.mjs';
 import { addressPath, entityPageInfo, entityPath, LEAGUE_ADDRESSES, type PageInfo } from '../../data/addresses.mjs';
-import { CARD_KEYS, cardStatKeys } from '../../data/statsV31.mjs';
 import {
-  STAT_KEYS, TAB_OF_CATEGORY, ROLE_ORDER, defaultRole, leagueCodeOfView, matchesOfView, noEntryReason, pageSearch, roleFromParam, rolesOf, viewFromParam, viewsOf,
-  withDidNotPlay, workedOutStats,
+  TAB_OF_CATEGORY, ROLE_ORDER, chosenView, defaultRole, leagueCodeOfView, matchesOfView, noEntryReason, pageSearch, roleFromParam, rolesOf, seasonStats, viewsOf,
+  withDidNotPlay,
   type Category as RoleCategory,
 } from '../../data/playerPage.mjs';
 import {
@@ -75,7 +74,7 @@ export function PlayerPage({ addressName }: { addressName: string }) {
   // His current club's match list, for the matches he did not play. If it cannot be loaded his own matches are shown, as before.
   const clubAddress = player?.club.addressName ?? '';
   const clubMatchesFile = useLoaded(`club-matches:${clubAddress}`, () => (clubAddress ? loadClubMatches(clubAddress) : Promise.reject({ status: 0 })), attempt);
-  usePageHead(player ? entityPageInfo('player', addressName, player.name) : null);
+  usePageHead(player ? entityPageInfo('player', addressName, player.name, undefined, { club: player.club.name, role: defaultRole(player.position, rolesOf(player)) }) : null);
   useEffect(() => { window.scrollTo(0, 0); }, [addressName]);
 
   const clubAddresses = useMemo(() => new Set(clubs.state === 'ready' ? clubs.data.clubs.map(c => c.addressName) : []), [clubs]);
@@ -95,15 +94,13 @@ export function PlayerPage({ addressName }: { addressName: string }) {
   }, [rParam, role, fallbackRole, player, setParams]);
 
   const views = player ? viewsOf(player, allMatches) : [];
-  const wanted = viewFromParam(params.get('c'), views);
-  const view = views.includes(wanted) ? wanted : views[0];
+  const view = chosenView(params.get('c'), views);
   const viewMatches = useMemo(() => (allMatches ? matchesOfView(allMatches, view) : []), [allMatches, view]);
   const shownMatches = useMemo(
     () => (allMatches ? withDidNotPlay(allMatches, viewMatches, clubMatches, view) : viewMatches),
     [allMatches, viewMatches, clubMatches, view],
   );
   const rulesV31 = player ? isV31(rulesVersionOfPageFile(player)) : false;
-  const workedOut = useMemo(() => workedOutStats(role, viewMatches, rulesV31 ? CARD_KEYS[role] : undefined), [role, viewMatches, rulesV31]);
 
   // Not in the index, or no page file at all: the site's not-found page.
   if (index.state === 'ready' && !index.data.players.some(p => p.addressName === addressName)) return <NotFound />;
@@ -143,10 +140,7 @@ export function PlayerPage({ addressName }: { addressName: string }) {
   // Stat cards: his page file's numbers, or (in a competition he is not ranked in) those worked out from his match list.
   // Under rules v3.1 the tiles are the keys of the file's block that a card shows, in its order (as many as it gives).
   const v31 = rulesV31;
-  const statKeys = v31
-    ? (source ? cardStatKeys(category, source.stats) : cardStatKeys(category, null).filter(k => k in workedOut))
-    : source ? STAT_KEYS[category] : STAT_KEYS[category].filter(k => k in workedOut);
-  const stats: Record<string, string | number | null> = source ? source.stats : workedOut;
+  const { keys: statKeys, stats } = seasonStats(player, category, view, viewMatches, v31) as { keys: string[]; stats: Record<string, string | number | null> };
 
   const otherRoles = roles.filter(r => r !== role && player.views[view]?.[r]);
   const otherViews = views.filter(v => v !== view);

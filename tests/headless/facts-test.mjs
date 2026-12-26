@@ -1,0 +1,146 @@
+// The plain page and the app must state the same facts. For a sample of pages of every type in both languages, every name,
+// score, rank and stat value in the plain content (dist/<page>/index.html) must appear in the text the app renders when the
+// same address is opened with no parameters. The number of facts that do not is printed at the end; any is a failure.
+// Needs Chrome and a built site with data:   node tests/headless/facts-test.mjs   (after the build and scripts/make-pages.mjs)
+// SAMPLE=<number> changes the number of player pages per language (default 24).
+import http from 'node:http';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { launch, openPage } from './cdp.mjs';
+import { LEAGUE_ADDRESSES, TAB_ADDRESSES, addressPath, entityPath, infoPath, publicPath, tabSlug } from '../../src/app/data/addresses.mjs';
+
+const root = process.env.SITE_DIR ?? fileURLToPath(new URL('../../dist/', import.meta.url));
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff' };
+const server = http.createServer((req, res) => {
+  let path = join(root, normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)));
+  if (existsSync(path) && statSync(path).isDirectory()) path = join(path, 'index.html');
+  let status = 200;
+  if (!existsSync(path)) { path = join(root, '404.html'); status = 404; }
+  res.writeHead(status, { 'content-type': types[extname(path)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
+  createReadStream(path).pipe(res);
+});
+await new Promise(ok => server.listen(0, '127.0.0.1', ok));
+const base = `http://127.0.0.1:${server.address().port}`;
+
+// ── Which pages ──────────────────────────────────────────────────────────────────────────────
+const read = file => JSON.parse(readFileSync(join(root, 'data', file), 'utf8'));
+const players = read('players-index.json').players;
+const clubs = read('clubs-index.json').clubs;
+const roleCount = p => { try { const f = read(`players/${p.addressName}.json`); return new Set(Object.values(f.views).flatMap(v => Object.keys(v ?? {}))).size; } catch { return 0; } };
+const SAMPLE = Number(process.env.SAMPLE ?? 24);
+// A spread of players: fixed ones that matter, players with more than one role, players not ranked now, then every n-th.
+const must = ['lamine-yamal-386828', 'benoit-badiashile-95'];
+const ranked = players.filter(p => p.currentlyRanked);
+const unranked = players.filter(p => !p.currentlyRanked);
+const multi = ranked.filter((_, i) => i % 7 === 0).filter(p => roleCount(p) > 1).slice(0, 4);
+const pick = [...must.map(a => players.find(p => p.addressName === a)).filter(Boolean), ...multi, ...unranked.filter((_, i) => i % 97 === 0).slice(0, 3)];
+for (let i = 0; pick.length < SAMPLE; i += 53) { const p = ranked[i % ranked.length]; if (!pick.includes(p)) pick.push(p); if (i > 20000) break; }
+const clubPick = ['paris-saint-germain', 'barcelona', ...clubs.filter((_, i) => i % 11 === 0).map(c => c.addressName)].filter((a, i, all) => all.indexOf(a) === i && clubs.some(c => c.addressName === a)).slice(0, 10);
+
+const paths = [];
+for (const language of ['en', 'es']) {
+  const add = p => paths.push({ language, path: publicPath(p, language) });
+  for (const league of [null, ...LEAGUE_ADDRESSES]) for (const tab of TAB_ADDRESSES) if (!league || tab.id === 'top5' || ['strikers', 'clubs', 'goalkeepers'].includes(tab.id)) add(addressPath(league?.slug ?? '', tabSlug(tab.id, language)));
+  for (const id of ['howItWorks', 'compare', 'players', 'allClubs']) add(infoPath(id, language));
+  for (const p of pick) add(entityPath('player', p.addressName, language));
+  for (const c of clubPick) add(entityPath('club', c, language));
+}
+
+// ── The facts of a plain page ──────────────────────────────────────────────────────────────────
+const unescape = s => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const plain = html => unescape(html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
+function factsOf(html) {
+  const main = /<main class="sp-main">([\s\S]*?)<\/main>/.exec(html)?.[1] ?? '';
+  const facts = [];
+  const add = (kind, value, extra = {}) => { if (value !== '' && value !== '–') facts.push({ kind, value, ...extra }); };
+  // (the app writes some headings in capitals with CSS, and innerText returns them that way)
+  for (const m of main.matchAll(/<h1>([\s\S]*?)<\/h1>/g)) add('heading', plain(m[1]));
+  for (const m of main.matchAll(/<td class="sp-score">([^<]*)<\/td>/g)) add('score', plain(m[1]));
+  // A table row of a list: rank, name, club, score.
+  for (const m of main.matchAll(/<tr>(<td class="sp-rank[^"]*">(\d+)<\/td>)?<th scope="row"><a [^>]*>([^<]*)<\/a><\/th>(?:<td>(?:<a [^>]*>)?([^<]*)(?:<\/a>)?<\/td>)?/g)) {
+    add('name', plain(m[3]));
+    if (m[2]) add('rank', m[2], { name: plain(m[3]) });
+    if (m[4] && !/^[\d.,]+$/.test(m[4])) add('name', plain(m[4]));
+  }
+  // The stat tiles: label and value together, as the app lists them.
+  for (const m of main.matchAll(/<div><dt>([^<]*)<\/dt><dd>([^<]*)<\/dd><\/div>/g)) add('stat', plain(m[2]), { label: plain(m[1]) });
+  // "No. 3 striker in Europe. Top5 Score: 91.8."
+  for (const m of main.matchAll(/<p class="sp-rankline">([\s\S]*?)<\/p>/g)) {
+    const [sentence, ...rest] = plain(m[1]).split(/\.\s+/);
+    add('rankline', sentence);
+    for (const n of rest.join('. ').match(/\d+[.,]\d/g) ?? []) add('score', n);
+  }
+  // The club page's best players and squad: "Name – role, Top5 Score 63.2, No. 3 in Europe".
+  for (const m of main.matchAll(/<li>(<a [^>]*>[^<]*<\/a> –[\s\S]*?)<\/li>/g)) {
+    const text = plain(m[1]);
+    const [name, rest] = [text.split(' – ')[0], text.split(' – ').slice(1).join(' – ')];
+    add('name', name);
+    for (const piece of rest.split(/,\s+|;\s+/)) {
+      if (/(No\.|N\.º)\s*\d+/.test(piece)) add('rankphrase', piece.replace(/^.*?((?:No\.|N\.º)\s*\d+.*)$/, '$1').replace(/\s*\(.*$/, '').trim());
+      for (const n of piece.replace(/\(.*?\)/g, '').replace(/(?:No\.|N\.º)\s*\d+/g, '').match(/\d+[.,]\d/g) ?? []) add('score', n);
+    }
+  }
+  // The club's own sentence in a competition's name etc. needs no check; names of clubs in squad headings do not exist.
+  for (const m of main.matchAll(/<p class="sp-lead">([\s\S]*?)<\/p>/g)) for (const a of m[1].matchAll(/<a [^>]*>([^<]*)<\/a>/g)) add('name', plain(a[1]));
+  return facts;
+}
+
+// ── The app's text ──────────────────────────────────────────────────────────────────────────
+const chrome = await launch(9891);
+async function appText(path) {
+  const page = await openPage(chrome.port, { width: 1280, height: 900 });
+  try {
+    await page.goto(base + path);
+    await page.waitFor(`!document.querySelector('[data-static-page]') && !!document.querySelector('#root > *')`, 'the app to start');
+    // Wait until the app's own "Loading…" lines are gone from the page's main part (up to 12 s).
+    await page.waitFor(`!/Loading…|Cargando…/.test((document.querySelector('main') ?? document.body).innerText)`, 'the page data').catch(() => {});
+    await page.settle(1500);
+    return await page.eval('document.body.innerText');
+  } finally { await page.close(); }
+}
+const tokenIn = (text, token) => new RegExp(`(^|[^\\p{L}\\p{N}.,])${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{N}])`, 'u').test(text);
+
+function judge(fact, text) {
+  switch (fact.kind) {
+    case 'name': return text.includes(fact.value);
+    case 'heading': return text.toLocaleLowerCase().includes(fact.value.toLocaleLowerCase());
+    case 'score': return tokenIn(text, fact.value);
+    case 'stat': { const rx = new RegExp(`${fact.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\n\\s*${fact.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`, 'u'); return rx.test(text); }
+    case 'rankline': return text.includes(fact.value);
+    case 'rankphrase': return text.includes(fact.value);
+    case 'rank': {
+      // The app marks each card "NUMBER 3" and then the name; the nearest marker before the name must be the same number.
+      const at = text.indexOf(`\n${fact.name}\n`);
+      if (at < 0) return false;
+      const marker = [...text.slice(0, at).matchAll(/NUMBER (\d+)|NÚMERO (\d+)/gi)].pop();
+      return !!marker && (marker[1] ?? marker[2]) === fact.value;
+    }
+    default: return false;
+  }
+}
+
+// ── Run ─────────────────────────────────────────────────────────────────────────────────────
+const queue = paths.filter(p => !process.env.ONLY || p.path.includes(process.env.ONLY)); // ONLY=<part of an address> runs just those pages
+const results = [];
+async function worker() {
+  for (let item = queue.shift(); item; item = queue.shift()) {
+    const file = join(root, item.path.slice(1), 'index.html');
+    const facts = factsOf(readFileSync(file, 'utf8'));
+    const text = await appText(item.path);
+    const bad = facts.filter(f => !judge(f, text));
+    results.push({ ...item, total: facts.length, bad });
+    if (bad.length) console.log(`FAIL  ${item.path}: ${bad.length} of ${facts.length} facts are not in the app: ${bad.slice(0, 6).map(f => `${f.kind} "${f.label ? f.label + ': ' : ''}${f.value}"${f.name ? ` (${f.name})` : ''}`).join('; ')}`);
+    else console.log(`pass  ${item.path} (${facts.length} facts)`);
+  }
+}
+await Promise.all([worker(), worker(), worker(), worker()]);
+chrome.close();
+server.close();
+
+const total = results.reduce((n, r) => n + r.total, 0);
+const bad = results.reduce((n, r) => n + r.bad.length, 0);
+console.log(`\n${results.length} pages compared (${results.filter(r => r.path.startsWith('/es')).length} Spanish); ${total} facts; ${bad} do not appear in the app.`);
+if (results.length < 80 && !process.env.ONLY) { console.log('FAIL  fewer than 80 pages were compared'); process.exit(1); }
+if (bad) process.exit(1);
+console.log('The plain pages state what the app states.');
