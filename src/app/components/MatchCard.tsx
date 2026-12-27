@@ -131,7 +131,7 @@ export function StatusLine({ match }: { match: NormalizedMatch }) {
 
 function StrengthBar({ value }: { value?: number }) {
   if (value === undefined) {
-    return <span className="mt-1 block text-[9px] leading-none text-[#94a3b8]">{t('common.noCurrentData')}</span>;
+    return <span className="mt-1 block min-h-[10px] text-[9px] leading-none text-[#94a3b8]">{t('common.noCurrentData')}</span>;
   }
   return (
     <span className="mt-1 flex items-center gap-1.5" title={t('matchCard.strengthTitle', { value })}>

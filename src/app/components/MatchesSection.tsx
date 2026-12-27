@@ -3,7 +3,6 @@ import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import { MatchCard } from './MatchCard';
 import { MatchPanel } from './MatchPanel';
 import { LeagueBadge } from './LeagueBadge';
-import { NoCurrentData } from './NoCurrentData';
 import { useMatches } from '../hooks/useMatches';
 import { useClubStrengths } from '../hooks/useClubStrengths';
 import type { NormalizedMatch } from '../services/footballDataService';
@@ -20,6 +19,11 @@ const LEAGUE_ORDER = ['la-liga', 'epl', 'serie-a', 'bundesliga', 'ligue-1', 'ucl
 const groupOf = (m: NormalizedMatch) => m.leagueId || m.leagueName;
 const groupName = (group: string) => (LEAGUE_ORDER.includes(group) ? t(`leagues.${group}.name`) : group);
 const CARD_GAP_PX = 8;
+// The room a row of match cards takes once it has them: one card is 134 px tall at every width and in both languages. Every state
+// that stands in for the cards (loading, waking up, no matches, no data) is given this height, so the page below the strip does
+// not move when the matches arrive.
+const CARD_SLOT = 'min-h-[134px]';
+const EMPTY_BOX = `rounded-lg border border-gray-800 bg-[#1a1a1a] p-3 ${CARD_SLOT}`;
 const BUTTON_CLASS = 'rounded-lg bg-[#2a2a2a] p-2 text-gray-300 transition-colors hover:bg-[#333333] hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-[#2a2a2a] disabled:hover:text-gray-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-400';
 
 const kickoff = (m: NormalizedMatch) => new Date(m.utcDate).getTime();
@@ -68,11 +72,13 @@ function prefersReducedMotion(): boolean {
 type Strengths = ReturnType<typeof useClubStrengths>;
 
 /** One competition on the home page: header with arrows, then its cards, paged. */
-function CompetitionGroup({ group, matches, strengths, perPage, status, onOpen }: {
+function CompetitionGroup({ group, matches, strengths, perPage, status, waking, onOpen }: {
   /** League code, or the source's own name for a competition that is not one of ours. */
   group: string;
   /** loading: its request has not answered yet; error: it failed with nothing to show. */
   status: 'loading' | 'error' | 'ready';
+  /** The live data is slow to answer (the server is waking up): said inside the group's own box. */
+  waking: boolean;
   matches: NormalizedMatch[];
   strengths: Strengths;
   perPage: number;
@@ -116,7 +122,8 @@ function CompetitionGroup({ group, matches, strengths, perPage, status, onOpen }
       aria-label={t('matchStrip.groupLabel', { league: leagueName })}
       className="w-[min(320px,calc(100vw-2rem))] flex-shrink-0 snap-start scroll-mx-4 sm:w-[544px] sm:scroll-mx-0"
     >
-      <div className="mb-2 flex items-center gap-2">
+      {/* 30 px is the height the header has once the arrows are there (the arrow buttons), so it never grows. */}
+      <div className="mb-2 flex min-h-[30px] items-center gap-2">
         <LeagueBadge league={group} size={22} />
         <h3 className="text-display min-w-0 truncate text-xs text-gray-200">{leagueName}</h3>
         {matches[0]?.matchday != null && (
@@ -138,9 +145,9 @@ function CompetitionGroup({ group, matches, strengths, perPage, status, onOpen }
       </div>
 
       {total === 0 ? (
-        <div className="rounded-lg border border-gray-800 bg-[#1a1a1a] p-3">
+        <div className={EMPTY_BOX}>
           <p className="text-sm text-[#94a3b8]" role={status === 'loading' ? 'status' : undefined}>
-            {status === 'loading' ? t('common.loading') : status === 'error' ? t('common.noCurrentData') : t('matchStrip.noMatches')}
+            {status === 'loading' ? (waking ? t('matchStrip.waking') : t('common.loading')) : status === 'error' ? t('common.noCurrentData') : t('matchStrip.noMatches')}
           </p>
         </div>
       ) : (
@@ -261,26 +268,19 @@ export function MatchesSection({ onlyLeagueId }: MatchesSectionProps) {
     group?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', inline: 'start', block: 'nearest' });
   };
 
-  const wakingMessage = (
-    <div className="mb-3 rounded-lg border border-gray-800 bg-[#1a1a1a] p-3">
-      <p className="text-sm italic text-gray-400">{t('matchStrip.waking')}</p>
-    </div>
-  );
-
   // The home page keeps its chips and groups on screen at all times; each group
   // shows its own loading / no-data state. Only a league page uses this block.
   const groupStatus = leagues.length > 0 ? 'ready' : loading ? 'loading' : error ? 'error' : 'ready';
 
+  // A league page with no cards says why in a box as tall as the cards, with the same 4 px under it as the row of cards has.
   let empty: ReactNode = null;
-  if (!onlyLeagueId) {
-    if (loading && waking && leagues.length === 0) empty = wakingMessage;
-  } else if (leagues.length === 0) {
-    if (loading && waking) empty = wakingMessage;
-    else if (loading) empty = <NoCurrentData loading compact />;
-    else if (error) empty = <NoCurrentData compact />;
-    else if (onlyLeagueId) empty = (
-      <div className="rounded-lg border border-gray-800 bg-[#1a1a1a] p-3">
-        <p className="text-sm text-[#94a3b8]">{t('matchStrip.noMatchesSoon')}</p>
+  if (onlyLeagueId && leagues.length === 0) {
+    const [text, italic] = loading ? [waking ? t('matchStrip.waking') : t('common.loading'), true] : error ? [t('common.noCurrentData'), false] : [t('matchStrip.noMatchesSoon'), false];
+    empty = (
+      <div className="pb-1">
+        <div className={EMPTY_BOX}>
+          <p className={`text-sm text-[#94a3b8] ${italic ? 'italic' : ''}`} role={loading ? 'status' : undefined}>{text}</p>
+        </div>
       </div>
     );
   }
@@ -304,6 +304,15 @@ export function MatchesSection({ onlyLeagueId }: MatchesSectionProps) {
             <p className="mt-0.5 text-[11px] text-[#94a3b8]">{t('matchStrip.legend')}</p>
           </div>
           <div className="flex flex-shrink-0 items-center gap-1.5">
+            {/* On a league page with no cards the paging (position and the two arrows) is laid out but not drawn, so the header has the
+                width it will have and the line of words beside it does not change its wrapping when the cards arrive. */}
+            {onlyLeagueId && matches.length === 0 && (
+              <span aria-hidden="true" className="invisible flex items-center gap-1.5">
+                <span className="text-[11px] tabular-nums">{perPage === 1 ? t('matchStrip.position', { first: 1, total: 10 }) : t('matchStrip.positionRange', { first: 1, last: 6, total: 10 })}</span>
+                <span className={BUTTON_CLASS}><ChevronLeft className="h-3.5 w-3.5" /></span>
+                <span className={BUTTON_CLASS}><ChevronRight className="h-3.5 w-3.5" /></span>
+              </span>
+            )}
             {onlyLeagueId && matches.length > 0 && (
               <>
                 <span className="text-[11px] tabular-nums text-gray-400" aria-live="polite">
@@ -369,6 +378,7 @@ export function MatchesSection({ onlyLeagueId }: MatchesSectionProps) {
                 strengths={strengths}
                 perPage={perPage}
                 status={groupStatus}
+                waking={waking}
                 onOpen={setOpenMatch}
               />
             ))}

@@ -17,7 +17,7 @@ import { formatDate } from '../../text/format.mjs';
 import { pageLanguage, t, tryText } from '../../text/text.mjs';
 import { ClubCrest } from '../ClubCrest';
 import { LeagueBadge } from '../LeagueBadge';
-import { NoCurrentData } from '../NoCurrentData';
+import { NoCurrentData, PageLoading } from '../NoCurrentData';
 import { NotFound } from '../NotFound';
 import { CATEGORIES } from '../top5/top5Data';
 import { withAlpha } from '../top5/categoryColours';
@@ -108,7 +108,7 @@ export function PlayerPage({ addressName }: { addressName: string }) {
   if (file.state === 'error') return <LoadError onRetry={() => setAttempt(a => a + 1)} />;
   // A ?c= can name a competition only his match list knows about, so wait for it before choosing.
   if (!player || index.state === 'loading' || (params.get('c') && matchesFile.state === 'loading')) {
-    return <div className="mx-auto max-w-[1800px] p-4 sm:p-6"><NoCurrentData loading /></div>;
+    return <PageLoading />;
   }
   if (views.length === 0) return <div className="mx-auto max-w-[1800px] p-4 sm:p-6"><NoCurrentData /></div>;
 

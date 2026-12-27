@@ -36,9 +36,20 @@ export function formatStatGrouped(value: StatValue): string {
 
 /** Which matches the scores include and when they were last checked, in the visitor's local time. */
 export function LastUpdated({ time }: { time: Date | null }) {
-  const { scores } = useScores(); // re-renders when a newer file arrives
+  const { scores, loading } = useScores(); // re-renders when a newer file arrives
   const through = matchesThroughOf(scores);
   const checked = time ? formatDateTime(pageLanguage(), time) : DASH;
+  if (loading) {
+    // The answer will be two lines of about this width. Until it is there, the same two lines are laid out but not drawn
+    // (with today's date as a stand-in that nobody can see), so the box has its final size and nothing below it moves.
+    const now = new Date();
+    return (
+      <p aria-hidden="true" className="invisible text-xs text-gray-300">
+        <span className="block">{t('scores.includesUpTo', { date: formatWeekdayDateTime(pageLanguage(), now) })}</span>
+        <span className="block">{t('scores.updatedHourly', { time: formatDateTime(pageLanguage(), now) })}</span>
+      </p>
+    );
+  }
   if (!through) {
     return (
       <p className="text-xs text-gray-300">

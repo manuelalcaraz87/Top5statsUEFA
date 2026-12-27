@@ -15,7 +15,7 @@ import { PhoneLabel } from '../PhoneLabel';
 import { pageLanguage, t, tryText } from '../../text/text.mjs';
 import { ClubCrest } from '../ClubCrest';
 import { LeagueBadge } from '../LeagueBadge';
-import { NoCurrentData } from '../NoCurrentData';
+import { NoCurrentData, PageLoading } from '../NoCurrentData';
 import { NotFound } from '../NotFound';
 import { ClubExtras } from '../top5/ClubExtras';
 import { StreakBadge } from '../top5/StreakBadge';
@@ -57,7 +57,7 @@ export function ClubPage({ addressName }: { addressName: string }) {
   if (file.state === 'notFound') return <NotFound />;
   if (file.state === 'error') return <LoadError onRetry={() => setAttempt(a => a + 1)} />;
   if (!club || index.state === 'loading') {
-    return <div className="mx-auto max-w-[1800px] p-4 sm:p-6"><NoCurrentData loading /></div>;
+    return <PageLoading />;
   }
 
   const lang = pageLanguage();

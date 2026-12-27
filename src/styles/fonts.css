@@ -5,15 +5,61 @@
 @import '@fontsource/inter/500.css';
 @import '@fontsource/inter/600.css';
 
+/* Stand-in fonts for the moment before the real ones have arrived. Each is a font every computer has (Arial; Arial Narrow where
+   there is one), stretched to the width and height the real font has, so that when Inter and Barlow Condensed arrive the text
+   swaps in place and no line wraps differently, no box changes size and nothing on the page moves. The numbers are the ratio of
+   the real font's width to the stand-in's (measured on a sample of site text; the display font is always in capitals, so it was measured on capitals) and the real font's ascent and descent divided
+   by that ratio. Used only until the real font is there, and only for the letters the real font has (the same range as its own files): a sign it lacks, such as an arrow, is drawn by the same font as before. */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  font-weight: 400 500;
+  size-adjust: 105.9%;
+  ascent-override: 91.5%;
+  descent-override: 22.8%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold');
+  font-weight: 600 700;
+  size-adjust: 101.5%;
+  ascent-override: 95.4%;
+  descent-override: 23.8%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Barlow Narrow Fallback';
+  src: local('Arial Narrow Bold'), local('ArialNarrow-Bold'), local('Arial Narrow'), local('ArialNarrow'), local('Liberation Sans Narrow Bold');
+  font-weight: 600 700;
+  size-adjust: 82%;
+  ascent-override: 122%;
+  descent-override: 24.4%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Barlow Wide Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold');
+  font-weight: 600 700;
+  size-adjust: 67.3%;
+  ascent-override: 148.6%;
+  descent-override: 29.7%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* Inter is the default font for the whole site. */
 html,
 body {
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: 'Inter', 'Inter Fallback', system-ui, sans-serif;
 }
 
 /* "Display" text: headings, site name, category tab names, rank numbers and Top5 Score numbers. */
 .text-display {
-  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-family: 'Barlow Condensed', 'Barlow Narrow Fallback', 'Barlow Wide Fallback', 'Arial Narrow', sans-serif;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;

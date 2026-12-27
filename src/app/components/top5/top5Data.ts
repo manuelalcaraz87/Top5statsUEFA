@@ -300,7 +300,11 @@ export function useTop5Data(league?: Top5League): Record<CategoryId, CategoryDat
   // Clubs on a league page: the whole table, in table order.
   let clubs: Top5Entry[];
   let tableAsOf: Date | null = null;
-  if (league && table.data.standings.length === 0) {
+  if (league && loadingScores) {
+    // The live table can answer before the scores file does. Without the file its rows have no Top5 Score, no form and no
+    // charts, and they would all grow when the file arrives (everything below them jumping). So the list waits for the file.
+    clubs = [];
+  } else if (league && table.data.standings.length === 0) {
     // The live table has not arrived (the server may be waking up, or never
     // answers): show the scores file's table so the visitor is never left
     // with an empty one. It is replaced as soon as the live table arrives.
