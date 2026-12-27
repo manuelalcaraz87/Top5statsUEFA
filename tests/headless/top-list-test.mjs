@@ -231,6 +231,46 @@ for (const width of [320, 390, 1280]) {
   }
 }
 
+// ── 4b. The club table: rank and name stay fixed on a phone, in both orders, both languages ─────────────────────
+for (const width of [320, 390]) {
+  for (const language of ['en', 'es']) {
+    const path = pathOf(language, 'epl', 'clubs');
+    await open(path, width, async page => {
+      await page.eval(`document.querySelector('[data-disclosure="clubs-table"] [data-disclosure-button]').click()`); await page.settle(300);
+      for (const order of ['score', 'points']) {
+        const want = order === 'score' ? t('common.topScore', {}, language) : t('table.orderPoints', {}, language);
+        await page.eval(`(() => { const b = [...document.querySelectorAll('[data-disclosure="clubs-table"] [aria-pressed]')].find(b => b.textContent.trim() === ${JSON.stringify(want)}); if (b.getAttribute('aria-pressed') === 'false') b.click(); })()`); await page.settle(300);
+        const box = await page.eval(`(() => {
+          const box = document.querySelector('[data-club-table-box]');
+          const r = box.getBoundingClientRect();
+          const area = r.left - box.scrollLeft + box.scrollWidth;
+          const outside = [...box.querySelectorAll('.sr-only')].filter(el => { const b = el.getBoundingClientRect(); return b.right > area + 1 || b.left < r.left - box.scrollLeft - 1; }).length;
+          const notContained = [...box.querySelectorAll('.sr-only')].filter(el => { let p = el.parentElement; while (p && getComputedStyle(p).position === 'static') p = p.parentElement; return !(p && box.contains(p) || p === box); }).length;
+          const rows = [...box.querySelectorAll('tbody tr')];
+          const cell = (tr, i) => tr.cells[i];
+          box.scrollLeft = 400;
+          const opaque = el => { const c = getComputedStyle(el).backgroundColor; const m = c.match(/[\\d.]+/g).map(Number); return m.length < 4 || m[3] === 1; };
+          const all = [...box.querySelectorAll('thead th:nth-child(-n+2), tbody td:nth-child(-n+2)')];
+          const sticky = all.every(el => getComputedStyle(el).position === 'sticky');
+          return { client: box.clientWidth, scroll: box.scrollWidth, moved: box.scrollLeft, right: r.right, outside, notContained, srCount: box.querySelectorAll('.sr-only').length,
+            rankLefts: rows.map(tr => cell(tr, 0).getBoundingClientRect().left - r.left), nameLefts: rows.map(tr => cell(tr, 1).getBoundingClientRect().left - r.left),
+            headLeft: [box.querySelector('thead th:nth-child(1)').getBoundingClientRect().left - r.left, box.querySelector('thead th:nth-child(2)').getBoundingClientRect().left - r.left],
+            opaque: all.every(opaque), sticky, edge: getComputedStyle(box.querySelector('tbody td:nth-child(2)')).boxShadow !== 'none', rows: rows.length,
+            label: box.getAttribute('aria-label'), role: box.getAttribute('role'), win: window.innerWidth };
+        })()`);
+        const tag = `${path} at ${width} px, ${order === 'score' ? 'Top5 Score' : 'Points'} order`;
+        const fixed = box.rankLefts.every(x => Math.abs(x) <= 1.5) && box.nameLefts.every(x => Math.abs(x - 56) <= 1.5) && Math.abs(box.headLeft[0]) <= 1.5 && Math.abs(box.headLeft[1] - 56) <= 1.5;
+        check(box.scroll > box.client && box.moved > 0, `${tag}: the club table scrolls sideways inside its own box (${box.scroll} wide in ${box.client}, scrolled ${box.moved})`);
+        check(fixed && box.rows > 5, `${tag}: rank and name stay fixed in all ${box.rows} rows and the heading while scrolled (rank ${Math.min(...box.rankLefts).toFixed(1)} to ${Math.max(...box.rankLefts).toFixed(1)}, name ${Math.min(...box.nameLefts).toFixed(1)} to ${Math.max(...box.nameLefts).toFixed(1)})`);
+        check(box.sticky && box.opaque && box.edge, `${tag}: the fixed cells have a solid background (nothing shows through) and an edge line`);
+        check(box.outside === 0 && box.notContained === 0 && box.srCount > 0, `${tag}: all ${box.srCount} screen-reader-only texts are inside the box`);
+        check(box.role === 'region' && !!box.label, `${tag}: the box is a labelled region ("${box.label}")`);
+        check(box.right <= width && await page.eval('document.documentElement.scrollWidth') === width, `${tag}: the page itself does not scroll sideways`);
+      }
+    });
+  }
+}
+
 // ── 5. The five pages asked for, at 320 / 390 / 1280 px, both languages: rows, links, Compare, width, a silent console ─────────────────
 const LIVE = (process.env.LIVE_ONLY ? [['epl', 'clubs']] : [['', 'strikers'], ['', 'goalkeepers'], ['la-liga', 'defenders'], ['ucl', 'creators'], ['epl', 'clubs']]);
 for (const language of ['en', 'es']) {

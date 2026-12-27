@@ -291,6 +291,14 @@ function OrderControl({ order, onChoose }: { order: ClubOrder; onChoose: (order:
   );
 }
 
+// The first two columns stay put while the rest scrolls sideways on a phone: the same technique, colours and edge as the top-20 player table.
+const RANK_WIDTH = 'w-[3.5rem] min-w-[3.5rem] max-w-[3.5rem]';
+const NAME_AT = 'left-[3.5rem]';
+const NAME_WIDTH = 'w-[12rem] min-w-[12rem] max-w-[12rem]';
+const STICKY_HEAD = 'sticky z-20 bg-[#16181d]';
+const STICKY_CELL = 'sticky bg-[#111111] group-hover:bg-[#191919]';
+const EDGE = 'shadow-[1px_0_0_#2a2c33]';
+
 /**
  * The full Clubs table of a competition page, in one of two orders: Top5 Score
  * (the start) or the league table (points, goal difference, goals scored).
@@ -305,15 +313,21 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
   return (
     <div>
       <OrderControl order={order} onChoose={setOrder} />
-      <div className="relative -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <div
+        role="region"
+        aria-label={t('clubsTable.region', { category: category.label })}
+        tabIndex={0}
+        data-club-table-box
+        className="relative overflow-x-auto rounded-lg border border-[#2a2c33] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+      >
         <table className="w-full min-w-[1000px]">
           <thead>
             <tr className="border-b border-gray-800 text-xs text-gray-400">
-              <th className="px-2 pb-3 text-left font-normal">
+              <th className={`${STICKY_HEAD} left-0 ${RANK_WIDTH} px-2 py-3 text-left font-normal`}>
                 <span aria-hidden="true">{t('table.rank')}</span>
                 <span className="sr-only">{t(order === 'points' ? 'table.tablePosition' : 'table.top5Rank')}</span>
               </th>
-              <th className="pb-3 text-left font-normal">{t('table.name')}</th>
+              <th className={`${STICKY_HEAD} ${NAME_AT} ${NAME_WIDTH} ${EDGE} px-3 py-3 text-left font-normal`}>{t('table.name')}</th>
               <th className="px-2 pb-3 text-center font-normal">{t('common.topScore')}</th>
               <th className="px-2 pb-3 text-center font-normal">{t('common.opponentsFaced')}<OpponentsInfo /></th>
               <th className="px-2 pb-3 text-center font-normal">{t(order === 'points' ? 'table.top5Rank' : 'table.position')}</th>
@@ -328,8 +342,8 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
               const { entry, rank } = row;
               const cols = rankColumns(row, order);
               return (
-              <tr key={entry.key} className="border-b border-gray-800 transition-colors hover:bg-white/5">
-                <td className="px-2 py-3">
+              <tr key={entry.key} className="group border-b border-gray-800 transition-colors hover:bg-white/5">
+                <td className={`${STICKY_CELL} left-0 z-20 ${RANK_WIDTH} px-2 py-3`}>
                   <span className="relative inline-block">
                     <span
                       className="text-display inline-block min-w-[1.75rem] rounded-md px-1.5 text-center text-base text-gray-400"
@@ -340,7 +354,7 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
                     {cols.marker && rank !== null && <RankMarker entry={entry} category={category} rank={rank} />}
                   </span>
                 </td>
-                <td className="py-3">
+                <td className={`${STICKY_CELL} z-10 ${NAME_AT} ${NAME_WIDTH} ${EDGE} px-3 py-3`}>
                   <div className="flex items-center gap-2.5">
                     <ClubCrest club={entry.club} size={28} />
                     <div className="min-w-0">

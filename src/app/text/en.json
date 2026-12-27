@@ -456,7 +456,8 @@
   },
   "clubsTable": {
     "showAll": "Show all {count} clubs",
-    "showTop": "Show top 5 only"
+    "showTop": "Show top 5 only",
+    "region": "{category}: all clubs in a table. It scrolls sideways."
   },
   "rankMarker": {
     "new": "New",

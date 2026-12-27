@@ -17,6 +17,7 @@ const RANK_WIDTH = 'w-[3.5rem] min-w-[3.5rem] max-w-[3.5rem]';
 const NAME_AT = 'left-[3.5rem]';
 const stickyHead = 'sticky z-20 bg-[#16181d]';
 const stickyCell = 'sticky bg-[#111111] group-hover:bg-[#191919]';
+const EDGE = 'shadow-[1px_0_0_#2a2c33]';
 
 export function TopList({ category, entries, compareView }: { category: Category; entries: Top5Entry[]; compareView: string }) {
   const view = topListView(entries.length);
@@ -45,7 +46,7 @@ export function TopList({ category, entries, compareView }: { category: Category
                 <span aria-hidden="true">{t('table.rank')}</span>
                 <span className="sr-only">{t('topList.rank')}</span>
               </th>
-              <th scope="col" className={`${stickyHead} ${NAME_AT} w-[10rem] min-w-[10rem] px-3 py-3 font-normal`}>{t('topList.player')}</th>
+              <th scope="col" className={`${stickyHead} ${NAME_AT} ${EDGE} w-[10rem] min-w-[10rem] px-3 py-3 font-normal`}>{t('topList.player')}</th>
               <th scope="col" className="px-3 py-3 font-normal">{t('topList.club')}</th>
               <th scope="col" className="px-3 py-3 text-center font-normal">{t('common.topScore')}</th>
               {columns.map(column => (
@@ -71,7 +72,7 @@ export function TopList({ category, entries, compareView }: { category: Category
                       <RankMarker entry={entry} category={category} rank={rank} />
                     </span>
                   </td>
-                  <th scope="row" className={`${stickyCell} z-10 ${NAME_AT} w-[10rem] min-w-[10rem] max-w-[10rem] px-3 py-3.5 text-sm font-semibold text-white`}>
+                  <th scope="row" className={`${stickyCell} z-10 ${NAME_AT} ${EDGE} w-[10rem] min-w-[10rem] max-w-[10rem] px-3 py-3.5 text-sm font-semibold text-white`}>
                     <EntityLink kind="player" addressName={entry.addressName} role={category.id} className="line-clamp-2 break-words">{entry.name}</EntityLink>
                   </th>
                   <td className="min-w-[8rem] px-3 py-3.5 text-sm text-gray-200">
