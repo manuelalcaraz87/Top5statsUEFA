@@ -47,7 +47,6 @@ export interface ScoreGap { from: number; to: number; score: number }
 export function stepSeries(history: [string, number | null][], lastDay?: string): { segments: { points: StepPoint[]; until: number }[]; points: StepPoint[]; gaps: ScoreGap[]; start: number; end: number };
 export function sharedZeroScales(ranges: { min: number; max: number }[]): { min: number; max: number }[];
 export function monthStarts(start: number, end: number): number[];
-export function threeLetterCode(name: string): string;
 export function darken(hex: string, factor: number): string;
 export function chosenView(param: string | null, views: string[]): string;
 export function seasonStats(file: any, role: Category, view: string, viewMatches: ChartMatch[], v31: boolean): { entry: any; source: any; keys: string[]; stats: Record<string, any> };

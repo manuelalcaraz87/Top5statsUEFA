@@ -356,7 +356,7 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
                 </td>
                 <td className={`${STICKY_CELL} z-10 ${NAME_AT} ${NAME_WIDTH} ${EDGE} px-3 py-3`}>
                   <div className="flex items-center gap-2.5">
-                    <ClubCrest club={entry.club} size={28} />
+                    <ClubCrest club={entry.club} addressName={entry.clubAddressName} size={28} />
                     <div className="min-w-0">
                       <p className="truncate font-medium text-gray-100">
                         <EntityLink kind={category.id === 'clubs' ? 'club' : 'player'} addressName={entry.addressName} role={category.id}>{entry.name}</EntityLink>

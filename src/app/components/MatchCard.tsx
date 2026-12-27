@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ClubCrest } from './ClubCrest';
+import { clubOnSite, useScores } from '../services/scoresService';
 import type { NormalizedMatch } from '../services/footballDataService';
 import { formatTime, formatWeekdayDate } from '../text/format.mjs';
 import { pageLanguage, t } from '../text/text.mjs';
@@ -143,8 +144,9 @@ function StrengthBar({ value }: { value?: number }) {
   );
 }
 
-function TeamRow({ name, score, strength, highlight }: {
+function TeamRow({ name, addressName, score, strength, highlight }: {
   name: string;
+  addressName: string | null;
   score: number | null;
   strength?: number;
   highlight: boolean;
@@ -153,7 +155,7 @@ function TeamRow({ name, score, strength, highlight }: {
     <span className="block">
       <span className="flex items-center justify-between gap-1">
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
-          <ClubCrest club={name} size={22} />
+          <ClubCrest club={name} addressName={addressName} size={22} />
           <span className="truncate text-xs leading-tight text-gray-200">{name}</span>
         </span>
         <span className={`ml-1 flex-shrink-0 text-base font-bold tabular-nums ${highlight ? 'text-white' : 'text-gray-300'}`}>
@@ -167,6 +169,10 @@ function TeamRow({ name, score, strength, highlight }: {
 
 export function MatchCard({ match, homeStrength, awayStrength, onOpen }: MatchCardProps) {
   const isLive = match.status === 'live';
+  // The club's name and page address are the scores file's own; the match feed spells some clubs its own way.
+  const { scores } = useScores();
+  const home = clubOnSite(scores, match.homeTeam);
+  const away = clubOnSite(scores, match.awayTeam);
   return (
     <button
       type="button"
@@ -179,8 +185,8 @@ export function MatchCard({ match, homeStrength, awayStrength, onOpen }: MatchCa
         <StatusLine match={match} />
       </span>
       <span className="block space-y-2">
-        <TeamRow name={match.homeTeam} score={match.homeScore} strength={homeStrength} highlight={isLive} />
-        <TeamRow name={match.awayTeam} score={match.awayScore} strength={awayStrength} highlight={isLive} />
+        <TeamRow name={home.name} addressName={home.addressName} score={match.homeScore} strength={homeStrength} highlight={isLive} />
+        <TeamRow name={away.name} addressName={away.addressName} score={match.awayScore} strength={awayStrength} highlight={isLive} />
       </span>
     </button>
   );

@@ -1,9 +1,10 @@
 // Checks the player page's rules that need no screen (src/app/data/playerPage.mjs):
 //   node tests/player-page-test.mjs
 import {
-  noEntryReason, mainCategory, viewFromParam, viewSlug, METRICS, buildSeries, stepSeries, monthStarts, threeLetterCode, darken, matchesOfView, sharedZeroScales, metricsFor,
+  noEntryReason, mainCategory, viewFromParam, viewSlug, METRICS, buildSeries, stepSeries, monthStarts, darken, matchesOfView, sharedZeroScales, metricsFor,
   rolesOf, defaultRole, roleFromParam, viewsOf, pageSearch, roleLinkSearch, workedOutStats, withDidNotPlay,
 } from '../src/app/data/playerPage.mjs';
+import { codeFromName } from '../src/app/data/clubCodes.mjs';
 import { clickChoosesCard } from '../src/app/data/cardClick.mjs';
 import { formatGrouped } from '../src/app/text/format.mjs';
 import { parseEntityAddress, entityPath } from '../src/app/data/addresses.mjs';
@@ -17,7 +18,7 @@ check('?c= word picks a view he has; unknown or missing = overall',
   viewFromParam('serie-a', ['overall', 'italy']) === 'italy' && viewFromParam('serie-a', ['overall', 'spain']) === 'overall' && viewFromParam(null, ['overall']) === 'overall' && viewFromParam('nonsense', ['overall', 'italy']) === 'overall');
 check('view words', viewSlug('england') === 'premier-league' && viewSlug('champions-league') === 'champions-league' && viewSlug('overall') === '');
 check('addresses', same(parseEntityAddress('/players/donyell-malen-249/'), { kind: 'player', addressName: 'donyell-malen-249' }) && parseEntityAddress('/clubs/roma')?.kind === 'club' && parseEntityAddress('/players/') === null && parseEntityAddress('/serie-a/') === null && entityPath('club', 'roma') === '/clubs/roma/');
-check('opponent codes', same(['Real Madrid', 'Paris Saint Germain', 'Lyon', 'Sporting CP', 'Bayern München'].map(threeLetterCode), ['RMA', 'PSG', 'LYO', 'SCP', 'BMU']));
+check('opponent codes', same(['Real Madrid', 'Paris Saint Germain', 'Lyon', 'Sporting CP', 'Bayern München'].map(codeFromName), ['RMA', 'PSG', 'LYO', 'SCP', 'BMU']));
 check('darker shade', darken('#ffffff', 0.5) === '#808080');
 
 const m = (kickoff, stats, extra = {}) => ({ kickoff, competition: 'italy', views: ['overall', 'italy'], opponent: { name: 'X', addressName: 'x' }, home: true, goalsFor: 1, goalsAgainst: 0, minutes: 90, stats, ...extra });

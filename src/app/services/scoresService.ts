@@ -499,6 +499,7 @@ const ALIASES: Record<string, string> = {
   'bod glimt': 'bodo glimt',                 // Bodø/Glimt        = Bodo/Glimt (ø is not an accent)
   'aek athens': 'pae aek',                   // AEK Athens FC     = PAE AEK
   'sabah fa': 'sabah fk',                    // Sabah FA          = Sabah FK
+  'sabah': 'sabah fk',                       // Sabah             = Sabah FK
   'slovan bratislava': 'sl bratislava',      // Slovan Bratislava = Sl. Bratislava
 };
 
@@ -553,6 +554,15 @@ export function clubFileEntry(scores: ScoresFile | null, name: string): ScoreEnt
     addressIndexes.set(scores, index);
   }
   return findClubScore(index, name) ?? null;
+}
+
+/**
+ * The name and page address the site shows for a club named by a live feed: the scores file's own. A club the file does
+ * not know (or before the file has arrived) keeps the feed's spelling and has no address.
+ */
+export function clubOnSite(scores: ScoresFile | null, name: string): { name: string; addressName: string | null } {
+  const entry = clubFileEntry(scores, name);
+  return { name: entry?.name ?? name, addressName: entry?.addressName ?? null };
 }
 
 /** The score entry for a club name from football-data.org, or undefined. */

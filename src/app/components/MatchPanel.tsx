@@ -16,7 +16,7 @@ import {
 } from '../services/matchPanelData';
 import type { NormalizedMatch } from '../services/footballDataService';
 import type { MatchEvent, MatchDetails, StatKey } from '../services/liveMatchService';
-import { clubAddressName, matchesThroughOf, useFastScoresChecks, useScores } from '../services/scoresService';
+import { clubOnSite, matchesThroughOf, useFastScoresChecks, useScores } from '../services/scoresService';
 import { useMatchDetails } from '../hooks/useMatches';
 
 // The panel that opens from a match card: both clubs' strength, four key
@@ -53,7 +53,7 @@ function Strength({ value }: { value?: number }) {
 function ClubHeader({ name, address, strength, align }: { name: string; address: string | null; strength?: number; align: 'left' | 'right' }) {
   return (
     <div className={`flex min-w-0 flex-col gap-1.5 ${align === 'right' ? 'items-end text-right' : 'items-start text-left'}`}>
-      <ClubCrest club={name} size={36} />
+      <ClubCrest club={name} addressName={address} size={36} />
       <p className="max-w-full break-words text-sm font-bold leading-tight text-white"><EntityLink kind="club" addressName={address}>{name}</EntityLink></p>
       <Strength value={strength} />
     </div>
@@ -159,7 +159,7 @@ function RankedGroup({ club, address, players }: { club: string; address: string
   return (
     <div className="rounded-xl border border-[#2a2c33] bg-[#16181d] p-3">
       <div className="mb-2 flex items-center gap-2">
-        <ClubCrest club={club} size={22} />
+        <ClubCrest club={club} addressName={address} size={22} />
         <h4 className="text-sm font-bold text-white"><EntityLink kind="club" addressName={address}>{club}</EntityLink></h4>
       </div>
       <ul className="divide-y divide-[#2a2c33]">
@@ -274,7 +274,10 @@ export function MatchPanel({ match, homeStrength, awayStrength, onClose }: Match
   const data = buildMatchPanelData(match);
   const { home, away } = data;
   const rankedAny = data.homeRanked.length > 0 || data.awayRanked.length > 0;
-  const summary = t('matchPanel.summary', { home: match.homeTeam, away: match.awayTeam });
+  // Names and page addresses are the scores file's own; the match feed spells some clubs its own way.
+  const homeClub = clubOnSite(scores, match.homeTeam);
+  const awayClub = clubOnSite(scores, match.awayTeam);
+  const summary = t('matchPanel.summary', { home: homeClub.name, away: awayClub.name });
   const viewName = data.viewLeague ? t(`leagues.${data.viewLeague}.name`) : null;
   const details = useMatchDetails(match);
   const showDetails = match.status !== 'upcoming' && details !== null;
@@ -293,11 +296,11 @@ export function MatchPanel({ match, homeStrength, awayStrength, onClose }: Match
           <DialogTitle className="sr-only">{summary}</DialogTitle>
           <DialogDescription className="sr-only">
             {viewName
-              ? t('matchPanel.descriptionWithView', { home: match.homeTeam, away: match.awayTeam, competition: viewName })
-              : t('matchPanel.description', { home: match.homeTeam, away: match.awayTeam })}
+              ? t('matchPanel.descriptionWithView', { home: homeClub.name, away: awayClub.name, competition: viewName })
+              : t('matchPanel.description', { home: homeClub.name, away: awayClub.name })}
           </DialogDescription>
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-3">
-            <ClubHeader name={match.homeTeam} address={clubAddressName(scores, match.homeTeam)} strength={homeStrength} align="left" />
+            <ClubHeader name={homeClub.name} address={homeClub.addressName} strength={homeStrength} align="left" />
             <div className="flex flex-col items-center gap-1 pt-1 text-center">
               <StatusLine match={match} />
               {hasScore(match) && (
@@ -306,7 +309,7 @@ export function MatchPanel({ match, homeStrength, awayStrength, onClose }: Match
                 </p>
               )}
             </div>
-            <ClubHeader name={match.awayTeam} address={clubAddressName(scores, match.awayTeam)} strength={awayStrength} align="right" />
+            <ClubHeader name={awayClub.name} address={awayClub.addressName} strength={awayStrength} align="right" />
           </div>
         </div>
 
@@ -330,8 +333,8 @@ export function MatchPanel({ match, homeStrength, awayStrength, onClose }: Match
           <section aria-label={t('matchPanel.rankedHeading', { competition: viewName })}>
             <h3 className="text-display mb-2 text-sm text-white">{t('matchPanel.rankedHeading', { competition: viewName })}</h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <RankedGroup club={match.homeTeam} address={clubAddressName(scores, match.homeTeam)} players={data.homeRanked} />
-              <RankedGroup club={match.awayTeam} address={clubAddressName(scores, match.awayTeam)} players={data.awayRanked} />
+              <RankedGroup club={homeClub.name} address={homeClub.addressName} players={data.homeRanked} />
+              <RankedGroup club={awayClub.name} address={awayClub.addressName} players={data.awayRanked} />
             </div>
           </section>
         )}

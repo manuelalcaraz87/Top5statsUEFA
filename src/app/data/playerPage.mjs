@@ -362,18 +362,6 @@ export function monthStarts(start, end) {
   return out;
 }
 
-// ── Opponent codes ──────────────────────────────────────────────────────────
-
-/** "Real Madrid" -> "RMA", "Paris Saint Germain" -> "PSG", "Lyon" -> "LYO". */
-export function threeLetterCode(name) {
-  const plain = name.normalize('NFD').replace(/[̀-ͯ]/g, '');
-  const words = plain.split(/[^A-Za-z]+/).filter(Boolean);
-  if (words.length === 0) return '?';
-  if (words.length === 1) return words[0].slice(0, 3).toUpperCase();
-  if (words.length === 2) return (words[0][0] + words[1].slice(0, 2)).toUpperCase();
-  return words.slice(0, 3).map(w => w[0]).join('').toUpperCase();
-}
-
 /** A darker shade of a #rrggbb colour (factor 0-1; 0.6 keeps 60% of each channel). */
 export function darken(hex, factor) {
   const n = parseInt(hex.slice(1), 16);
