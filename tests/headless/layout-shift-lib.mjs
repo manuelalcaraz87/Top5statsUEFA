@@ -85,11 +85,12 @@ export async function measurePage(chrome, url, options) {
   }
 }
 
-async function measureOnce(chrome, url, { width, height = 900, mobile = width < 700, language = 'en-US', network = null, watchMs = 9000, cpu = 1 }) {
+async function measureOnce(chrome, url, { width, height = 900, mobile = width < 700, language = 'en-US', network = null, watchMs = 9000, cpu = 1, init = '' }) {
   const page = await openPage(chrome.port, { width, height, mobile, language });
   if (network) await page.send('Network.emulateNetworkConditions', { offline: false, latency: network.latency, downloadThroughput: network.down, uploadThroughput: network.down });
   if (cpu > 1) await page.send('Emulation.setCPUThrottlingRate', { rate: cpu });
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: RECORDER });
+  if (init) await page.send('Page.addScriptToEvaluateOnNewDocument', { source: init });
   await page.send('Page.bringToFront').catch(() => {});
   const started = Date.now();
   // A throttled page can be slow to fire "load": do not wait for it beyond the watch time.

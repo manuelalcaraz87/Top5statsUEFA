@@ -747,8 +747,8 @@
   },
   "playerPage": {
     "loadError": {
-      "heading": "No se pudo cargar esta página",
-      "body": "Los datos de esta página no están disponibles en este momento. Revisa tu conexión e inténtalo de nuevo.",
+      "heading": "No pudimos cargar los datos más recientes.",
+      "body": "Inténtalo de nuevo en un momento.",
       "retry": "Intentar de nuevo"
     },
     "breadcrumb": "Ruta de navegación",

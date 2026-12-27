@@ -36,7 +36,7 @@ function useFiles(kind: 'player' | 'club', names: string[], attempt: number) {
     for (const name of wanted ? wanted.split(',') : []) {
       (kind === 'club' ? loadClub : loadPlayer)(name).then(
         data => live && setResults(r => ({ ...r, [key(name)]: { state: 'ready', data } })),
-        (err: { status?: number }) => live && setResults(r => ({ ...r, [key(name)]: { state: err?.status === 404 ? 'notFound' : 'error' } })),
+        (err: { status?: number }) => live && setResults(r => ({ ...r, [key(name)]: { state: 'error' } })), // a name the index lists always has a file: a missing one is a failed load, not a page that does not exist
       );
     }
     return () => { live = false; };

@@ -32,6 +32,12 @@ const WINDOW_BEHIND_MS = 3 * 60 * 60_000;
 // The Render server sleeps when nobody visits and takes up to about a minute
 // to wake. While the very first request is waiting we say so, and keep trying
 // every 10 s for 2 minutes before giving up with "No current data".
+// A test page can shorten these through window.__top5Test = { retryEveryMs, giveUpAfterMs } (set before the page loads). The
+// headless layout-shift check uses it to reach the "No current data" state in seconds instead of waiting two minutes.
+const testSetting = (name: 'retryEveryMs' | 'giveUpAfterMs', normal: number): number => {
+  const value = typeof window === 'undefined' ? undefined : (window as unknown as { __top5Test?: Record<string, unknown> }).__top5Test?.[name];
+  return typeof value === 'number' && value > 0 ? value : normal;
+};
 const WAKING_MESSAGE_AFTER_MS = 3_000;
 const PATIENT_RETRY_EVERY_MS  = 10_000;
 const PATIENT_GIVE_UP_AFTER_MS = 120_000;
@@ -227,9 +233,10 @@ async function fetchScope(key: string, patient: boolean): Promise<MatchesResult>
     try {
       return await (key === ALL ? fetchHomeMatches() : fetchCurrentMatchdays([key]));
     } catch (e) {
-      if (!patient || Date.now() - started >= PATIENT_GIVE_UP_AFTER_MS) throw e;
-      console.warn(`[useMatches] not answered yet, trying again in ${PATIENT_RETRY_EVERY_MS / 1000} s:`, e);
-      await sleep(PATIENT_RETRY_EVERY_MS);
+      if (!patient || Date.now() - started >= testSetting('giveUpAfterMs', PATIENT_GIVE_UP_AFTER_MS)) throw e;
+      const retryEvery = testSetting('retryEveryMs', PATIENT_RETRY_EVERY_MS);
+      console.warn(`[useMatches] not answered yet, trying again in ${retryEvery / 1000} s:`, e);
+      await sleep(retryEvery);
     }
   }
 }

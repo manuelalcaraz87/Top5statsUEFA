@@ -72,13 +72,15 @@ function prefersReducedMotion(): boolean {
 type Strengths = ReturnType<typeof useClubStrengths>;
 
 /** One competition on the home page: header with arrows, then its cards, paged. */
-function CompetitionGroup({ group, matches, strengths, perPage, status, waking, onOpen }: {
+function CompetitionGroup({ group, matches, strengths, perPage, status, waking, announces, onOpen }: {
   /** League code, or the source's own name for a competition that is not one of ours. */
   group: string;
   /** loading: its request has not answered yet; error: it failed with nothing to show. */
   status: 'loading' | 'error' | 'ready';
   /** The live data is slow to answer (the server is waking up): said inside the group's own box. */
   waking: boolean;
+  /** The one group (the first) whose "waking up" words are read out; the other five say the same and stay silent. The plain "Loading…" of the strip is not read out: the page's own loading box says it once. */
+  announces: boolean;
   matches: NormalizedMatch[];
   strengths: Strengths;
   perPage: number;
@@ -146,7 +148,7 @@ function CompetitionGroup({ group, matches, strengths, perPage, status, waking, 
 
       {total === 0 ? (
         <div className={EMPTY_BOX}>
-          <p className="text-sm text-[#94a3b8]" role={status === 'loading' ? 'status' : undefined}>
+          <p className="text-sm text-[#94a3b8]" role={status === 'loading' && waking && announces ? 'status' : undefined}>
             {status === 'loading' ? (waking ? t('matchStrip.waking') : t('common.loading')) : status === 'error' ? t('common.noCurrentData') : t('matchStrip.noMatches')}
           </p>
         </div>
@@ -279,7 +281,7 @@ export function MatchesSection({ onlyLeagueId }: MatchesSectionProps) {
     empty = (
       <div className="pb-1">
         <div className={EMPTY_BOX}>
-          <p className={`text-sm text-[#94a3b8] ${italic ? 'italic' : ''}`} role={loading ? 'status' : undefined}>{text}</p>
+          <p className={`text-sm text-[#94a3b8] ${italic ? 'italic' : ''}`} role={loading && waking ? 'status' : undefined}>{text}</p>
         </div>
       </div>
     );
@@ -296,7 +298,7 @@ export function MatchesSection({ onlyLeagueId }: MatchesSectionProps) {
               <h2 className="text-display text-sm text-white">{t('matchStrip.heading')}</h2>
               {hasLive && (
                 <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-red-400">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" />
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full motion-reduce:animate-none bg-red-500" />
                   {t('matchStrip.live')}
                 </span>
               )}
@@ -339,29 +341,54 @@ export function MatchesSection({ onlyLeagueId }: MatchesSectionProps) {
         {empty}
 
         {/* Home page: one chip per competition; tapping one scrolls to its group */}
-        {showHome && (
-          <nav aria-label={t('matchStrip.jumpToCompetition')} className="mb-3 flex flex-wrap gap-2">
-            {groups.map(group => {
-              const count = byLeague[group]?.length ?? 0;
-              const league = groupName(group);
-              const state = groupStatus === 'loading' ? 'loading' : groupStatus === 'error' ? 'error' : 'none';
-              return (
-                <button
-                  key={group}
-                  type="button"
-                  onClick={() => jumpTo(group)}
-                  aria-label={count > 0 ? t('matchStrip.chipLabel.count', { league, count }) : t(`matchStrip.chipLabel.${state}`, { league })}
-                  className={`flex items-center gap-1.5 rounded-lg border border-[#2a2a2a] px-2 py-1 text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-400 ${
-                    count > 0 ? 'bg-[#1a1a1a] text-gray-200 hover:border-[#3a3a3a] hover:bg-[#222222]' : 'bg-[#141414] text-[#94a3b8] hover:border-[#3a3a3a]'
-                  }`}
-                >
-                  <span className={count > 0 ? '' : 'opacity-50'} aria-hidden="true"><LeagueBadge league={group} size={20} /></span>
-                  <span>{count > 0 ? t('matchStrip.chip.count', { league, count }) : t(`matchStrip.chip.${state}`, { league })}</span>
-                </button>
-              );
-            })}
-          </nav>
-        )}
+        {showHome && (() => {
+          const chipFor = (group: string, status: 'loading' | 'error' | 'none', stable: boolean) => {
+            const count = byLeague[group]?.length ?? 0;
+            const league = groupName(group);
+            const state = count > 0 ? 'count' : status;
+            return (
+              <button
+                key={group}
+                type="button"
+                onClick={() => jumpTo(group)}
+                aria-label={count > 0 ? t('matchStrip.chipLabel.count', { league, count }) : t(`matchStrip.chipLabel.${status}`, { league })}
+                className={`flex items-center gap-1.5 rounded-lg border border-[#2a2a2a] px-2 py-1 text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-400 ${
+                  stable ? 'flex-shrink-0 whitespace-nowrap ' : ''
+                }${count > 0 ? 'bg-[#1a1a1a] text-gray-200 hover:border-[#3a3a3a] hover:bg-[#222222]' : 'bg-[#141414] text-[#94a3b8] hover:border-[#3a3a3a]'}`}
+              >
+                <span className={count > 0 ? '' : 'opacity-50'} aria-hidden="true"><LeagueBadge league={group} size={20} /></span>
+                <span>{state === 'count' ? t('matchStrip.chip.count', { league, count }) : t(`matchStrip.chip.${state}`, { league })}</span>
+              </button>
+            );
+          };
+          const state = groupStatus === 'loading' ? 'loading' : groupStatus === 'error' ? 'error' : 'none';
+          // Nothing to count anywhere (no matches in any competition, or no data): the chips' words are longer than while loading
+          // ("no current data" against "…"), so a wrapping row would grow by a line or three. Here the row stays on one line and
+          // slides sideways instead, inside the room the loading row took, so nothing below it moves.
+          const allEmpty = state !== 'loading' && groups.every(g => !byLeague[g]?.length);
+          if (!allEmpty) {
+            return (
+              <nav aria-label={t('matchStrip.jumpToCompetition')} className="mb-3 flex flex-wrap gap-2">
+                {groups.map(group => chipFor(group, state, false))}
+              </nav>
+            );
+          }
+          return (
+            <div className="mb-3 grid">
+              {/* The loading row, laid out but not drawn: it gives the box the height the row had while loading. */}
+              <div aria-hidden="true" className="invisible flex flex-wrap gap-2 [grid-area:1/1]">
+                {groups.map(group => chipFor(group, 'loading', false))}
+              </div>
+              <nav
+                aria-label={t('matchStrip.jumpToCompetition')}
+                className="flex gap-2 self-start overflow-x-auto scrollbar-hide [grid-area:1/1]"
+                style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+              >
+                {groups.map(group => chipFor(group, state, true))}
+              </nav>
+            </div>
+          );
+        })()}
 
         {/* Home page: one sideways-scrolling row of competition groups */}
         {showHome && (
@@ -370,9 +397,10 @@ export function MatchesSection({ onlyLeagueId }: MatchesSectionProps) {
             className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-1 scrollbar-hide sm:mx-0 sm:px-0"
             style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
           >
-            {groups.map(group => (
+            {groups.map((group, i) => (
               <CompetitionGroup
                 key={group}
+                announces={i === 0}
                 group={group}
                 matches={byLeague[group] ?? []}
                 strengths={strengths}

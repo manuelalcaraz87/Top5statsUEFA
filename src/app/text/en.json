@@ -743,8 +743,8 @@
   },
   "playerPage": {
     "loadError": {
-      "heading": "This page could not be loaded",
-      "body": "The data for this page is not available right now. Check your connection and try again.",
+      "heading": "We could not load the latest data.",
+      "body": "Try again in a moment.",
       "retry": "Try again"
     },
     "breadcrumb": "Breadcrumb",

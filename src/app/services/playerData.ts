@@ -120,14 +120,24 @@ export function forgetPageFiles(): void {
   cache.clear();
 }
 
+// A file that has not answered in this long counts as failed, so the page can say so instead of loading for ever. A test page can
+// shorten it with window.__top5Test = { dataTimeoutMs } (set before the page loads).
+const TIMEOUT_MS = 30_000;
+const timeoutMs = (): number => {
+  const value = (globalThis as { __top5Test?: { dataTimeoutMs?: unknown } }).__top5Test?.dataTimeoutMs;
+  return typeof value === 'number' && value > 0 ? value : TIMEOUT_MS;
+};
+
 function getJson<T>(path: string): Promise<T> {
   let hit = cache.get(path);
   if (hit && Date.now() - hit.at > KEEP_MS) hit = undefined;
   if (!hit) {
-    const promise = fetch(`${BASE}/${path}`, { cache: 'no-cache' }).then(res => {
+    const timer = new AbortController();
+    const stop = setTimeout(() => timer.abort(), timeoutMs());
+    const promise = fetch(`${BASE}/${path}`, { cache: 'no-cache', signal: timer.signal }).then(res => {
       if (!res.ok) throw Object.assign(new Error(`${path}: ${res.status}`), { status: res.status });
       return res.json();
-    });
+    }).finally(() => clearTimeout(stop));
     const entry = { at: Date.now(), promise };
     promise.catch(() => { if (cache.get(path) === entry) cache.delete(path); }); // a failure is not remembered: "Try again" asks again
     cache.set(path, entry);

@@ -94,7 +94,7 @@ function LiveStatus({ match }: { match: NormalizedMatch }) {
       className="flex items-center gap-1 text-[11px] font-semibold text-red-400"
       title={estimated ? t('live.estimatedMinute') : undefined}
     >
-      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" />
+      <span className="h-1.5 w-1.5 animate-pulse rounded-full motion-reduce:animate-none bg-red-500" />
       {text}
     </span>
   );
