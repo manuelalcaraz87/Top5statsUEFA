@@ -443,9 +443,19 @@
     "top5Rank": "Lugar Top5",
     "tablePosition": "Posición en la tabla"
   },
+  "topList": {
+    "showMore": "Ver los {count} mejores",
+    "showFewer": "Ver solo los {count} mejores",
+    "caption": "{category}: los {count} mejores, ordenados por Top5 Score",
+    "region": "{category}: los {count} mejores en una tabla. Se desplaza hacia los lados.",
+    "rank": "Puesto",
+    "player": "Jugador",
+    "club": "Club"
+  },
   "clubsTable": {
     "showAll": "Ver los {count} clubes",
-    "showTop": "Ver solo los 5 mejores"
+    "showTop": "Ver solo los 5 mejores",
+    "region": "{category}: todos los clubes en una tabla. Se desplaza hacia los lados."
   },
   "rankMarker": {
     "new": "Nuevo",

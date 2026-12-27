@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { LANGUAGES, LEAGUE_ADDRESSES, SITE_URL, TAB_ADDRESSES, addressPath, entityPath, infoPath, publicPath, tabSlug } from '../src/app/data/addresses.mjs';
 import { buildPages } from '../src/app/data/staticPages.mjs';
-import { TOP_N } from '../src/app/data/listSize.mjs';
+import { TOP_LIST, TOP_N, topListView } from '../src/app/data/listSize.mjs';
 import { TOP_CLUBS } from '../src/app/data/clubTable.mjs';
 import { chosenView, defaultRole, noEntryReason, pageSearch, rolesOf, seasonStats, viewsOf, matchesOfView, VIEWS } from '../src/app/data/playerPage.mjs';
 import { indexingFromSetting, pristineTemplate, renderPage, robotsContent, robotsTxt, sitemapFiles, sitemapPages } from '../src/app/data/seoFiles.mjs';
@@ -27,6 +27,9 @@ const byPath = new Map(pages.map(p => [p.path, p]));
 const template = readFileSync(dist + 'index.html', 'utf8');
 const pageFile = path => readFileSync(`${dist}${path.slice(1)}index.html`, 'utf8');
 const mainOf = html => /<main class="sp-main">\n([\s\S]*?)\n<\/main>/.exec(html)[1];
+// What the page shows at first (the five rows), and what sits in a closed disclosure (the whole list), which is in the HTML all the same.
+const shownOf = html => html.replace(/<details[\s\S]*?<\/details>/g, '');
+const disclosureOf = (html, name) => new RegExp(`<details class="sp-disclosure" data-disclosure="${name}">([\\s\\S]*?)</details>`).exec(html)?.[1] ?? null;
 const rowsOf = html => [...html.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(m => [...m[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map(c => strip(c[1])));
 const hrefsOf = html => [...html.matchAll(/<a [^>]*href="([^"]*)"/g)].map(m => decode(m[1]));
 const fmt = n => n.toFixed(1);
@@ -41,7 +44,7 @@ check('the page count is what the addresses and the data say', pages.length === 
 for (const language of LANGUAGES) {
   for (const [league, tabId] of [[null, 'strikers'], [LEAGUE_ADDRESSES[0], 'clubs'], [LEAGUE_ADDRESSES[2], 'creators'], [LEAGUE_ADDRESSES[5], 'goalkeepers'], [null, 'clubs'], [LEAGUE_ADDRESSES[1], 'defenders']]) {
     const path = publicPath(addressPath(league?.slug ?? '', tabSlug(tabId, language)), language);
-    const html = mainOf(pageFile(path));
+    const html = shownOf(mainOf(pageFile(path)));
     const view = league ? VIEW_OF[league.code] : 'overall';
     const expected = [...data.scores.categories[FILE_CATEGORY[tabId]][view]].sort((a, b) => a.rank - b.rank).slice(0, tabId === 'clubs' && league ? TOP_CLUBS : TOP_N);
     const rows = rowsOf(html).slice(1);
@@ -56,6 +59,65 @@ for (const language of LANGUAGES) {
   const leaders = ['clubs', 'strikers', 'creators', 'defenders', 'goalkeepers'].map(id => [...data.scores.categories[FILE_CATEGORY[id]].overall].sort((a, b) => a.rank - b.rank)[0]);
   check(`${publicPath('/', language)}: one leader per category, as the app's leader cards (${leaders.length} rows)`, rowsOf(home).filter(r => r[0] !== t('static.table.player', {}, language) && r[0] !== t('static.table.club', {}, language)).length === leaders.length);
   check(`${publicPath('/', language)}: the leader of every category is on the home page`, leaders.every(e => home.includes(`>${e.name.replace(/&/g, '&amp;')}</a>`)));
+}
+
+// ── The closed tables: the whole list is in the page, closed, and equals the file entry by entry ──────────────────────────────
+{
+  let lists = 0;
+  for (const language of LANGUAGES) {
+    for (const league of [null, ...LEAGUE_ADDRESSES]) {
+      for (const tabId of ['clubs', 'strikers', 'creators', 'defenders', 'goalkeepers']) {
+        if (tabId === 'clubs' && !league) continue; // the home page's clubs have no table
+        const path = publicPath(addressPath(league?.slug ?? '', tabSlug(tabId, language)), language);
+        const view = league ? VIEW_OF[league.code] : 'overall';
+        const file = data.scores.categories[FILE_CATEGORY[tabId]][view];
+        const html = mainOf(pageFile(path));
+        const name = tabId === 'clubs' ? 'clubs-table' : 'top-list';
+        const inner = disclosureOf(html, name);
+        const expected = tabId === 'clubs' ? file : file.slice(0, TOP_LIST);
+        const wantsButton = expected.length > TOP_N;
+        if (!wantsButton) { check(`${path}: ${expected.length} entries, so no disclosure`, inner === null); continue; }
+        lists++;
+        check(`${path}: a disclosure holds the list, and it is closed (no "open")`, inner !== null && !/<details[^>]*\sopen/.test(html));
+        if (inner === null) continue;
+        const summary = strip(/<summary>([\s\S]*?)<\/summary>/.exec(inner)[1]);
+        const wanted = tabId === 'clubs' ? t('clubsTable.showAll', { count: expected.length }, language) : t('topList.showMore', { count: topListView(file.length).labelCount }, language);
+        check(`${path}: the button says "${wanted}"`, summary === wanted, summary);
+        const rows = rowsOf(inner).slice(1);
+        check(`${path}: the disclosure has all ${expected.length} entries, in the file's order, with the file's rank, name and score`,
+          rows.length === expected.length && expected.every((e, i) => rows[i][0] === String(e.rank) && rows[i][1] === e.name && rows[i][tabId === 'clubs' ? 2 : 3].startsWith(fmt(e.score))), `${rows.length} rows`);
+        if (tabId !== 'clubs') check(`${path}: each row names the player's club, and its first five rows are the five shown`, expected.every((e, i) => rows[i][2] === e.club) && same(rows.slice(0, TOP_N).map(r => r[1]), rowsOf(shownOf(html)).slice(1).map(r => r[1])));
+        const marked = [...inner.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].slice(1).map(m => /sp-few/.test(m[1]));
+        check(`${path}: the "${t('fewMatches.mark', {}, language)}" mark is where the file sets it`, same(marked, expected.map(e => e.fewMatches === true)));
+        check(`${path}: every name in the disclosure is a link to its page`, expected.every(e => inner.includes(`href="${publicPath(entityPath(tabId === 'clubs' ? 'club' : 'player', e.addressName, language), language)}"`)));
+      }
+    }
+  }
+  check('closed tables were checked on many lists', lists >= 60, String(lists));
+  const goalkeepers = [null, ...LEAGUE_ADDRESSES].map(l => data.scores.categories.goalkeeper[l ? VIEW_OF[l.code] : 'overall'].length);
+  check('some goalkeeper lists hold fewer than 20 (the label then uses the real count)', goalkeepers.some(n => n > TOP_N && n < TOP_LIST));
+}
+{
+  const v = n => topListView(n);
+  check('topListView: 0 to 5 entries give no button', [0, 1, 5].every(n => !v(n).button));
+  check('topListView: 6 to 19 entries give "Show top n"', [6, 12, 19].every(n => v(n).button && v(n).labelKey === 'topList.showMore' && v(n).labelCount === n));
+  check('topListView: 20 entries give "Show top 20", and a longer file still says 20', v(20).labelCount === 20 && v(35).labelCount === 20 && v(35).shown === 20);
+  check('topListView: open says "Show top 5 only" and is expanded', topListView(12, true).labelKey === 'topList.showFewer' && topListView(12, true).labelCount === 5 && topListView(12, true).expanded);
+  check('topListView: with no button it is never expanded', !topListView(5, true).expanded && !topListView(5, true).button);
+  check('the wording: English 12 / 20 / open, Spanish 12 / 20 / open', t('topList.showMore', { count: 12 }, 'en') === 'Show top 12' && t('topList.showMore', { count: 20 }, 'en') === 'Show top 20' && t('topList.showFewer', { count: 5 }, 'en') === 'Show top 5 only'
+    && t('topList.showMore', { count: 12 }, 'es') === 'Ver los 12 mejores' && t('topList.showMore', { count: 20 }, 'es') === 'Ver los 20 mejores' && t('topList.showFewer', { count: 5 }, 'es') === 'Ver solo los 5 mejores');
+}
+
+// The same table written from a file of older rules (3.0): the five classic stats, with the old labels.
+{
+  const older = { ...data, scores: { ...data.scores, rulesVersion: '3.0' } };
+  const list = buildPages(older).find(p => p.id === 'list::strikers' && p.language === 'en');
+  const inner = disclosureOf(list.main, 'top-list');
+  const head = [...inner.matchAll(/<th scope="col">([^<]*)<\/th>/g)].map(m => m[1]);
+  const labels = ['goals', 'minutesPerGoal', 'shotsOnTarget', 'assists', 'minutesPlayed'].map(k => t(`stats.strikers.${k}`, {}, 'en'));
+  check('rules 3.0: the closed table has the five classic stats, in the cards\' order', same(head.slice(4, 9), labels), head.join(' | '));
+  const first = data.scores.categories.striker.overall[0].stats;
+  check('rules 3.0: the first row carries the file\'s numbers', rowsOf(inner)[1].slice(4, 9).join() === ['goals', 'minutesPerGoal', 'shotsOnTarget', 'assists', 'minutesPlayed'].map(k => String(first[k])).join());
 }
 
 // ── Player pages: what the app shows when the address is opened with no parameters ────────────────

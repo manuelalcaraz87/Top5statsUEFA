@@ -2,7 +2,7 @@
 // cleanly when the app starts (no flash, no jump, one h1, no repeated ids). Both languages, 390 and 1280 px.
 // Needs Chrome and a built site with data:   node tests/headless/static-pages-test.mjs   (after the build and scripts/make-pages.mjs)
 // Optional: BASELINE_DIR=<a built copy of origin/main>  also checks that, with scripts on, the visible text of every page
-// is the same as before (apart from the two new footer links) and that the page does not shift more than before.
+// is the same as before (apart from the two new footer links, and the "Show top 20" button of the player lists) and that the page does not shift more than before.
 import http from 'node:http';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
@@ -111,7 +111,7 @@ for (const language of ['en', 'es']) {
         const before = await visit(baseline.base, path, { width, scripts: true });
         // The footer has two new links; everything else must read the same.
         // (The match strip's "loading" and "waking up live data" lines change with the time the live server takes to answer: they are not part of the page.)
-        const strip = s => s.replace(/\n(All ranked players|Todos los jugadores clasificados|All clubs|Todos los clubes)(?=\n|$)/g, '').replace(/\n(Waking up live data[^\n]*|Activando los datos en vivo[^\n]*|Loading…|Cargando…)/g, '').replace(/\s+/g, ' ').trim();
+        const strip = s => s.replace(/\n(All ranked players|Todos los jugadores clasificados|All clubs|Todos los clubes|Show top \d+|Ver los \d+ mejores)(?=\n|$)/g, '').replace(/\n(Waking up live data[^\n]*|Activando los datos en vivo[^\n]*|Loading…|Cargando…)/g, '').replace(/\s+/g, ' ').trim();
         check(strip(on.text) === strip(before.text), `${label}, scripts on: the visible text is the same as before`);
         check(on.swapShift <= before.swapShift + 0.001, `${label}, scripts on: swapping the plain page for the app shifts nothing more than before (${on.swapShift.toFixed(4)} now, ${before.swapShift.toFixed(4)} before; the app's own loading later: ${on.shift.toFixed(2)} now, ${before.shift.toFixed(2)} before)`);
       } else check(on.swapShift < 0.001, `${label}, scripts on: the page does not shift as the app starts (${on.swapShift.toFixed(4)}; later ${on.shift.toFixed(4)})`);

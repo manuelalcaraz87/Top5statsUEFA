@@ -3,6 +3,8 @@
 // same address is opened with no parameters. The number of facts that do not is printed at the end; any is a failure.
 // Needs Chrome and a built site with data:   node tests/headless/facts-test.mjs   (after the build and scripts/make-pages.mjs)
 // SAMPLE=<number> changes the number of player pages per language (default 24).
+// A closed disclosure ("Show top 20", "Show all clubs") counts as part of the page: the app's closed tables are opened before its text is read,
+// and every list in one is compared entry by entry (rank, name, club, score, stats, opponents faced) with the plain page's list.
 import http from 'node:http';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
@@ -50,7 +52,22 @@ for (const language of ['en', 'es']) {
 // ── The facts of a plain page ──────────────────────────────────────────────────────────────────
 const unescape = s => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const plain = html => unescape(html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
-function factsOf(html) {
+// The closed tables of a plain page: each as a list of rows, each row a list of its cells' words (the "Few matches" mark apart).
+function listsOf(html) {
+  const main = /<main class="sp-main">([\s\S]*?)<\/main>/.exec(html)?.[1] ?? '';
+  return [...main.matchAll(/<details class="sp-disclosure" data-disclosure="([^"]+)">([\s\S]*?)<\/details>/g)].map(m => ({
+    name: m[1],
+    label: plain(/<summary>([\s\S]*?)<\/summary>/.exec(m[2])[1]),
+    rows: [...m[2].matchAll(/<tr>([\s\S]*?)<\/tr>/g)].slice(1).map(r => ({
+      cells: [...r[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map(c => plain(c[1].replace(/<span class="sp-few">[\s\S]*?<\/span>/, '')).trim()),
+      few: /sp-few/.test(r[1]),
+      links: [...r[1].matchAll(/href="([^"]*)"/g)].map(l => l[1]),
+    })),
+  }));
+}
+function factsOf(fullHtml) {
+  // What the page shows at first; the closed tables are compared as whole lists (listsOf).
+  const html = fullHtml.replace(/<details[\s\S]*?<\/details>/g, '');
   const main = /<main class="sp-main">([\s\S]*?)<\/main>/.exec(html)?.[1] ?? '';
   const facts = [];
   const add = (kind, value, extra = {}) => { if (value !== '' && value !== '–') facts.push({ kind, value, ...extra }); };
@@ -96,7 +113,22 @@ async function appText(path) {
     // Wait until the app's own "Loading…" lines are gone from the page's main part (up to 12 s).
     await page.waitFor(`!/Loading…|Cargando…/.test((document.querySelector('main') ?? document.body).innerText)`, 'the page data').catch(() => {});
     await page.settle(1500);
-    return await page.eval('document.body.innerText');
+    // Closed disclosures: read the lists in them from the page as it stands, then open them so the page's text includes them.
+    const lists = await page.eval(`[...document.querySelectorAll('details[data-disclosure]')].map(d => {
+      const isClubs = d.dataset.disclosure === 'clubs-table';
+      return {
+        name: d.dataset.disclosure, open: d.open, label: d.querySelector('summary').textContent.trim(), expanded: d.querySelector('summary').getAttribute('aria-expanded'),
+        rows: [...d.querySelectorAll('tbody tr')].map(tr => {
+          const c = [...tr.cells];
+          const mark = c.map(x => x.querySelector('[data-few-matches]') ? x : null).find(Boolean);
+          const words = x => { const k = x.cloneNode(true); k.querySelectorAll('.sr-only,[data-few-matches],[role=img]').forEach(e => e.remove()); return k.textContent.replace(/\\s+/g, ' ').trim(); };
+          return { cells: isClubs ? [words(c[0]), words(c[1].querySelector('p') ?? c[1]), words(c[2])] : c.slice(0, -1).map(words), few: !!mark, links: [...tr.querySelectorAll('a')].map(a => a.getAttribute('href')) };
+        }),
+      };
+    })`);
+    await page.eval(`document.querySelectorAll('details:not([open])').forEach(d => d.setAttribute('open', ''))`);
+    await page.settle(300);
+    return { text: await page.eval('document.body.innerText'), lists };
   } finally { await page.close(); }
 }
 const tokenIn = (text, token) => new RegExp(`(^|[^\\p{L}\\p{N}.,])${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{N}])`, 'u').test(text);
@@ -127,8 +159,28 @@ async function worker() {
   for (let item = queue.shift(); item; item = queue.shift()) {
     const file = join(root, item.path.slice(1), 'index.html');
     const facts = factsOf(readFileSync(file, 'utf8'));
-    const text = await appText(item.path);
+    const { text, lists } = await appText(item.path);
     const bad = facts.filter(f => !judge(f, text));
+    // The closed tables, entry by entry. (A club table's other columns hold live numbers in the app and the file's in the plain page: rank, name and score are compared.)
+    const plainLists = listsOf(readFileSync(file, 'utf8'));
+    if (plainLists.length !== lists.length) bad.push({ kind: 'lists', value: `${plainLists.length} closed tables in the plain page, ${lists.length} in the app` });
+    for (const want of plainLists) {
+      const got = lists.find(l => l.name === want.name);
+      if (!got) { bad.push({ kind: 'list', value: want.name }); continue; }
+      facts.push({ kind: 'list' });
+      if (got.open || got.expanded !== 'false') bad.push({ kind: 'list', value: `${want.name}: the app's disclosure is not a closed one at first` });
+      if (got.label !== want.label) bad.push({ kind: 'list label', value: `${want.name}: "${got.label}" in the app, "${want.label}" in the plain page` });
+      if (got.rows.length !== want.rows.length) { bad.push({ kind: 'list size', value: `${want.name}: ${got.rows.length} rows in the app, ${want.rows.length} in the plain page` }); continue; }
+      const keep = want.name === 'clubs-table' ? [0, 1, 2] : null;
+      want.rows.forEach((w, i) => {
+        const g = got.rows[i];
+        const cells = keep ? [w.cells[0], w.cells[1], w.cells[2]] : w.cells;
+        const same = cells.length === g.cells.length && cells.every((c, n) => c === g.cells[n]) && w.few === g.few;
+        // The plain page links the name and the club; the app links the same pages (the app adds a role to a player's address).
+        const links = keep ? true : w.links.slice(0, 2).every((l, n) => (g.links[n] ?? '').replace(/\?.*$/, '') === l);
+        if (!same || !links) bad.push({ kind: 'list row', value: `${want.name} row ${i + 1}: app ${JSON.stringify(g.cells)}${g.few ? ' (few matches)' : ''}, plain page ${JSON.stringify(cells)}${w.few ? ' (few matches)' : ''}` });
+      });
+    }
     results.push({ ...item, total: facts.length, bad });
     if (bad.length) console.log(`FAIL  ${item.path}: ${bad.length} of ${facts.length} facts are not in the app: ${bad.slice(0, 6).map(f => `${f.kind} "${f.label ? f.label + ': ' : ''}${f.value}"${f.name ? ` (${f.name})` : ''}`).join('; ')}`);
     else console.log(`pass  ${item.path} (${facts.length} facts)`);

@@ -5,7 +5,7 @@
 // data, words from the wording file.
 
 import { t, tryText, hasText } from '../text/text.mjs';
-import { formatDate, formatFixed, formatGrouped, formatOneDecimal, formatWeightNumber } from '../text/format.mjs';
+import { formatDate, formatFixed, formatGrouped, formatNumber, formatOneDecimal, formatWeightNumber } from '../text/format.mjs';
 import {
   INFO_PAGES, LANGUAGES, LEAGUE_ADDRESSES, SITE_URL, TAB_ADDRESSES, addressPath, entityPageInfo, entityPath, infoPageInfo, infoPath, pageInfo, publicPath, tabSlug,
 } from './addresses.mjs';
@@ -15,8 +15,8 @@ import { squadGroups, squadRow } from './squad.mjs';
 import { PAGE_CATEGORIES, deriveHowItWorks, weightsFor } from './howItWorks.mjs';
 import { compareHref, deriveCompareTop } from './compare.mjs';
 import { clubsAlphabetical, playersByClub } from './directory.mjs';
-import { TOP_N } from './listSize.mjs';
-import { TOP_CLUBS } from './clubTable.mjs';
+import { TOP_LIST, TOP_N, topListView } from './listSize.mjs';
+import { TOP_CLUBS, clubsView } from './clubTable.mjs';
 
 // How many entries a list page holds is what the app shows when the page is first opened: TOP_N (src/app/data/listSize.mjs, the
 // number top5Data.ts reads), and TOP_CLUBS (clubTable.mjs) for the clubs of a competition.
@@ -172,6 +172,75 @@ function rankTable(ctx, language, tabId, rows, caption, { withRank = true } = {}
   return `<table class="sp-table"><caption>${esc(caption)}</caption><thead><tr>${head.map(h => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody></table>`;
 }
 
+// ── The closed tables: "Show top 20" under a player list, "Show all clubs" under a competition's clubs ──────────────────
+
+/** The statistics each category's cards show before rules v3.1 (the file's keys, in the order of the cards). */
+const OLD_STAT_KEYS = {
+  clubs: CLUB_STAT_KEYS,
+  strikers: ['goals', 'minutesPerGoal', 'shotsOnTarget', 'assists', 'minutesPlayed'],
+  creators: ['assists', 'keyPasses', 'passAccuracyPct', 'successfulDribbles', 'minutesPlayed'],
+  defenders: ['tackles', 'interceptions', 'duelsWonPct', 'blocks', 'teamCleanSheets'],
+  goalkeepers: ['saves', 'savePct', 'cleanSheets', 'goalsConcededPerMatch', 'matchesPlayed'],
+};
+
+/** The scores file's list of a category and view in the file's own order (the app's table is in that order too), at most `size` long. */
+const fileOrderList = (ctx, tabId, view, size) => (ctx.scores.categories?.[CATEGORY_OF_TAB_ID[tabId]]?.[view] ?? []).slice(0, size);
+
+/** "Hard" / "Difícil": the app's word for the level of opponents faced (the file's own word when the site has none). */
+function opponentsWord(language, e) {
+  if (!e.opponentsFaced) return '–';
+  const code = e.opponentsFacedCode ?? String(e.opponentsFaced).toLowerCase();
+  return ['easy', 'average', 'hard'].includes(code) && hasText(`opponents.${code}`, language) ? text(language, `opponents.${code}`) : String(e.opponentsFaced);
+}
+
+/** The columns of stats a category's cards show for these entries, with each entry's values written as the app writes them. */
+function statTable(ctx, language, tabId, entries) {
+  const v31 = isV31(ctx.scores);
+  const fixed = (n, d) => formatFixed(language, n, d);
+  const category = CATEGORY_OF_TAB_ID[tabId];
+  if (!v31) {
+    const keys = OLD_STAT_KEYS[tabId];
+    return {
+      labels: keys.map(key => text(language, `stats.${tabId}.${key}`)),
+      cells: entries.map(e => keys.map(key => { const v = e.stats?.[key]; return v === null || v === undefined || v === '' ? '–' : typeof v === 'number' ? formatNumber(language, v) : String(v); })),
+    };
+  }
+  const keys = [];
+  for (const e of entries) for (const k of cardStatKeys(category, e.stats)) if (!keys.includes(k)) keys.push(k);
+  const label = key => tryText(`statsV31.${tabId}.${key}`, {}, language) ?? key;
+  return { labels: keys.map(label), cells: entries.map(e => keys.map(key => formatStatValue(key, e.stats?.[key] ?? null, label(key), fixed))) };
+}
+
+/** A closed disclosure: its button's words, then the content, which is in the page's HTML although it is not shown. */
+const closedDisclosure = (label, name, inner) => `<details class="sp-disclosure" data-disclosure="${name}"><summary>${esc(label)}</summary>${inner}</details>`;
+
+/** The scores file's whole player list as a table: rank, player, club, Top5 Score ("few matches" where the file says so), the cards' stats, opponents faced. */
+function topListTable(ctx, language, tabId, rows, caption) {
+  const { labels, cells } = statTable(ctx, language, tabId, rows);
+  const head = [text(language, 'static.table.rank'), text(language, 'static.table.player'), text(language, 'static.table.club'), text(language, 'common.topScore'), ...labels, text(language, 'common.opponentsFaced')];
+  const body = rows.map((e, i) => {
+    const page = e.addressName ? link(publicPath(entityPath('player', e.addressName, language), language), e.name) : esc(e.name);
+    const clubAddress = ctx.clubByName.get(e.club);
+    const club = clubAddress ? link(publicPath(entityPath('club', clubAddress, language), language), e.club) : esc(e.club);
+    const few = e.fewMatches === true ? ` <span class="sp-few">${esc(text(language, 'fewMatches.mark'))}</span>` : '';
+    return `<tr>${rankCell(e.rank)}<th scope="row">${page}</th><td>${club}</td><td class="sp-score">${score(language, e.score)}${few}</td>${cells[i].map(c => `<td class="sp-num">${esc(c)}</td>`).join('')}<td>${esc(opponentsWord(language, e))}</td></tr>`;
+  });
+  return `<div class="sp-scroll"><table class="sp-table"><caption>${esc(caption)}</caption><thead><tr>${head.map(h => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody></table></div>`;
+}
+
+/** Every club of the competition's list in the file's order: rank, club, Top5 Score, the league figures the file holds, opponents faced. */
+function clubsTableHtml(ctx, language, rows, caption) {
+  const keys = CLUB_STAT_KEYS;
+  const head = [text(language, 'static.table.rank'), text(language, 'static.table.club'), text(language, 'common.topScore'), ...keys.map(k => text(language, `stats.clubs.${k}`)), text(language, 'common.opponentsFaced')];
+  const body = rows.map(e => {
+    const page = e.addressName ? link(publicPath(entityPath('club', e.addressName, language), language), e.name) : esc(e.name);
+    const few = e.fewMatches === true ? ` <span class="sp-few">${esc(text(language, 'fewMatches.mark'))}</span>` : '';
+    const cells = keys.map(k => { const v = e.stats?.[k]; return v === null || v === undefined || v === '' ? '–' : typeof v === 'number' ? formatNumber(language, v) : String(v); });
+    return `<tr>${rankCell(e.rank)}<th scope="row">${page}</th><td class="sp-score">${score(language, e.score)}${few}</td>${cells.map(c => `<td class="sp-num">${esc(c)}</td>`).join('')}<td>${esc(opponentsWord(language, e))}</td></tr>`;
+  });
+  return `<div class="sp-scroll"><table class="sp-table"><caption>${esc(caption)}</caption><thead><tr>${head.map(h => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody></table></div>`;
+}
+
 function listLinks(language, league, tabId) {
   const leagueSlug = league?.slug ?? '';
   const tabs = TAB_IDS.filter(id => id !== tabId).map(id => link(publicPath(addressPath(leagueSlug, tabSlug(id, language)), language), text(language, `tabs.${id}`)));
@@ -215,6 +284,16 @@ function listPage(ctx, language, league, tabId) {
       ? text(language, 'static.intro.clubs', { count: rows.length, inCompetition: where })
       : text(language, 'static.intro.players', { count: rows.length, category: lower(language, label), inCompetition: where });
     content = rows.length ? rankTable(ctx, language, tabId, rows, heading ?? h1) : `<p>${esc(text(language, 'common.noCurrentData'))}</p>`;
+    // Under the five rows, the app's closed table: a player list's top 20, a competition's every club. Same entries, same order, closed.
+    if (tabId === 'clubs' && league) {
+      const all = fileOrderList(ctx, tabId, view, Infinity);
+      const v = clubsView(all.length, false);
+      if (v.button) content += `\n${closedDisclosure(text(language, v.labelKey, { count: all.length }), 'clubs-table', clubsTableHtml(ctx, language, all, heading ?? h1))}`;
+    } else if (tabId !== 'clubs') {
+      const all = fileOrderList(ctx, tabId, view, TOP_LIST);
+      const v = topListView(all.length, false);
+      if (v.button) content += `\n${closedDisclosure(text(language, v.labelKey, { count: v.labelCount }), 'top-list', topListTable(ctx, language, tabId, all, text(language, 'topList.caption', { category: label, count: all.length })))}`;
+    }
   }
   const crumbs = [{ name: SITE_NAME, path: publicPath('/', language) }];
   if (league) crumbs.push({ name: name, path: publicPath(addressPath(leagueSlug), language) });

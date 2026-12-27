@@ -1,6 +1,7 @@
-import { useId, useState } from 'react';
 import { NoCurrentData } from '../NoCurrentData';
 import { RankedCards } from './RankedCards';
+import { TopList } from './TopList';
+import { Disclosure } from './Disclosure';
 import { CategoryTable, HowCalculated, LastUpdated } from './shared';
 import { withAlpha } from './categoryColours';
 import { homeClubsCategory, type Category, type CategoryData } from './top5Data';
@@ -15,33 +16,17 @@ import { TOP_CLUBS, clubsView, top5Rows } from '../../data/clubTable.mjs';
  * only the cards and no button.
  */
 function LeagueClubs({ category, data, lastFiveLabel, compareView }: { category: Category; data: CategoryData; lastFiveLabel: string; compareView: string }) {
-  const [open, setOpen] = useState(false);
-  const tableId = useId();
   const all = data.entries;
-  const view = clubsView(all.length, open);
+  const view = clubsView(all.length, false);
   const top = top5Rows(all).slice(0, TOP_CLUBS).map(row => row.entry);
   return (
     <div>
       <RankedCards category={category} entries={top} lastFiveLabel={lastFiveLabel} compareView={compareView} />
+      {/* The table is always in the page, closed; it is not made only when the button is pressed. */}
       {view.button && (
-        <>
-          <div className="mt-4">
-            <button
-              type="button"
-              aria-expanded={view.expanded}
-              aria-controls={view.table ? tableId : undefined}
-              onClick={() => setOpen(o => !o)}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-[#3a3d46] bg-[#16181d] px-4 text-sm font-semibold text-white hover:bg-[#1b1e24] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-            >
-              {t(view.labelKey, { count: all.length })}
-            </button>
-          </div>
-          {view.table && (
-            <div id={tableId} className="mt-4">
-              <CategoryTable category={category} data={data} />
-            </div>
-          )}
-        </>
+        <Disclosure name="clubs-table" label={open => t(clubsView(all.length, open).labelKey, { count: all.length })}>
+          <CategoryTable category={category} data={data} />
+        </Disclosure>
       )}
     </div>
   );
@@ -89,7 +74,10 @@ export function CategoryView({ category: baseCategory, data, title }: {
       ) : showTable ? (
         <LeagueClubs category={category} data={data} lastFiveLabel={league?.id === 'ucl' ? t('clubExtras.lastFiveChampions') : t('clubExtras.lastFiveLeague')} compareView={compareView} />
       ) : (
-        <RankedCards category={category} entries={entries} lastFiveLabel={league?.id === 'ucl' ? t('clubExtras.lastFiveChampions') : t('clubExtras.lastFiveLeague')} compareView={compareView} />
+        <>
+          <RankedCards category={category} entries={entries} lastFiveLabel={league?.id === 'ucl' ? t('clubExtras.lastFiveChampions') : t('clubExtras.lastFiveLeague')} compareView={compareView} />
+          {data.fullEntries && <TopList category={category} entries={data.fullEntries} compareView={compareView} />}
+        </>
       )}
 
       {league && category.id !== 'clubs' && entries.length > 0 && (

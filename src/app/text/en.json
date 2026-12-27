@@ -445,9 +445,19 @@
     "top5Rank": "Top5 rank",
     "tablePosition": "Table position"
   },
+  "topList": {
+    "showMore": "Show top {count}",
+    "showFewer": "Show top {count} only",
+    "caption": "{category}: the top {count}, ranked by Top5 Score",
+    "region": "{category}: the top {count} in a table. It scrolls sideways.",
+    "rank": "Rank",
+    "player": "Player",
+    "club": "Club"
+  },
   "clubsTable": {
     "showAll": "Show all {count} clubs",
-    "showTop": "Show top 5 only"
+    "showTop": "Show top 5 only",
+    "region": "{category}: all clubs in a table. It scrolls sideways."
   },
   "rankMarker": {
     "new": "New",
