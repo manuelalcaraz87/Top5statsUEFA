@@ -538,13 +538,21 @@ const addressIndexes = new WeakMap<ScoresFile, Map<string, ScoreEntry>>();
  * such club or no address for it. Makes no request.
  */
 export function clubAddressName(scores: ScoresFile | null, name: string): string | null {
+  return clubFileEntry(scores, name)?.addressName ?? null;
+}
+
+/**
+ * The club entry of the scores file (any list) for a club name from any source, or null. The file's own entry holds the name the
+ * site shows for the club: a live feed may be used for numbers but never for names.
+ */
+export function clubFileEntry(scores: ScoresFile | null, name: string): ScoreEntry | null {
   if (!scores) return null;
   let index = addressIndexes.get(scores);
   if (!index) {
     index = clubScoreIndex(scores, ALL_LISTS);
     addressIndexes.set(scores, index);
   }
-  return findClubScore(index, name)?.addressName ?? null;
+  return findClubScore(index, name) ?? null;
 }
 
 /** The score entry for a club name from football-data.org, or undefined. */

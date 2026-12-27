@@ -1,6 +1,6 @@
 import { useLeagueData } from '../../hooks/useLeagueData';
 import {
-  FILE_CATEGORY, badgeText, clubAddressName, clubScoreIndex, findClubScore, isV31, leagueIdForCompetition, listForLeague, opponentsFacedOf, rulesVersionOf, scoreList, useScores,
+  FILE_CATEGORY, badgeText, clubAddressName, clubFileEntry, clubScoreIndex, findClubScore, isV31, leagueIdForCompetition, listForLeague, opponentsFacedOf, rulesVersionOf, scoreList, useScores,
   type Ingredient, type RulesVersion, type OpponentsFaced, type ScoreEntry, type ScoreList, type ScoresFile,
 } from '../../services/scoresService';
 import { t, tryText } from '../../text/text.mjs';
@@ -327,12 +327,16 @@ export function useTop5Data(league?: Top5League): Record<CategoryId, CategoryDat
     clubs = table.data.standings.map(s => {
       const hit = findClubScore(index, s.team);
       if (hit) matched.add(hit);
+      // The live table supplies numbers only. The club's name, page and address are the scores file's own (the feed spells
+      // some clubs its own way: "Man City"); only a club the file does not know at all keeps the feed's spelling.
+      const file = hit ?? clubFileEntry(scores, s.team);
+      const name = file?.name ?? s.team;
       return {
-        key: `${league.id}-${s.team}`,
-        name: s.team,
-        club: s.team,
-        addressName: hit?.addressName ?? clubAddressName(scores, s.team),
-        clubAddressName: hit?.addressName ?? clubAddressName(scores, s.team),
+        key: `${league.id}-${name}`,
+        name,
+        club: name,
+        addressName: file?.addressName ?? null,
+        clubAddressName: file?.addressName ?? null,
         league: league.id,
         top5Score: hit?.score ?? null,
         fewMatches: hit?.fewMatches === true,

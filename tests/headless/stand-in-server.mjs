@@ -61,8 +61,9 @@ function roundsOf(code, clubs, now) {
   return out;
 }
 
-function standingsOf(clubs) {
-  const table = clubs.map((name, i) => {
+function standingsOf(clubs, spellings = {}) {
+  const table = clubs.map((file, i) => {
+    const name = spellings[file] ?? file; // the live feed may spell a club its own way ("Man City")
     const played = 17, won = Math.max(2, 13 - Math.floor(i / 2)), draw = 3, lost = played - won - draw;
     return {
       position: i + 1, team: team(name, 3000 + i), playedGames: played, won, draw, lost,
@@ -74,7 +75,8 @@ function standingsOf(clubs) {
 }
 
 /** Starts the stand-in on `port` (0 = any free port). Resolves to { url, close }. */
-export async function startStandIn({ dataDir, delayMs = 1200, scenario = 'normal', port = 0 }) {
+/** `spellings`: { 'Manchester City': 'Man City' } makes the league tables spell those clubs the way the real feed does. */
+export async function startStandIn({ dataDir, delayMs = 1200, scenario = 'normal', port = 0, spellings = {} }) {
   const clubs = readClubs(dataDir);
   const now = Date.now();
   const all = Object.keys(CODES).flatMap(code => roundsOf(code, clubs[code], now));
@@ -100,7 +102,7 @@ export async function startStandIn({ dataDir, delayMs = 1200, scenario = 'normal
     }
     if ((m = url.pathname.match(/^\/api\/fd\/competitions\/(\w+)\/standings$/))) {
       const code = m[1];
-      return send(200, { season: { currentMatchday: code === 'CL' ? 7 : 19 }, standings: [{ type: 'TOTAL', table: standingsOf(clubs[code] ?? []) }] });
+      return send(200, { season: { currentMatchday: code === 'CL' ? 7 : 19 }, standings: [{ type: 'TOTAL', table: standingsOf(clubs[code] ?? [], spellings) }] });
     }
     send(404, { error: 'stand-in: unknown address ' + url.pathname });
   });
