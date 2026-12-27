@@ -7,7 +7,7 @@ import { t, tryText } from '../../text/text.mjs';
 import { LOWER_IS_BETTER } from '../../data/statsV31.mjs';
 import { cardKeys, statLabel } from '../../services/statText';
 import { CATEGORY_COLOURS } from './categoryColours';
-import { TOP_N } from '../../data/listSize.mjs';
+import { TOP_LIST, TOP_N } from '../../data/listSize.mjs';
 import { insertIntoTable, playedFromRecord, withTablePositions } from '../../data/clubTable.mjs';
 
 // Shared data for the Top 5 area. Rankings, Top5 Scores and player stats come
@@ -65,6 +65,8 @@ export interface Top5Entry {
 
 export interface CategoryData {
   entries: Top5Entry[];
+  /** Player lists: the whole list of the scores file (at most the top 20), in the file's order, for the "Show top 20" table. `entries` is its first five. Missing for clubs. */
+  fullEntries?: Top5Entry[];
   loading: boolean;
   lastUpdated: Date | null;
   /** Set on a league or Champions League page; undefined on the home page. */
@@ -294,8 +296,14 @@ export function useTop5Data(league?: Top5League): Record<CategoryId, CategoryDat
     return championsLeagueRecord(findClubScore(clIndex, e.name));
   };
 
-  const fromFile = (id: CategoryId): Top5Entry[] =>
-    scoreList(scores, FILE_CATEGORY[id], listKey).slice(0, TOP_N).map(e => entryFromFile(id, e, listKey, id === 'clubs' ? null : clubAddressName(scores, e.club), rules, clRecord(id, e)));
+  const fromFile = (id: CategoryId, size = TOP_N): Top5Entry[] =>
+    scoreList(scores, FILE_CATEGORY[id], listKey).slice(0, size).map(e => entryFromFile(id, e, listKey, id === 'clubs' ? null : clubAddressName(scores, e.club), rules, clRecord(id, e)));
+  // A player list, with the file's whole list too: its rows carry the file's own rank.
+  const players = (id: CategoryId): CategoryData => {
+    const all = scoreList(scores, FILE_CATEGORY[id], listKey).slice(0, TOP_LIST);
+    const fullEntries = fromFile(id, TOP_LIST).map((entry, i) => ({ ...entry, fileRank: all[i].rank }));
+    return { ...data(fromFile(id), loadingScores), fullEntries };
+  };
 
   // Clubs on a league page: the whole table, in table order.
   let clubs: Top5Entry[];
@@ -359,9 +367,9 @@ export function useTop5Data(league?: Top5League): Record<CategoryId, CategoryDat
 
   return {
     clubs:       { ...data(clubs, clubsLoading), tableAsOf, checkingLive: tableAsOf !== null && table.loadingStandings },
-    strikers:    data(fromFile('strikers'), loadingScores),
-    creators:    data(fromFile('creators'), loadingScores),
-    defenders:   data(fromFile('defenders'), loadingScores),
-    goalkeepers: data(fromFile('goalkeepers'), loadingScores),
+    strikers:    players('strikers'),
+    creators:    players('creators'),
+    defenders:   players('defenders'),
+    goalkeepers: players('goalkeepers'),
   };
 }

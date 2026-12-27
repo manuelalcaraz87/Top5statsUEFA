@@ -55,6 +55,7 @@ const PAGES = {
   home: '/',
   strikers: '/strikers/',
   'la-liga-clubs': '/la-liga/clubs/',
+  'la-liga-defenders': '/la-liga/defenders/',
   'ucl-goalkeepers': '/champions-league/goalkeepers/',
   player: '/players/raphinha-1496/',
   club: '/clubs/barcelona/',

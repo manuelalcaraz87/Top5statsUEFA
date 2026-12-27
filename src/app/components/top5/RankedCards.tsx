@@ -38,7 +38,7 @@ function useFitsOnScreen() {
   return { ref, fits };
 }
 
-const COMPARE_LINK = 'inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#3a3d46] px-3 text-xs font-semibold text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:min-h-0 sm:py-1';
+export const COMPARE_LINK = 'inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#3a3d46] px-3 text-xs font-semibold text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:min-h-0 sm:py-1';
 
 /** `compareView` is the competition being listed ("overall" or a league's view); the Compare links open the compare page on it. */
 export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.lastFiveLeague'), compareView = 'overall' }: { category: Category; entries: Top5Entry[]; lastFiveLabel?: string; compareView?: string }) {
