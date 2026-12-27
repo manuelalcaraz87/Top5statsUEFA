@@ -187,3 +187,16 @@
 html {
   font-size: var(--font-size);
 }
+
+/* A visitor who has asked their device for less motion gets none: no pulsing live dot, no fades or zooms, no gliding scrolls.
+   (The animations stop at once rather than being removed, so anything waiting for one to finish is not left waiting.) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}

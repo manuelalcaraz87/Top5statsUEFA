@@ -18,6 +18,9 @@
 //   --network fast|none  fast = 1.6 Mbit/s and 150 ms, like a mid phone connection (default); none = no slowing
 //   --api-delay <ms>     how long the stand-in waits before every answer (default 1200)
 //   --scenario normal|empty|error   what the stand-in answers (default normal)
+//   --give-up <ms>       with --scenario error: cut the 2 minutes of retries to this long (the site reads window.__top5Test)
+//   --row-states         instead of the normal run: the match row with no matches anywhere, and with no data after the retries, on the
+//                        home page and a league page at every width, each held to a shift of 0.01 (about 2 minutes)
 //   --watch <ms>         how long each page is watched (default 9000; 6000 with --pages quick)
 //   --json <file>        write every result to this file
 //   --no-assert          only report; do not fail on the targets
@@ -42,6 +45,10 @@ const watchMs = Number(opt('watch', opt('pages') === 'quick' ? 6000 : 9000));
 const networkName = opt('network', 'fast');
 const network = networkName === 'none' ? null : { latency: 150, down: 200_000 };
 const apiPort = Number(opt('api-port', 4599));
+// The live data is retried every 10 s for 2 minutes before the strip says "No current data". The site reads window.__top5Test to
+// shorten that, so the check reaches that state in seconds. Every page load gets it (the setting only matters when the data fails).
+const giveUpMs = Number(opt('give-up', 0));
+const init = giveUpMs ? `window.__top5Test = { retryEveryMs: 400, giveUpAfterMs: ${giveUpMs} };` : '';
 
 // The pages (English addresses; the Spanish twin is worked out from the address tables). A player and a club that exist in the data.
 const PAGES = {
@@ -79,41 +86,60 @@ async function selfTest() {
 if (flag('self-test')) { await selfTest(); process.exit(0); }
 
 const quick = opt('pages') === 'quick';
-const pageNames = quick ? ['strikers', 'player', 'la-liga-clubs'] : opt('pages', Object.keys(PAGES).join(',')).split(',');
+const rowStates = flag('row-states');
 const languages = quick ? ['en'] : opt('languages', 'en,es').split(',');
 const runWidths = quick ? [390, 1280] : widths;
 
-const standIn = await startStandIn({ dataDir: dist + 'data/', delayMs: Number(opt('api-delay', 1200)), scenario: opt('scenario', 'normal'), port: apiPort });
+// What to run. Normally one run of the pages asked for. With --row-states, the two awkward states of the match row, each on the home
+// page and a league page at every width: "no matches in any competition" (the stand-in answers with no matches) and "no data" (every
+// request fails; the 2 minutes of retries are cut to a few seconds through the test setting above). These must stay under 0.01.
+const runs = rowStates
+  ? [
+      { label: 'match row: no matches in any competition', scenario: 'empty', init: '', watch: 5000, pages: ['home', 'la-liga-clubs'], total: 0.01, late: 0.01 },
+      { label: 'match row: no data (after the retries)', scenario: 'error', init: `window.__top5Test = { retryEveryMs: 400, giveUpAfterMs: 3500 };`, watch: 7500, pages: ['home', 'la-liga-clubs'], total: 0.01, late: 0.01 },
+    ]
+  : [{
+      label: '', scenario: opt('scenario', 'normal'), init, watch: watchMs,
+      pages: quick ? ['strikers', 'player', 'la-liga-clubs'] : opt('pages', Object.keys(PAGES).join(',')).split(','), total: 0.05, late: 0.02,
+    }];
+
 const site = await serveSite(dist);
 const chrome = await launch(9883);
-
 const results = [];
-const jobs = pageNames.flatMap(name => languages.map(language => ({ name, language })));
-for (const { name, language } of jobs) {
-  const en = PAGES[name];
-  if (!en) throw new Error('unknown page ' + name);
-  const [pathname, search = ''] = en.split('?');
-  const path = (language === 'es' ? twinPath(pathname, 'en', 'es') : pathname) + (search ? '?' + search : '');
-  // One at a time: a tab that is not in front is not painted, and an unpainted page records no shifts.
-  const row = [];
-  for (const width of runWidths) {
-    const r = await measurePage(chrome, site.url + path, { width, language: language === 'es' ? 'es-ES' : 'en-US', network, watchMs });
-    row.push({ name, language, path, width, ...r });
-  }
-  for (const r of row) {
-    results.push(r);
-    const flagged = r.cls.total > 0.05 || r.cls.lateMax > 0.02;
-    console.log(`${flagged ? 'OVER ' : 'ok   '} ${language} ${String(r.width).padStart(4)} px ${path.padEnd(48)} shift ${r.cls.total.toFixed(3)}  biggest after 1 s ${r.cls.lateMax.toFixed(3)}  first content ${r.firstContent ?? '-'} ms  full page ${r.lastChange} ms`);
-    for (const s of r.shifts.filter(s => s.value >= 0.005)) {
-      console.log(`        ${String(s.at).padStart(5)} ms  ${s.value.toFixed(3)}  ${s.sources.slice(0, 3).map(x => `${x.what.split('  in ')[0]} [${x.from.join(',')} -> ${x.to.join(',')}]`).join('  |  ')}`);
+let badCount = 0;
+for (const run of runs) {
+  if (run.label) console.log(`\n== ${run.label}`);
+  const standIn = await startStandIn({ dataDir: dist + 'data/', delayMs: Number(opt('api-delay', 1200)), scenario: run.scenario, port: apiPort });
+  const jobs = run.pages.flatMap(name => languages.map(language => ({ name, language })));
+  for (const { name, language } of jobs) {
+    const en = PAGES[name];
+    if (!en) throw new Error('unknown page ' + name);
+    const [pathname, search = ''] = en.split('?');
+    const path = (language === 'es' ? twinPath(pathname, 'en', 'es') : pathname) + (search ? '?' + search : '');
+    // One at a time: a tab that is not in front is not painted, and an unpainted page records no shifts.
+    const row = [];
+    for (const width of runWidths) {
+      const r = await measurePage(chrome, site.url + path, { width, language: language === 'es' ? 'es-ES' : 'en-US', network, watchMs: run.watch, init: run.init });
+      row.push({ name, language, path, width, scenario: run.scenario, ...r });
     }
-    if (r.errors.length) console.log('        console errors:', r.errors.slice(0, 3).join(' / '));
-    if (r.docWidth > r.viewport) console.log(`        WARNING: page is wider than the screen (${r.docWidth} > ${r.viewport})`);
+    for (const r of row) {
+      results.push(r);
+      const flagged = r.cls.total > run.total || r.cls.lateMax > run.late;
+      if (flagged) badCount++;
+      console.log(`${flagged ? 'OVER ' : 'ok   '} ${language} ${String(r.width).padStart(4)} px ${path.padEnd(48)} shift ${r.cls.total.toFixed(3)}  biggest after 1 s ${r.cls.lateMax.toFixed(3)}  first content ${r.firstContent ?? '-'} ms  full page ${r.lastChange} ms`);
+      for (const s of r.shifts.filter(s => s.value >= 0.005)) {
+        console.log(`        ${String(s.at).padStart(5)} ms  ${s.value.toFixed(3)}  ${s.sources.slice(0, 3).map(x => `${x.what.split('  in ')[0]} [${x.from.join(',')} -> ${x.to.join(',')}]`).join('  |  ')}`);
+      }
+      if (r.errors.length) console.log('        console errors:', r.errors.slice(0, 3).join(' / '));
+      if (r.docWidth > r.viewport) console.log(`        WARNING: page is wider than the screen (${r.docWidth} > ${r.viewport})`);
+    }
   }
+  standIn.close();
 }
-chrome.close(); site.close(); standIn.close();
+chrome.close(); site.close();
 if (opt('json')) writeFileSync(opt('json'), JSON.stringify(results, null, 1));
 
-const bad = results.filter(r => r.cls.total > 0.05 || r.cls.lateMax > 0.02);
-console.log(`\n${results.length} page loads measured. ${bad.length} over the targets (total shift 0.05, single shift after 1 s 0.02).`);
-if (bad.length && !flag('no-assert')) process.exit(1);
+console.log(rowStates
+  ? `\n${results.length} page loads measured. ${badCount} over the target (shift 0.01 in the two empty states of the match row).`
+  : `\n${results.length} page loads measured. ${badCount} over the targets (total shift 0.05, single shift after 1 s 0.02).`);
+if (badCount && !flag('no-assert')) process.exit(1);

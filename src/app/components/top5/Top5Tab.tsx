@@ -12,7 +12,7 @@ import { t } from '../../text/text.mjs';
 
 // Top 5 tab: one card per category showing the current leader.
 
-function LeaderCard({ category, leader, loading, lastFiveLabel }: { category: Category; leader?: Top5Entry; loading: boolean; lastFiveLabel: string }) {
+function LeaderCard({ category, leader, loading, lastFiveLabel, announce }: { category: Category; leader?: Top5Entry; loading: boolean; lastFiveLabel: string; announce: boolean }) {
   const { columns, rows, v31 } = statColumns(category, leader ? [leader] : []);
   return (
     <div
@@ -32,7 +32,7 @@ function LeaderCard({ category, leader, loading, lastFiveLabel }: { category: Ca
       </div>
 
       {!leader ? (
-        <NoCurrentData loading={loading} compact />
+        <NoCurrentData loading={loading} compact announce={announce} />
       ) : (
         <>
           <div className="flex min-h-[2.75rem] items-center gap-2.5">
@@ -100,9 +100,10 @@ export function Top5Tab({ data, league }: { data: Record<CategoryId, CategoryDat
         <LastUpdated time={latest} />
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {CATEGORY_ORDER.map(id => (
+        {CATEGORY_ORDER.map((id, i) => (
           <LeaderCard
             key={id}
+            announce={i === 0} // the five boxes say the same: only the first is read out
             category={id === 'clubs' && !league ? homeClubsCategory() : CATEGORIES[id]}
             leader={data[id].entries[0]}
             loading={data[id].loading}

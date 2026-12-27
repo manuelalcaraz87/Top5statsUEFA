@@ -18,7 +18,7 @@ export function DirectoryPage({ kind }: { kind: 'players' | 'allClubs' }) {
   const clubs = useLoaded('clubs-index', loadClubsIndex, attempt);
   const wanted = kind === 'players' ? [players, clubs] : [clubs];
   if (wanted.some(w => w.state === 'error' || w.state === 'notFound')) return <LoadError onRetry={() => setAttempt(a => a + 1)} />;
-  if (wanted.some(w => w.state !== 'ready') || clubs.state !== 'ready') return <main className="mx-auto min-h-screen max-w-3xl px-4 py-8 sm:px-6"><NoCurrentData loading /></main>;
+  if (wanted.some(w => w.state !== 'ready') || clubs.state !== 'ready') return <main className="mx-auto min-h-screen max-w-3xl px-4 py-8 sm:px-6"><NoCurrentData loading announce /></main>;
 
   if (kind === 'allClubs') {
     const list = clubsAlphabetical(clubs.data.clubs);

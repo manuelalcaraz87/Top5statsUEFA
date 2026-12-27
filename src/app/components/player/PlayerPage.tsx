@@ -104,8 +104,9 @@ export function PlayerPage({ addressName }: { addressName: string }) {
 
   // Not in the index, or no page file at all: the site's not-found page.
   if (index.state === 'ready' && !index.data.players.some(p => p.addressName === addressName)) return <NotFound />;
-  if (file.state === 'notFound') return <NotFound />;
-  if (file.state === 'error') return <LoadError onRetry={() => setAttempt(a => a + 1)} />;
+  // A page file that is missing for a name the index lists is a data fault, not a page that does not exist: only a name the index
+  // does not list is "not found". If the index itself could not be read, a missing file is a failed load too.
+  if (file.state === 'error' || (file.state === 'notFound' && index.state !== 'loading')) return <LoadError onRetry={() => setAttempt(a => a + 1)} />;
   // A ?c= can name a competition only his match list knows about, so wait for it before choosing.
   if (!player || index.state === 'loading' || (params.get('c') && matchesFile.state === 'loading')) {
     return <PageLoading />;
