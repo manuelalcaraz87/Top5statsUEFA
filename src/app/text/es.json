@@ -305,7 +305,7 @@
     "refreshLabel": "Actualizar partidos",
     "chip": {
       "count": "{league} · {count}",
-      "loading": "{league} · cargando",
+      "loading": "{league} · …",
       "error": "{league} · sin datos actuales",
       "none": "{league} · sin partidos"
     },

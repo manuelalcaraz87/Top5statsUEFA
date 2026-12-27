@@ -80,7 +80,12 @@ export function CategoryView({ category: baseCategory, data, title }: {
       </div>
 
       {entries.length === 0 ? (
-        <NoCurrentData loading={loading} />
+        // While the scores file is on its way the list's room is held: these heights are a little under what the list and its
+        // "How this score is calculated" box take at each width (phone, tablet, desktop), so they are never taller than the real thing.
+        // Once the file has answered, "no data" takes only its own box.
+        <div className={loading ? 'min-h-[3200px] sm:min-h-[2400px] lg:min-h-[1600px]' : undefined}>
+          <NoCurrentData loading={loading} />
+        </div>
       ) : showTable ? (
         <LeagueClubs category={category} data={data} lastFiveLabel={league?.id === 'ucl' ? t('clubExtras.lastFiveChampions') : t('clubExtras.lastFiveLeague')} compareView={compareView} />
       ) : (

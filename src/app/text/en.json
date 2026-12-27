@@ -307,7 +307,7 @@
     "refreshLabel": "Refresh matches",
     "chip": {
       "count": "{league} · {count}",
-      "loading": "{league} · loading",
+      "loading": "{league} · …",
       "error": "{league} · no current data",
       "none": "{league} · no matches"
     },

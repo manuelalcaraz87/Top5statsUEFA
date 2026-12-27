@@ -16,7 +16,8 @@ function LeaderCard({ category, leader, loading, lastFiveLabel }: { category: Ca
   const { columns, rows, v31 } = statColumns(category, leader ? [leader] : []);
   return (
     <div
-      className="flex flex-col rounded-xl border border-[#2a2c33] border-t-4 bg-[#16181d] p-4"
+      // While the scores file is on its way the card holds the height a leader card has (a little under it, on a phone and on a wide screen).
+      className={`flex flex-col rounded-xl border border-[#2a2c33] border-t-4 bg-[#16181d] p-4 ${!leader && loading ? 'min-h-[360px] xl:min-h-[540px]' : ''}`}
       style={{ borderTopColor: category.colour }}
     >
       <div className="mb-3 flex items-center justify-between gap-2">

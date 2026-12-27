@@ -19,10 +19,21 @@ function rememberDismissal(day: string): void {
   try { window.localStorage.setItem(DISMISSED_KEY, day); } catch { /* not remembered */ }
 }
 
-/** On the pages that read scores.json anyway: the rules come from that file. */
+/**
+ * On the pages that read scores.json anyway: the rules come from that file. While the file is still on its way the strip's own
+ * room is held (empty, same colours and height), when the note is due today and has not been closed, so the page below does not
+ * jump down when the note arrives. If the file turns out to need no note, the room is given back.
+ */
 export function RulesNote() {
   const { rules, ready } = useRulesVersion();
-  return ready ? <RulesNoteView rules={rules} /> : null;
+  return ready ? <RulesNoteView rules={rules} /> : <RulesNoteRoom />;
+}
+
+function RulesNoteRoom() {
+  const day = noteDayFor('3.1');
+  if (!noteIsDue(day) || wasDismissed(day)) return null;
+  // 44 px for the close button plus the 1 px line under the strip, as in RulesNoteView.
+  return <div aria-hidden="true" data-rules-note-room className="min-h-[45px] border-b border-gray-800 bg-[#1a1a1a]" />;
 }
 
 /** Player and club pages give the rules from their own page file, so they never load scores.json for this. */

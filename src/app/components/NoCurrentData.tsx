@@ -16,3 +16,15 @@ export function NoCurrentData({ title, loading = false, compact = false }: {
     </div>
   );
 }
+
+/**
+ * What a player, club or other page shows while its data file is on its way: the loading box, with the room of a screen held under
+ * it. The real page is longer than a screen, so the footer stays below the fold and nothing visible moves when the page arrives.
+ */
+export function PageLoading() {
+  return (
+    <div aria-busy="true" className="mx-auto min-h-[100svh] max-w-[1800px] p-4 sm:p-6">
+      <NoCurrentData loading />
+    </div>
+  );
+}

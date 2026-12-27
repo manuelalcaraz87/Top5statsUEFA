@@ -119,7 +119,9 @@ export function ComparePage() {
   const withData = chosen.filter(c => c.column.state !== 'none');
 
   return (
-    <main className="mx-auto max-w-[1800px] px-4 py-5 sm:px-6 lg:px-8">
+    // With names in the address a comparison is on its way (it is longer than a screen): while the names are being read the room
+    // of a screen is held, so the footer stays below the fold and does not jump when the comparison arrives.
+    <main className={`mx-auto max-w-[1800px] px-4 py-5 sm:px-6 lg:px-8 ${names.length > 0 && !settled ? 'min-h-[100svh]' : ''}`}>
       <header className="mb-4">
         <h1 className="text-display text-3xl text-white sm:text-4xl">{t('comparePage.heading')}</h1>
         <p className="mt-2 max-w-3xl text-sm text-gray-300">{t('comparePage.intro')}</p>
@@ -177,8 +179,8 @@ export function ComparePage() {
         )}
         <p role="status" className="sr-only">{message}</p>
         {valid.length > 0 && <div className="mt-3"><CopyLink /></div>}
-        {/* Fewer than two names: three one-tap starts from the list itself (the top two, three and four of this category in this competition). */}
-        {valid.length < MIN_NAMES && topList.length >= MIN_NAMES && (
+        {/* Fewer than two names (and, when the address names some, not while they are still being read): three one-tap starts from the list itself (the top two, three and four of this category in this competition). */}
+        {valid.length < MIN_NAMES && topList.length >= MIN_NAMES && (settled || names.length === 0) && (
           <div className="mt-4" data-compare-suggestions>
             <p className="mb-2 text-xs font-semibold text-gray-300">{t('comparePage.suggest.heading')}</p>
             <div className="flex flex-wrap gap-2">
