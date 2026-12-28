@@ -1,0 +1,172 @@
+<!doctype html>
+<!-- TOP5STATS REDESIGN, COMPARE PAGE: reference for the build (28 Dec 2026). A look to rebuild, not code to copy. Numbers are a snapshot. Read README.md first. Links between pages go nowhere in this file. --><html lang="en"><head><meta charset="utf-8"><title>Top5Stats redesign, compare page</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+body{margin:0;background:#0d0d0d}
+a{color:#f1f5f9}a:hover{color:#fff}
+.t5 button,.t5 input{font:inherit;color:inherit}
+.t5 button{cursor:pointer}
+.t5 :focus-visible{outline:2px solid #f1f5f9;outline-offset:3px}
+.t5 .d{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.t5 .card{background:linear-gradient(180deg,#20242b,#15171b);border:1px solid #2a2e35;border-radius:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 18px 40px -18px #000,0 2px 4px rgba(0,0,0,.5)}
+.t5 .key:active{transform:translateY(2px);box-shadow:none}
+.t5 .row::-webkit-scrollbar{display:none}
+</style></head><body><div id="app"></div><template id="page">
+<div class="t5" style="min-height: 100%; background: #0d0d0d; color: #f1f5f9; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.45">
+<div style="max-width: 1280px; margin: 0 auto; padding: 0 clamp(14px, 3vw, 40px) 48px; box-sizing: border-box">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; padding: 16px 0">
+<a href="home-and-leagues.html" aria-label="Top5Stats home" style="display: flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none">
+<svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1a1a1a"></rect><rect x="17" y="9" width="27" height="8" rx="1.5" fill="#f4c95d"></rect><path d="M21 21V32H34a10.5 10.5 0 0 1 0 21H18" fill="none" stroke="#ffffff" stroke-width="8"></path></svg>
+<span class="d" style="font-size: 24px; letter-spacing: 0.03em">TOP<span style="color: #f4c95d">5</span>STATS</span>
+</a>
+<div style="flex: 1 1 200px; max-width: 340px; margin-left: auto"><input type="search" aria-label="Find a player or club" placeholder="Find a player or club" style="width: 100%; box-sizing: border-box; height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #343941; background: #08090a; box-shadow: inset 0 2px 5px #000"></div>
+<a href="#top" style="display: flex; align-items: center; min-height: 44px; font-weight: 500; text-decoration: none">Español</a>
+<nav aria-label="Leagues" style="display: flex; flex-wrap: wrap; gap: 0 clamp(13px, 2.3vw, 32px); font-size: 15px; flex: 1 1 100%; border-top: 1px solid #2a2a2a; border-bottom: 1px solid #2a2a2a; font-weight: 500">
+<sc-for list="{{menu}}" as="l" hint-placeholder-count="8"><a href="{{l.u}}" style="display: flex; align-items: center; min-height: 48px; white-space: nowrap; text-decoration: none">{{l.n}}</a></sc-for>
+</nav>
+</header>
+
+<main id="top" style="display: flex; flex-direction: column; gap: 20px; padding-top: 6px">
+
+<section class="card" style="position: relative; overflow: hidden; padding: clamp(18px, 2.4vw, 30px); box-sizing: border-box; border-radius: 26px; background: #111316">
+<div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(520px 320px at 20% 0%, #F5B83D33, transparent 72%)"></div>
+<div style="position: relative">
+<h1 class="d" style="margin: 0; font-size: clamp(34px, 4.6vw, 58px); line-height: 0.98; text-transform: uppercase">Compare</h1>
+<div role="group" aria-label="Category" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5"><button class="key d" aria-pressed="{{t.on}}" style="min-height: 44px; padding: 0 clamp(11px, 1.4vw, 18px); border-radius: 13px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.fg}}; font-size: 17px; text-transform: uppercase; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 3px 0 {{t.sh}}">{{t.n}}</button></sc-for>
+</div>
+<div role="group" aria-label="Competition" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px">
+<sc-for list="{{views}}" as="v" hint-placeholder-count="7"><button aria-pressed="{{v.on}}" style="min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid {{v.bd}}; background: {{v.bg}}; color: {{v.fg}}; font-size: 14px; font-weight: 500">{{v.n}}</button></sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px">
+<span style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 6px 0 14px; border-radius: 22px; border: 2px solid #56b4e9; background: #1c2026; font-weight: 600"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; background: #56b4e9"></span>Raphinha<button aria-label="Remove Raphinha" style="width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; font-size: 18px">×</button></span>
+<span style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 6px 0 14px; border-radius: 22px; border: 2px dashed #fb923c; background: #1c2026; font-weight: 600"><span aria-hidden="true" style="width: 11px; height: 11px; background: #fb923c"></span>Lamine Yamal<button aria-label="Remove Lamine Yamal" style="width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; font-size: 18px">×</button></span>
+<div style="flex: 1 1 220px; max-width: 320px"><input type="search" aria-label="Add a striker, up to four" placeholder="Add a striker, up to four" style="width: 100%; box-sizing: border-box; height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #343941; background: #08090a; box-shadow: inset 0 2px 5px #000"></div>
+<button class="key" style="min-height: 44px; margin-left: auto; padding: 0 20px; border-radius: 22px; border: 0; background: #f1f5f9; color: #0d0d0d; font-weight: 600; box-shadow: 0 3px 0 #94a3b8">Copy link</button>
+</div>
+</div>
+</section>
+
+<section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px">
+<sc-for list="{{heads}}" as="p" hint-placeholder-count="2">
+<a class="card" href="{{p.u}}" style="display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 22px 24px; border-radius: 22px; border-top: 4px {{p.ls}} {{p.c}}; text-decoration: none">
+<span style="min-width: 0"><span style="display: block; font-size: 24px; font-weight: 600; line-height: 1.15">{{p.n}}</span><span style="display: block; margin-top: 4px; color: #a9b5c6">{{p.sub}}</span><span style="display: block; margin-top: 8px; font-size: 14px; color: #c3cedb">{{p.l}}</span></span>
+<span style="text-align: right"><span class="d" style="display: block; font-size: 60px; line-height: 0.9; color: {{p.sc}}">{{p.s}}</span><span style="font-size: 12px; color: #a9b5c6">Top5 Score</span></span>
+</a>
+</sc-for>
+</section>
+
+<section class="card" style="padding: 24px; box-sizing: border-box; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px"><h2 class="d" style="margin: 0; font-size: 28px; text-transform: uppercase">Shape of the score</h2><span style="font-size: 13px; color: #a9b5c6">Each part runs from 0 to 100. Dashed ring = typical, 50.</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 26px; align-items: center; margin-top: 16px">
+<div style="position: relative; flex: 0 1 360px; min-width: 230px; aspect-ratio: 1; margin: 0 auto"><svg role="img" aria-label="Score parts of Raphinha and Lamine Yamal: goals 100 and 77.2, assists 66.8 and 100, shots on target 78 and 71, shots 73.6 and 95.9, key passes 76.6 and 95" viewBox="-60 -60 120 120" style="position: absolute; inset: 0; width: 100%; height: 100%">
+<path d="{{rad.ring}}" fill="#101215" stroke="#3a414b" stroke-width=".6"></path><path d="{{rad.ax}}" stroke="#3a414b" stroke-width=".5"></path>
+<path d="{{rad.t}}" fill="none" stroke="#a9b5c6" stroke-width=".6" stroke-dasharray="1.5 1.5"></path>
+<path d="{{rad.b}}" fill="#fb923c" fill-opacity=".14" stroke="#fb923c" stroke-width="1.6" stroke-dasharray="3.5 2" stroke-linejoin="round"></path>
+<path d="{{rad.a}}" fill="#56b4e9" fill-opacity=".18" stroke="#56b4e9" stroke-width="1.8" stroke-linejoin="round"></path>
+</svg>
+<sc-for list="{{spokes}}" as="k" hint-placeholder-count="5"><span aria-hidden="true" class="d" style="position: absolute; left: {{k.x}}%; top: {{k.y}}%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: #2a3038; font-size: 15px; line-height: 24px; text-align: center">{{k.n}}</span></sc-for>
+</div>
+<div style="flex: 999 1 320px; min-width: 0">
+<div style="display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 8px"><span style="color: #56b4e9">Raphinha</span><span style="color: #fb923c">Lamine Yamal</span></div>
+<sc-for list="{{duel}}" as="x" hint-placeholder-count="5">
+<div style="margin-top: 12px"><div style="display: flex; justify-content: space-between; gap: 8px; align-items: baseline"><b class="d" style="font-size: 20px; color: {{x.ac}}">{{x.a}}</b><span style="font-size: 13px; color: #c3cedb; text-align: center">{{x.l}} <span style="color: #94a3b8">{{x.w}}%</span></span><b class="d" style="font-size: 20px; color: {{x.bc}}">{{x.b}}</b></div>
+<div aria-hidden="true" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; height: 11px; margin-top: 3px"><span style="display: flex; justify-content: flex-end; border-radius: 6px; background: #0a0b0c"><i style="width: {{x.ap}}%; border-radius: 6px; background: #56b4e9"></i></span><span style="display: flex; border-radius: 6px; background: #0a0b0c"><i style="width: {{x.bp}}%; border-radius: 6px; background: #fb923c"></i></span></div></div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section style="display: flex; flex-wrap: wrap; gap: 20px">
+<div class="card" style="flex: 1 1 380px; min-width: 0; padding: 24px; box-sizing: border-box">
+<h2 class="d" style="margin: 0; font-size: 28px; text-transform: uppercase">Season stats</h2>
+<p style="margin: 4px 0 10px; font-size: 13px; color: #a9b5c6">Season totals in all competitions. The better number is marked.</p>
+<div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; padding: 0 4px 8px; font-size: 13px; font-weight: 600"><span></span><span style="color: #56b4e9">Raphinha</span><span style="color: #fb923c">Lamine Yamal</span></div>
+<sc-for list="{{stats}}" as="r" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; align-items: center; min-height: 48px; padding: 0 4px; border-top: 1px solid #2a2e35"><span>{{r.l}}</span><span class="d" style="font-size: 22px; color: {{r.ac}}">{{r.a}} <span style="font-size: 14px">{{r.am}}</span></span><span class="d" style="font-size: 22px; color: {{r.bc}}">{{r.b}} <span style="font-size: 14px">{{r.bm}}</span></span></div>
+</sc-for>
+</div>
+
+<div class="card" style="flex: 999 1 520px; min-width: 0; padding: 24px; box-sizing: border-box">
+<h2 class="d" style="margin: 0; font-size: 28px; text-transform: uppercase">The season race</h2>
+<div style="position: relative; height: clamp(240px, 26vw, 320px); margin: 22px 0 0 30px">
+<span style="position: absolute; left: -30px; top: -9px; font-size: 12px; color: #a9b5c6">100</span><span style="position: absolute; left: -30px; top: calc(16.7% - 9px); font-size: 12px; color: #a9b5c6">90</span><span style="position: absolute; left: -30px; top: calc(83.3% - 9px); font-size: 12px; color: #f1f5f9">50</span><span style="position: absolute; left: -30px; bottom: -9px; font-size: 12px; color: #a9b5c6">40</span>
+<svg role="img" aria-label="Top5 Score by week: Raphinha from 67.8 to 91.8, Lamine Yamal from 48.6 to 91.1" viewBox="0 0 100 100" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible">
+<path d="M0 0H100M0 100H100" stroke="#343941" vector-effect="non-scaling-stroke"></path>
+<path d="M0 83.33H100" stroke="#94a3b8" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"></path>
+<path d="M0 16.67H100" stroke="#505966" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"></path>
+<path d="{{lineB}}" fill="none" stroke="#fb923c" stroke-width="3" stroke-dasharray="9 5" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
+<path d="{{lineA}}" fill="none" stroke="#56b4e9" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+</svg>
+</div>
+<div style="display: flex; justify-content: space-between; margin: 10px 0 0 30px; font-size: 12px; color: #a9b5c6"><span>Aug 30</span><span>Oct</span><span>Nov</span><span>Dec 27</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 14px 0 0 30px; font-size: 14px"><span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 26px; border-top: 3px solid #56b4e9"></span>Raphinha</span><span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 26px; border-top: 3px dashed #fb923c"></span>Lamine Yamal</span></div>
+</div>
+</section>
+
+</main>
+
+<footer style="margin-top: 34px; padding-top: 20px; border-top: 1px solid #2a2a2a; font-size: 13px; color: #a9b5c6">Includes matches up to Sat, Dec 26, 3:00 PM. Top5Stats is an independent statistics site. It is not affiliated with, endorsed by or sponsored by any league, club, player or UEFA. All names are used for identification only.</footer>
+</div>
+</div>
+</template><script>class DCLogic { constructor(p) { this.props = p || {}; } setState(u) { const n = typeof u === 'function' ? u(this.state) : u; this.state = { ...this.state, ...n }; draw(); } }
+
+// Snapshot of the site's published files, 27 Dec 2026. Parts of the score are shown on the 0 to 100 display scale.
+const disp = (v, m) => v <= 50 ? v : 50 + (v - 50) * 50 / (m - 50);
+const f1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
+const A = { i: [120, 73.5, 89.2, 83.1, 87.2], st: [29, 5, 37, 54, 43], h: [67.8, 73.8, 83.2, 91.9, 91.9, 91.9, 91.9, 91.9, 91.2, 91.1, 89.2, 89.2, 87.6, 89, 89.4, 90.2, 91.8, 91.8] };
+const B = { i: [88.1, 120, 79.4, 114.3, 113], st: [15, 15, 32, 75, 60], h: [48.6, 68.5, 81.5, 88.6, 88.6, 88.6, 86.4, 86.7, 85.1, 89.1, 89.9, 89.9, 88.6, 89.8, 91.1, 91.1, 91.1, 91.1] };
+const IL = ['Goals per 90', 'Assists per 90', 'Shots on target per 90', 'Shots per 90', 'Key passes per 90'], W = [45, 20, 15, 10, 10];
+const SL = ['Goals', 'Assists', 'Shots on target', 'Shots', 'Key passes'];
+class Component extends DCLogic {
+  renderVals() {
+    const Y = (v) => (100 - v) / 60 * 100, X = (i) => i / 17 * 100;
+    const line = (h) => h.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(2) + ' ' + Y(v).toFixed(2)).join('');
+    const n = 5, R = 48, pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return (Math.cos(a) * r).toFixed(2) + ' ' + (Math.sin(a) * r).toFixed(2); };
+    const poly = (fn) => 'M' + IL.map((_, i) => pt(i, fn(i))).join('L') + 'Z';
+    const pill = (on) => ({ on, bd: on ? '#f1f5f9' : '#3a414b', bg: on ? '#f1f5f9' : '#1c2026', fg: on ? '#0d0d0d' : '#f1f5f9' });
+    return {
+      menu: [['All Europe', 'home-and-leagues.html'], ['La Liga', '#top'], ['Premier League', 'home-and-leagues.html'], ['Serie A', '#top'], ['Bundesliga', '#top'], ['Ligue 1', '#top'], ['Champions League', '#top'], ['Compare', 'compare.html']].map(([n, u]) => ({ n, u })),
+      tabs: [['Strikers', '#F5B83D'], ['Creators', '#B79CF2'], ['Defenders', '#5FD0B5'], ['Goalkeepers', '#F28B82'], ['Clubs', '#7FA8E8']].map(([t, c], i) => ({ n: t, on: i === 0, bg: i === 0 ? c : '#262b33', fg: i === 0 ? '#0d0d0d' : '#f1f5f9', bd: i === 0 ? c : '#3a414b', sh: i === 0 ? '#00000080' : '#0a0b0c' })),
+      views: ['All Europe', 'La Liga', 'Premier League', 'Serie A', 'Bundesliga', 'Ligue 1', 'Champions League'].map((v, i) => ({ n: v, ...pill(i === 0) })),
+      heads: [['Raphinha', 'Barcelona · No. 1 striker in Europe', '2 goals and 1 assist, 3–0 v Real Sociedad', '91.8', '#56b4e9', 'solid', '#f4c95d', 'player.html'], ['Lamine Yamal', 'Barcelona · No. 2 striker in Europe', 'Did not play, 3–0 v Real Sociedad', '91.1', '#fb923c', 'dashed', '#f1f5f9', '#top']].map(([nm, sub, l, s, c, ls, sc, u]) => ({ n: nm, sub, l, s, c, ls, sc, u })),
+      rad: { ring: poly(() => R), ax: IL.map((_, i) => 'M0 0L' + pt(i, R)).join(''), t: poly(() => 0.5 * R), a: poly((i) => disp(A.i[i], 120) / 100 * R), b: poly((i) => disp(B.i[i], 120) / 100 * R) },
+      spokes: IL.map((_, i) => { const [x, y] = pt(i, 55).split(' '); return { n: i + 1, x: (+x + 60) / 1.2, y: (+y + 60) / 1.2 }; }),
+      duel: IL.map((l, i) => { const a = +f1(disp(A.i[i], 120)), b = +f1(disp(B.i[i], 120)); return { l: `${i + 1}. ${l}`, w: W[i], a: String(a), b: String(b), ap: a, bp: b, ac: a >= b ? '#f1f5f9' : '#94a3b8', bc: b >= a ? '#f1f5f9' : '#94a3b8' }; }),
+      stats: SL.map((l, i) => { const a = A.st[i], b = B.st[i]; return { l, a: String(a), b: String(b), am: a >= b ? '✓' : '', bm: b >= a ? '✓' : '', ac: a >= b ? '#f1f5f9' : '#94a3b8', bc: b >= a ? '#f1f5f9' : '#94a3b8' }; }),
+      lineA: line(A.h), lineB: line(B.h)
+    };
+  }
+}
+</script><script>
+// Preview engine only. Do not port.
+const app = new Component({}), root = document.getElementById('app'), tpl = document.getElementById('page');
+const get = (path, sc) => path === 'true' ? true : path === 'false' ? false : path.split('.').reduce((o, k) => o == null ? o : o[k], sc);
+const fill = (t, sc) => { const m = t.match(/^\{\{([\w.]+)\}\}$/); return m ? get(m[1], sc) : t.replace(/\{\{([\w.]+)\}\}/g, (_, p) => get(p, sc) ?? ''); };
+function make(node, sc, out) {
+  if (node.nodeType === 3) { out.appendChild(document.createTextNode(fill(node.data, sc) ?? '')); return; }
+  if (node.nodeType !== 1) return;
+  const tag = node.localName;
+  if (tag === 'sc-for') { (fill(node.getAttribute('list'), sc) || []).forEach((it) => node.childNodes.forEach((c) => make(c, { ...sc, [node.getAttribute('as')]: it }, out))); return; }
+  if (node.hasAttribute('data-for') && !sc._row) { fill(node.getAttribute('data-for'), sc).forEach((it) => make(node, { ...sc, _row: 1, [node.getAttribute('data-as')]: it }, out)); return; }
+  if (tag === 'sc-if') { if (fill(node.getAttribute('value'), sc)) node.childNodes.forEach((c) => make(c, sc, out)); return; }
+  const el = document.createElementNS(node.namespaceURI, tag); el._h = {};
+  for (const a of node.attributes) { const v = fill(a.value, sc); if (typeof v === 'function') el._h[a.name] = v; else el.setAttribute(a.name, String(v ?? '')); }
+  node.childNodes.forEach((c) => make(c, sc, el)); out.appendChild(el);
+}
+function sync(a, b) {
+  const A = [...a.childNodes], B = [...b.childNodes];
+  B.forEach((n, i) => { const o = A[i];
+    if (!o) return a.appendChild(n);
+    if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) return a.replaceChild(n, o);
+    if (n.nodeType === 3) { if (o.data !== n.data) o.data = n.data; return; }
+    if (n.nodeType !== 1) return;
+    for (const t of n.attributes) if (o.getAttribute(t.name) !== t.value) o.setAttribute(t.name, t.value);
+    for (const t of [...o.attributes]) if (!n.hasAttribute(t.name)) o.removeAttribute(t.name);
+    o._h = n._h; if (o.localName === 'input' && o.value !== n.getAttribute('value')) o.value = n.getAttribute('value');
+    sync(o, n); });
+  A.slice(B.length).forEach((n) => n.remove());
+}
+function draw() { const f = document.createDocumentFragment(), v = app.renderVals(); tpl.content.childNodes.forEach((c) => make(c, v, f)); sync(root, f); root.querySelectorAll('[aria-current], section, div').forEach((e) => e._h && e._h.ref && e._h.ref(e)); }
+[['click', 'onclick'], ['input', 'onchange'], ['mousemove', 'onmousemove']].forEach(([ev, k]) => root.addEventListener(ev, (e) => { for (let n = e.target; n && n !== root; n = n.parentNode) if (n._h && n._h[k]) return n._h[k]({ target: e.target, clientX: e.clientX, clientY: e.clientY }); }));
+draw();
+</script></body></html>
