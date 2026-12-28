@@ -39,3 +39,19 @@ export function useCompareDerived(): { state: 'loading' } | ({ state: 'ready' } 
   }, []);
   return value ? { state: 'ready', ...value } : { state: 'loading' };
 }
+
+export type CompareIndex = NonNullable<CompareDerived['index']>;
+
+let indexPending: Promise<CompareIndex | null> | null = null;
+let indexAt = 0;
+/** The compare index alone, for the search box at the top of every page: read once it is first used, kept for ten minutes. */
+export function loadCompareIndex(): Promise<CompareIndex | null> {
+  if (!indexPending || Date.now() - indexAt > 10 * 60_000) {
+    indexAt = Date.now();
+    indexPending = read(COMPARE_INDEX_FILE, decodeCompareIndex).then(index => {
+      if (!index) indexPending = null; // a failed read is tried again next time
+      return index;
+    });
+  }
+  return indexPending;
+}

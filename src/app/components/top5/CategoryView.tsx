@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { NoCurrentData } from '../NoCurrentData';
 import { RankedCards } from './RankedCards';
 import { TopList } from './TopList';
@@ -51,15 +52,15 @@ export function CategoryView({ category: baseCategory, data, title }: {
   return (
     <div>
       <div
-        className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 rounded-xl border px-4 py-4 sm:px-5"
-        style={{ backgroundColor: withAlpha(category.colour, 0.09), borderColor: withAlpha(category.colour, 0.35) }}
+        className="t5-card t5-card-stage t5-glow mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 px-4 py-4 sm:px-6"
+        style={{ '--glow': withAlpha(category.colour, 0.2), borderColor: withAlpha(category.colour, 0.35) } as CSSProperties}
       >
         <div>
           <p className="text-xs font-bold uppercase tracking-widest" style={{ color: category.colour }}>
             {category.label}
           </p>
           {/* The home page has no other heading; a competition's page already has its own h1 (the competition's name). */}
-          <Heading className="text-display text-xl text-white">{title ?? t('categoryView.title', { category: category.label })}</Heading>
+          <Heading className="text-display t5-title text-white">{title ?? t('categoryView.title', { category: category.label })}</Heading>
         </div>
         <LastUpdated time={lastUpdated} />
       </div>

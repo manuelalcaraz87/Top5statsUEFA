@@ -89,7 +89,7 @@ function CategorySection({ id, file: category, data }: { id: CategoryId; file: s
   const champions = data?.categories?.[category]?.['champions-league'] ?? null;
   const rules = data?.rulesVersion === '3.0' || data?.rulesVersion === '2.5' ? data.rulesVersion : '3.1';
   return (
-    <section className="border-t border-gray-800 pt-4 first:border-t-0 first:pt-0" aria-labelledby={`how-${id}`} data-category={id}>
+    <section className="border-t border-[#2a2e35] pt-4 first:border-t-0 first:pt-0" aria-labelledby={`how-${id}`} data-category={id}>
       <h3 id={`how-${id}`} className="text-display flex items-center gap-2 text-base text-white">
         <span aria-hidden="true" className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: colour }} />
         {label}
@@ -115,8 +115,8 @@ const HISTORY = [
 
 function Section({ id, heading, children }: { id: string; heading: string; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={`how-${id}`} className="mt-8 rounded-xl border border-[#2a2c33] bg-[#16181d] p-4 sm:p-6" data-section={id}>
-      <h2 id={`how-${id}`} className="text-display mb-3 text-lg text-white">{heading}</h2>
+    <section aria-labelledby={`how-${id}`} className="mt-8 t5-card p-4 sm:p-6" data-section={id}>
+      <h2 id={`how-${id}`} className="text-display mb-3 t5-h2 text-white">{heading}</h2>
       {children}
     </section>
   );
@@ -129,7 +129,7 @@ export function HowItWorksPage() {
   const language = pageLanguage();
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6" data-how-it-works>
-      <h1 className="text-display text-2xl text-white sm:text-3xl">{t('howItWorksPage.heading')}</h1>
+      <h1 className="text-display t5-title text-white">{t('howItWorksPage.heading')}</h1>
       <p className="mt-2 text-gray-300">{t('howItWorksPage.lead')}</p>
 
       <Section id="what" heading={t('howItWorksPage.whatIs.heading')}>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
   MAX_NAMES, MIN_NAMES, COMPARE_CATEGORIES, clubFits, columnOf, kindOfCategory, mixedRules, parseCompareSearch, playerFits, validNames, writeCompareSearch,
@@ -108,10 +108,11 @@ export function ComparePage() {
 
   if (indexState === 'error' || failed) return <LoadError onRetry={() => setAttempt(a => a + 1)} />;
 
-  const choose = (button: string, on: boolean, colour: string) => ({
+  const choose = (button: string, on: boolean, colour?: string) => ({
     'aria-pressed': on,
-    className: 'min-h-[44px] rounded-lg border px-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70',
-    style: { borderColor: on ? colour : '#2a2c33', backgroundColor: on ? withAlpha(colour, 0.22) : 'transparent' },
+    // A category is a key filled with its colour; a competition is a pill.
+    className: colour ? 't5-key text-display' : 't5-pill',
+    style: colour ? ({ '--key': colour } as CSSProperties) : undefined,
     'data-choice': button,
   });
 
@@ -121,9 +122,9 @@ export function ComparePage() {
   return (
     // With names in the address a comparison is on its way (it is longer than a screen): while the names are being read the room
     // of a screen is held, so the footer stays below the fold and does not jump when the comparison arrives.
-    <main className={`mx-auto max-w-[1800px] px-4 py-5 sm:px-6 lg:px-8 ${names.length > 0 && !settled ? 'min-h-[100svh]' : ''}`}>
+    <main className={`t5-wrap py-5 ${names.length > 0 && !settled ? 'min-h-[100svh]' : ''}`}>
       <header className="mb-4">
-        <h1 className="text-display text-3xl text-white sm:text-4xl">{t('comparePage.heading')}</h1>
+        <h1 className="text-display t5-title text-white">{t('comparePage.heading')}</h1>
         <p className="mt-2 max-w-3xl text-sm text-gray-300">{t('comparePage.intro')}</p>
       </header>
 
@@ -140,7 +141,7 @@ export function ComparePage() {
         </div>
         <div role="group" aria-label={t('comparePage.competitionLabel')} className="mt-3 flex flex-wrap gap-2">
           {VIEWS.map(v => (
-            <button key={v} type="button" onClick={() => v !== view && go({ category, view: v, names: valid })} {...choose(v, v === view, cat.colour)}>
+            <button key={v} type="button" onClick={() => v !== view && go({ category, view: v, names: valid })} {...choose(v, v === view)}>
               {viewName(v)}
             </button>
           ))}
@@ -162,14 +163,14 @@ export function ComparePage() {
         {valid.length > 0 && (
           <ul aria-label={t('comparePage.chips.label')} className="mt-3 flex flex-wrap gap-2">
             {valid.map((addressName, i) => (
-              <li key={addressName} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border-2 bg-[#0f1115] pl-3 text-sm font-semibold text-white" style={{ borderColor: seriesStyle(i).colour }}>
+              <li key={addressName} className="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-[22px] border-2 bg-[#0b0c0e] pl-4 text-sm font-semibold text-white" style={{ borderColor: seriesStyle(i).colour }}>
                 <LineSample style={seriesStyle(i)} width={26} />
                 {nameOf(addressName)}
                 <button
                   type="button"
                   aria-label={t('comparePage.chips.remove', { name: nameOf(addressName) })}
                   onClick={() => { refocus.current = true; setMessage(t('comparePage.chips.removed', { name: nameOf(addressName) })); go({ category, view, names: valid.filter(n => n !== addressName) }); if (valid.length < MAX_NAMES) searchInput.current?.focus(); }}
-                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r-md text-base text-gray-200 hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r-[20px] text-base text-gray-200 hover:bg-white/10 hover:text-white"
                 >
                   <span aria-hidden="true">✕</span>
                 </button>
@@ -191,7 +192,7 @@ export function ComparePage() {
                   aria-label={t('compare.theseLabel', { number: n })}
                   data-top={n}
                   onClick={() => go({ category, view, names: topList.slice(0, n) })}
-                  className="min-h-[44px] rounded-lg border border-[#3a3d46] px-4 text-sm font-semibold text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                  className="t5-btn"
                 >
                   {t('comparePage.suggest.button', { number: n })}
                 </button>
@@ -201,12 +202,13 @@ export function ComparePage() {
         )}
       </section>
 
-      {(indexState === 'loading' || (pending && valid.length === 0 && names.length > 0)) && <NoCurrentData loading />}
+      {/* With no names yet, the box also holds the room the suggestions and the prompt will take, so the footer does not move. */}
+      {(indexState === 'loading' || (pending && valid.length === 0 && names.length > 0)) && <div className={names.length === 0 ? 'min-h-[104px]' : undefined}><NoCurrentData loading /></div>}
 
       {settled && valid.length < MIN_NAMES && <p className="text-sm text-gray-300" data-compare-prompt>{t('comparePage.prompt')}</p>}
 
       {settled && chosen.length >= MIN_NAMES && mixed && (
-        <div role="status" className="rounded-xl border border-[#3a3d46] bg-[#1b1d23] p-4 text-sm text-gray-100" data-compare-mixed>{t('comparePage.mixed')}</div>
+        <div role="status" className="t5-card p-4 text-sm text-gray-100" data-compare-mixed>{t('comparePage.mixed')}</div>
       )}
 
       {showComparison && (
@@ -217,7 +219,7 @@ export function ComparePage() {
               <CompareSpider chosen={chosen} category={category} view={view} noun={cat.noun} />
               <CompareTable chosen={chosen} category={category} view={view} v31={v31} />
               <section className={`${CARD} mb-4 min-w-0`} aria-labelledby="compare-chart-heading">
-                <h2 id="compare-chart-heading" className="text-display mb-3 text-base text-white">{t('comparePage.chart.heading')}</h2>
+                <h2 id="compare-chart-heading" className="text-display mb-3 t5-h2 text-white">{t('comparePage.chart.heading')}</h2>
                 <Legend chosen={withData} />
                 <CompareChart series={withData.map(c => ({ key: c.column.addressName, name: c.column.name, style: seriesStyle(c.index), history: c.column.history }))} roleNoun={cat.noun} />
               </section>

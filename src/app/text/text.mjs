@@ -2,7 +2,7 @@
 // the app, the page-writing script and the checks can all import it.
 //
 //   t('matchCard.today', { time: '20:00' })   -> "Today 20:00"
-//   t('matchStrip.previousInGroup', { league: 'La Liga', count: 3 })   -> plural form for count
+//   t('liveStrip.more', { count: 3 })                   -> a placeholder filled by number
 //
 // A text is a string, or an object with plural forms (one / other / ...) chosen
 // by `count` (or by `ordinal` for 1st, 2nd, 3rd). {name} marks a placeholder.

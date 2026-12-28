@@ -8,7 +8,7 @@ html.js .sp { display: none; }
 
 .sp { min-height: 100vh; background: #0d0d0d; color: #e5e7eb; font-size: 1rem; line-height: 1.5; }
 .sp a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
-.sp a:focus-visible { outline: 2px solid rgb(255 255 255 / 0.7); outline-offset: 2px; }
+.sp a:focus-visible, .sp summary:focus-visible { outline: 2px solid #f1f5f9; outline-offset: 3px; }
 .sp ul, .sp ol { margin: 0; padding-left: 1.25rem; }
 .sp h1, .sp h2, .sp h3 { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: #fff; line-height: 1.15; }
 .sp h1 { margin: 0 0 0.5rem; font-size: 2rem; }
@@ -16,30 +16,35 @@ html.js .sp { display: none; }
 .sp h3 { margin: 1.25rem 0 0.5rem; font-size: 1rem; }
 .sp p { margin: 0.5rem 0; }
 
-.sp-header { padding: 0.75rem 1rem; background: #1a1a1a; border-bottom: 1px solid #1f2937; }
+.sp-header, .sp-main, .sp-footer { padding-top: 1.25rem; padding-bottom: 1.25rem; border-top: 1px solid #2a2e35; color: #a9b5c6; font-size: 0.8125rem; line-height: 1.6; }
+.sp-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.625rem; padding-top: 1rem; }
 .sp-brand { margin: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; font-size: 1.5rem; text-transform: uppercase; letter-spacing: 0.03em; }
-.sp-brand a { text-decoration: none; }
-.sp-nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0.5rem 0 0; padding: 0; list-style: none; font-size: 0.875rem; }
-.sp-nav a { display: inline-block; padding: 0.25rem 0; }
-.sp-nav a[aria-current='page'] { box-shadow: inset 0 -2px 0 #c41e3a; }
-.sp-lang { margin: 0.5rem 0 0; font-size: 0.875rem; }
+.sp-brand a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: none; }
+.sp-lang { margin: 0; font-size: 0.875rem; }
+.sp-lang a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.sp-nav { flex: 1 1 100%; border-block: 1px solid #2a2a2a; font-size: clamp(12px, 3.6vw, 15px); font-weight: 500; }
+.sp .sp-nav ul { display: flex; flex-wrap: wrap; column-gap: clamp(8px, calc(5vw - 30px), 32px); margin: 0; padding: 0; list-style: none; }
+.sp .sp-nav a { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; min-width: 2.75rem; color: #f1f5f9; text-decoration: none; white-space: nowrap; }
+@media (max-width: 359.98px) { .sp .sp-nav ul { column-gap: 4px; } .sp .sp-nav { font-size: 11px; margin-inline: -6px; } }
+.sp .sp-nav a[aria-current] { box-shadow: inset 0 -3px 0 #c41e3a; }
 
-.sp-main { max-width: 56rem; margin: 0 auto; padding: 1.5rem 1rem 2rem; }
+.sp-main { padding-top: 1.5rem; padding-bottom: 2rem; }
+.sp h1 { font-size: clamp(34px, 4.6vw, 58px); line-height: 0.98; text-wrap: balance; }
 .sp-lead { color: #d1d5db; }
-.sp-note { padding: 0.75rem 1rem; border: 1px solid #3a3d46; border-radius: 0.75rem; background: #1b1d23; }
+.sp-note { padding: 0.75rem 1rem; background: linear-gradient(180deg, #20242b, #15171b); border: 1px solid #2a2e35; border-radius: 20px; }
 
 .sp-table { width: 100%; margin: 0.5rem 0; border-collapse: collapse; font-size: 0.875rem; }
 .sp-table caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.sp-table th, .sp-table td { padding: 0.5rem 0.5rem 0.5rem 0; border-bottom: 1px solid #2a2c33; text-align: left; vertical-align: top; font-weight: 400; }
-.sp-table thead th { color: #9ca3af; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+.sp-table th, .sp-table td { padding: 0.5rem 0.5rem 0.5rem 0; border-bottom: 1px solid #2a2e35; text-align: left; vertical-align: top; font-weight: 400; }
+.sp-table thead th { color: #a9b5c6; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
 .sp-table tbody th { font-weight: 600; }
 .sp-table .sp-rank, .sp-table .sp-score { font-variant-numeric: tabular-nums; }
 .sp-table .sp-score { color: #f4c95d; font-weight: 700; }
 .sp-table .sp-first { color: #f4c95d; font-weight: 700; }
 
 .sp-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.75rem; margin: 0; }
-.sp-stats > div { padding: 0.75rem; border: 1px solid #2a2c33; border-radius: 0.75rem; background: #16181d; }
-.sp-stats dt { color: #9ca3af; font-size: 0.6875rem; line-height: 1.25; }
+.sp-stats > div { padding: 0.75rem; background: linear-gradient(180deg, #20242b, #15171b); border: 1px solid #2a2e35; border-radius: 20px; }
+.sp-stats dt { color: #a9b5c6; font-size: 0.6875rem; line-height: 1.25; }
 .sp-stats dd { margin: 0.25rem 0 0; color: #fff; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sp-main dl:not(.sp-stats) dt { margin-top: 1rem; color: #fff; font-weight: 700; }
 .sp-main dl:not(.sp-stats) dd { margin: 0.25rem 0 0; color: #d1d5db; }
@@ -48,12 +53,12 @@ html.js .sp { display: none; }
 .sp-main section > ul { columns: 1; }
 @media (min-width: 40rem) { .sp-main section > ul.sp-columns, .sp-directory ul { columns: 2; } }
 
-.sp-footer { max-width: 56rem; margin: 0 auto; padding: 1.25rem 1rem; border-top: 1px solid #1f2937; color: #94a3b8; font-size: 0.75rem; line-height: 1.6; }
-.sp-footer a { color: #94a3b8; }
+.sp-footer { padding-top: 1.25rem; padding-bottom: 1.25rem; border-top: 1px solid #2a2e35; color: #a9b5c6; font-size: 0.8125rem; line-height: 1.6; }
+.sp-footer a { color: #a9b5c6; }
 
 /* The closed tables ("Show top 20", "Show all clubs"): a button-like summary, and a table that scrolls sideways inside its own box. */
 .sp-disclosure { margin: 1rem 0; }
-.sp-disclosure > summary { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; border: 1px solid #3a3d46; border-radius: 0.5rem; background: #16181d; color: #fff; font-size: 0.875rem; font-weight: 600; cursor: pointer; list-style: none; }
+.sp-disclosure > summary { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; border: 1px solid #3a414b; border-radius: 13px; background: #262b33; color: #f1f5f9; font-size: 0.875rem; font-weight: 600; cursor: pointer; list-style: none; }
 .sp-disclosure > summary::-webkit-details-marker { display: none; }
 .sp-scroll { position: relative; margin: 1rem 0 0; overflow-x: auto; }
 .sp-scroll .sp-table { min-width: 48rem; margin: 0; }

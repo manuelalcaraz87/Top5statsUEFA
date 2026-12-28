@@ -18,7 +18,7 @@ const TRACK = '#2d2f36';
 
 function Panel({ title, children, live = false }: { title: string; children: ReactNode; live?: boolean }) {
   return (
-    <section aria-live={live ? 'polite' : undefined} className="rounded-xl border border-[#2a2c33] bg-[#16181d] p-4">
+    <section aria-live={live ? 'polite' : undefined} className="t5-card p-4">
       <h4 className="text-display mb-3 text-sm text-white">{title}</h4>
       {children}
     </section>
@@ -163,11 +163,11 @@ function EntryChips({ entries, chosenIndex, onChoose, colour }: { entries: Top5E
             aria-pressed={on}
             onClick={() => onChoose(entry.key)}
             title={entry.name}
-            className="inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-full border-2 px-3 text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            className="inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-full border-2 px-3 text-sm text-white"
             style={{ borderColor: on ? colour : '#3a3d46', backgroundColor: on ? withAlpha(colour, 0.22) : 'transparent', fontWeight: on ? 700 : 400 }}
           >
-            {on && <span aria-hidden="true" style={{ color: colour }}>✓</span>}
-            <span className="truncate">{entry.name}</span>
+            {on && <span aria-hidden="true">✓</span>}
+            <span className="min-w-0 break-words text-left">{entry.name}</span>
           </button>
         );
       })}
@@ -199,7 +199,7 @@ export function WhyPanel({ entries, chosenIndex, onChoose, category }: { entries
         <>
           <SpiderGraph entries={entries} chosenIndex={chosenIndex} ingredients={ingredients} list={list} colour={category.colour} max={max} />
           <EntryChips entries={entries} chosenIndex={chosenIndex} onChoose={onChoose} colour={category.colour} />
-          <ul className="mt-4 space-y-1.5 border-t border-[#2a2c33] pt-3">
+          <ul className="mt-4 space-y-1.5 border-t border-[#2a2e35] pt-3">
             {ingredients.map((item, i) => (
               <li key={item.key} className="flex items-baseline gap-2 text-sm">
                 <SpokeNumber n={i + 1} />
@@ -222,7 +222,7 @@ export function WhyPanel({ entries, chosenIndex, onChoose, category }: { entries
         </>
       )}
       {hasAdjustment && (
-        <p className="mt-3 flex items-baseline justify-between gap-3 border-t border-[#2a2c33] pt-3 text-sm">
+        <p className="mt-3 flex items-baseline justify-between gap-3 border-t border-[#2a2e35] pt-3 text-sm">
           <span className="text-gray-100">{t('whyPanel.adjustment')}</span>
           <span className="font-bold tabular-nums text-white">{signed(entry.clAdjustment as number)}</span>
         </p>

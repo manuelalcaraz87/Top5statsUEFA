@@ -1,14 +1,14 @@
 import { useEffect } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
-import { addressPath, infoPageInfo, infoPath, pageInfo, parseAddress, parseEntityAddress, parseInfoAddress, LEAGUE_ADDRESSES } from './data/addresses.mjs';
+import { infoPageInfo, infoPath, pageInfo, parseAddress, parseEntityAddress, parseInfoAddress } from './data/addresses.mjs';
 import { SiteLogo } from './components/SiteLogo';
+import { SiteHeader } from './components/SiteHeader';
 import { MatchesSection } from './components/MatchesSection';
 import { TopStatsSection } from './components/TopStatsSection';
-import { LeagueBadge } from './components/LeagueBadge';
 import { LeaguePage } from './components/LeaguePage';
 import { PlayerPage } from './components/player/PlayerPage';
 import { ClubPage } from './components/player/ClubPage';
-import { LanguageOffer, LanguageSwitch } from './components/LanguageSwitch';
+import { LanguageOffer } from './components/LanguageSwitch';
 import { HowItWorksPage } from './components/HowItWorksPage';
 import { DirectoryPage } from './components/DirectoryPage';
 import { ComparePage } from './components/compare/ComparePage';
@@ -24,26 +24,28 @@ const leagues = ['la-liga', 'epl', 'serie-a', 'bundesliga', 'ligue-1', 'ucl'].ma
   accentColor: '#94a3b8',
 }));
 
+const FOOTER_LINK = 'inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2 hover:text-white sm:min-h-0';
+
 function SiteFooter({ showLink = false }: { showLink?: boolean }) {
   return (
-    <footer className="border-t border-gray-800 bg-[#0d0d0d] px-4 py-5 sm:px-6 lg:px-8">
-      <p className="mx-auto max-w-[1800px] text-center text-xs leading-relaxed text-[#94a3b8]">
-        {t('footer.notice')}
-      </p>
-      {showLink && (
-        <p className="mx-auto mt-3 flex max-w-[1800px] flex-wrap items-center justify-center gap-x-6 text-center text-xs text-[#94a3b8]">
-          <HowItWorksLink textKey="footer.howItWorks" />
-          <Link to={infoPath('compare')} data-compare-link className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:min-h-0">
-            {t('footer.compare')}
-          </Link>
-          <Link to={infoPath('players')} data-directory-link className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:min-h-0">
-            {t('footer.players')}
-          </Link>
-          <Link to={infoPath('allClubs')} data-directory-link className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:min-h-0">
-            {t('footer.allClubs')}
-          </Link>
-        </p>
-      )}
+    <footer className="mt-6 border-t border-[#2a2e35] py-5">
+      <div className="t5-wrap text-[13px] leading-relaxed text-[#a9b5c6]">
+        <p>{t('footer.notice')}</p>
+        {showLink && (
+          <p className="mt-3 flex flex-wrap items-center gap-x-6">
+            <HowItWorksLink textKey="footer.howItWorks" />
+            <Link to={infoPath('compare')} data-compare-link className={FOOTER_LINK}>
+              {t('footer.compare')}
+            </Link>
+            <Link to={infoPath('players')} data-directory-link className={FOOTER_LINK}>
+              {t('footer.players')}
+            </Link>
+            <Link to={infoPath('allClubs')} data-directory-link className={FOOTER_LINK}>
+              {t('footer.allClubs')}
+            </Link>
+          </p>
+        )}
+      </div>
     </footer>
   );
 }
@@ -77,7 +79,7 @@ export default function App() {
 
         <div className="relative z-10 flex min-h-screen flex-col">
         <div className="flex flex-1 items-center justify-center px-6 py-12">
-          <div className="max-w-2xl rounded-3xl border border-white/10 bg-black/35 p-8 text-center shadow-2xl backdrop-blur-sm sm:p-12">
+          <div className="t5-card t5-card-stage max-w-2xl p-8 text-center sm:p-12">
             <div className="mb-6 inline-flex items-center gap-3 rounded-full border border-white/20 bg-white/5 px-4 py-2 text-sm font-semibold uppercase tracking-[0.2em] text-[#94a3b8]">
               <SiteLogo size={20} />
               {t('underConstruction.badge')}
@@ -102,59 +104,10 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#0d0d0d]">
-      {/* Top Navigation Bar - Black Theme */}
-      <nav className="bg-[#1a1a1a] shadow-lg border-b border-gray-800">
-        <div className="max-w-[1800px] mx-auto">
-          <div className="flex items-center">
-            {/* Site name (Home) */}
-            <Link
-              to="/"
-              className={`px-6 py-4 flex items-center gap-2 transition-colors border-r border-gray-800 ${
-                activeView === 'home' && !onCompare
-                  ? 'bg-[#c41e3a] hover:bg-[#a01829]'
-                  : 'bg-black hover:bg-gray-900'
-              }`}
-            >
-              <SiteLogo size={28} />
-              <span className="text-display text-white">
-                TOP<span style={{ color: '#f4c95d' }}>5</span>STATS
-              </span>
-            </Link>
-
-            {/* League Tabs */}
-            <div className="flex flex-1 overflow-x-auto scrollbar-hide">
-              {leagues.map((league) => (
-                <Link
-                  key={league.id}
-                  to={addressPath(LEAGUE_ADDRESSES.find(a => a.code === league.id)!.slug)}
-                  className={`px-4 py-3 text-white whitespace-nowrap transition-colors border-r border-gray-800 flex items-center gap-2 relative ${
-                    selectedLeague.id === league.id && activeView === 'league'
-                      ? 'bg-[#1e1e1e]'
-                      : 'hover:bg-[#252525]'
-                  }`}
-                  style={selectedLeague.id === league.id && activeView === 'league'
-                    ? { boxShadow: `inset 0 -2px 0 ${league.color}` }
-                    : undefined
-                  }
-                >
-                  <LeagueBadge league={league.id} size={24} />
-                  <span>{t(`leagues.${league.id}.name`)}</span>
-                </Link>
-              ))}
-              <Link
-                to={infoPath('compare')}
-                data-nav-compare
-                aria-current={onCompare ? 'page' : undefined}
-                className={`px-4 py-3 text-white whitespace-nowrap transition-colors border-l border-r border-gray-800 flex items-center ${onCompare ? 'bg-[#c41e3a] hover:bg-[#a01829]' : 'hover:bg-[#252525]'}`}
-              >
-                {t('compare.nav')}
-              </Link>
-            </div>
-
-            <LanguageSwitch />
-          </div>
-        </div>
-      </nav>
+      <SiteHeader
+        current={onCompare ? 'compare' : address ? (address.league?.code ?? 'home') : ''}
+        exact={onCompare || address?.tab.id === 'top5'}
+      />
 
       <LanguageOffer />
 
@@ -165,18 +118,18 @@ export default function App() {
         entity.kind === 'player' ? <PlayerPage key={entity.addressName} addressName={entity.addressName} /> : <ClubPage key={entity.addressName} addressName={entity.addressName} />
       ) : (
       <>
-      {/* Match strip: at the top of every page (home and every league page) */}
       <RulesNote />
-      <MatchesSection onlyLeagueId={activeView === 'league' ? selectedLeague.id : undefined} />
-
-      {activeView === 'home' ? (
-        /* Main Stats (social feed hidden pending redesign) */
-        <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <TopStatsSection tab={address!.tab.id} />
-        </div>
-      ) : (
-        <LeaguePage league={selectedLeague} tab={address!.tab.id} />
-      )}
+      {/* The matches, with the page's ranking inside: above it on a wide screen, below it on a phone. */}
+      <MatchesSection onlyLeagueId={activeView === 'league' ? selectedLeague.id : undefined}>
+        {activeView === 'home' ? (
+          /* Main Stats (social feed hidden pending redesign) */
+          <div className="t5-wrap py-6">
+            <TopStatsSection tab={address!.tab.id} />
+          </div>
+        ) : (
+          <LeaguePage league={selectedLeague} tab={address!.tab.id} />
+        )}
+      </MatchesSection>
       </>
       )}
 

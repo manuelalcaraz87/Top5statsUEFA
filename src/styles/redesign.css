@@ -1,0 +1,100 @@
+/* The site's shared look, in one place (the approved redesign, design-reference/README.md): colour tokens and the few shared
+   parts every page is built from. Component files use these classes and add only layout (spacing, grids) of their own.
+   Gold is only for the logo, rank 1 and the Top5 Score; crimson only for the current page in the top menu. */
+
+:root {
+  --t5-page: #0d0d0d;
+  --t5-card-top: #20242b;
+  --t5-card-bottom: #15171b;
+  --t5-line: #2a2e35;
+  --t5-line-strong: #3a414b;
+  --t5-raised: #262b33;
+  --t5-raised-hover: #2e343e;
+  --t5-inner: #16181d; /* solid ground inside a card: tables (their fixed columns must be opaque) and tiles */
+  --t5-well: #0b0c0e;
+  --t5-text: #f1f5f9;
+  --t5-text-2: #a9b5c6;
+  --t5-text-3: #c3cedb;
+  --t5-muted: #94a3b8; /* nothing darker than this is used for text */
+  --t5-crimson: #c41e3a;
+  --t5-card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 18px 40px -18px #000, 0 2px 4px rgb(0 0 0 / 0.5);
+}
+
+html, body { background-color: var(--t5-page); }
+
+/* One focus ring everywhere. Not in a layer, so it wins over any utility class. */
+:focus-visible { outline: 2px solid var(--t5-text); outline-offset: 3px; }
+/* Inside a box that scrolls (a table, a row of cards) a ring outside the element would be cut: draw it just inside. */
+.t5-focus-in:focus-visible, .t5-scroll :focus-visible, .t5-table-box:focus-visible { outline-offset: -2px; }
+
+/* A player's or club's name (or a breadcrumb) as a link: on a phone it is tall and wide enough to tap.
+   Not in a layer, so a utility such as min-w-0 cannot shrink it. */
+@media (max-width: 699.98px) { .t5-name { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; } }
+
+@layer components {
+  /* The frame: every page's content sits in the same column. */
+  .t5-wrap { width: 100%; max-width: 1280px; margin-inline: auto; padding-inline: clamp(14px, 3vw, 40px); }
+
+  /* The raised card. */
+  .t5-card { background: linear-gradient(180deg, var(--t5-card-top), var(--t5-card-bottom)); border: 1px solid var(--t5-line); border-radius: 20px; box-shadow: var(--t5-card-shadow); }
+  /* The two "stage" cards: a page's main heading block and what sits beside it. */
+  .t5-card-stage { border-radius: 26px; }
+  /* A card with a soft light from above, in the colour given by --glow (a category colour). */
+  .t5-glow { background: radial-gradient(420px 260px at 22% 0%, var(--glow, transparent), transparent 72%), #111316; }
+  /* A smaller box inside a card. */
+  .t5-tile { background: var(--t5-inner); border: 1px solid var(--t5-line); border-radius: 14px; }
+  /* A sunken box (last match, a note inside a card). */
+  .t5-well { background: var(--t5-well); border-radius: 14px; box-shadow: inset 0 2px 6px #000; }
+  /* A box that holds a wide table and scrolls sideways inside itself. */
+  .t5-table-box { position: relative; overflow-x: auto; background: var(--t5-inner); border: 1px solid var(--t5-line); border-radius: 14px; }
+
+  /* Condensed uppercase headings (with .text-display, which carries the font). */
+  .t5-title { font-size: clamp(34px, 4.6vw, 58px); line-height: 0.98; text-wrap: balance; }
+  .t5-h2 { font-size: 24px; line-height: 1.1; }
+
+  /* Buttons: secondary (raised, dark) and primary (light). */
+  .t5-btn, .t5-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; padding: 0 18px; border-radius: 13px; font-size: 14px; font-weight: 600; line-height: 1.25; text-align: center; text-decoration: none; cursor: pointer; }
+  .t5-btn { border: 1px solid var(--t5-line-strong); background: var(--t5-raised); color: var(--t5-text); }
+  .t5-btn:hover { background: var(--t5-raised-hover); }
+  .t5-btn-primary { border: 1px solid transparent; background: var(--t5-text); color: #0d0d0d; box-shadow: 0 3px 0 var(--t5-muted); }
+  .t5-btn-primary:hover { background: #fff; }
+  .t5-btn:active, .t5-btn-primary:active, .t5-key:active { transform: translateY(2px); box-shadow: none; }
+  .t5-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+  /* A square button holding one icon (the arrows). */
+  .t5-btn-icon { width: 44px; padding: 0; }
+
+  /* Pills: one choice of several (a competition, a league). The chosen one is light. */
+  .t5-pill { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #343941; background: #1c1f25; color: var(--t5-text); font-size: 14px; font-weight: 500; line-height: 1.25; cursor: pointer; }
+  .t5-pill:hover { border-color: #4a525e; background: var(--t5-raised); }
+  .t5-pill[aria-pressed='true'] { border-color: transparent; background: var(--t5-text); color: #0d0d0d; font-weight: 600; }
+
+  /* A sunken switch with two or three choices. */
+  .t5-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: 26px; background: #0a0b0c; box-shadow: inset 0 2px 5px #000; }
+  .t5-seg > button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: transparent; color: var(--t5-text); font-size: 14px; font-weight: 500; cursor: pointer; }
+  .t5-seg > button[aria-pressed='true'] { background: var(--t5-text); color: #0d0d0d; font-weight: 600; }
+
+  /* Category keys (tabs and category choices): condensed capitals; the chosen one is filled with its category colour (--key). */
+  .t5-key { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; padding: 0 clamp(11px, 1.4vw, 18px); border-radius: 13px; border: 1px solid var(--t5-line-strong); background: var(--t5-raised); color: var(--t5-text); font-size: clamp(16px, 1.4vw, 18px); line-height: 1.2; text-decoration: none; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 3px 0 rgb(0 0 0 / 0.55); cursor: pointer; }
+  .t5-key:hover { background: var(--t5-raised-hover); color: var(--t5-text); }
+  .t5-key[aria-pressed='true'], .t5-key[aria-current='page'] { border-color: var(--key, var(--t5-text)); background: var(--key, var(--t5-text)); color: #0d0d0d; }
+
+  /* Inputs. */
+  .t5-input { width: 100%; box-sizing: border-box; height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #343941; background: #08090a; box-shadow: inset 0 2px 5px #000; color: var(--t5-text); font-size: 16px; }
+  .t5-input::placeholder { color: var(--t5-muted); }
+
+  /* A list that drops down over the page (search suggestions, small explanations). */
+  .t5-popover { border: 1px solid var(--t5-line-strong); border-radius: 16px; background: var(--t5-card-bottom); box-shadow: 0 18px 40px -12px #000; }
+
+  /* A link in running text, on its own line: tall enough to tap. */
+  .t5-link { text-decoration: underline; text-underline-offset: 2px; }
+
+  /* The top menu. It never scrolls: it wraps (two rows on a phone). */
+  .t5-menu { display: flex; flex-wrap: wrap; flex: 1 1 100%; column-gap: clamp(8px, calc(5vw - 30px), 32px); border-block: 1px solid #2a2a2a; font-size: clamp(12px, 3.6vw, 15px); font-weight: 500; }
+  .t5-menu > a { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; min-width: 44px; color: var(--t5-text); white-space: nowrap; text-decoration: none; }
+  @media (max-width: 359.98px) { .t5-menu { column-gap: 4px; font-size: 11px; margin-inline: -6px; } }
+  .t5-menu > a[aria-current] { box-shadow: inset 0 -3px 0 var(--t5-crimson); }
+
+  /* A row that scrolls sideways without a scroll bar. */
+  .t5-scroll { overflow-x: auto; scrollbar-width: none; }
+  .t5-scroll::-webkit-scrollbar { display: none; }
+}

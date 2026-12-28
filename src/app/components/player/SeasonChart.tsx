@@ -61,8 +61,8 @@ export function SeasonChart({ category, colour, roleNoun, history, matches, last
   const active: Choice = metric ? metric.id : 'score';
 
   return (
-    <section className="rounded-xl border border-[#2a2c33] bg-[#16181d] p-4" aria-labelledby="season-heading">
-      <h2 id="season-heading" className="text-display mb-3 text-base text-white">{t('playerPage.season.heading')}</h2>
+    <section className="t5-card p-4" aria-labelledby="season-heading">
+      <h2 id="season-heading" className="text-display mb-3 t5-h2 text-white">{t('playerPage.season.heading')}</h2>
       <div role="group" aria-label={t('playerPage.season.buttons')} className="mb-4 flex flex-wrap gap-2">
         {[...(hasScore ? [{ id: 'score', label: t('common.topScore') }] : []), ...metrics.map(m => ({ id: m.id, label: t(`playerPage.metric.${m.id}`) }))].map(b => {
           const on = b.id === active;
@@ -72,8 +72,7 @@ export function SeasonChart({ category, colour, roleNoun, history, matches, last
               type="button"
               aria-pressed={on}
               onClick={() => setChoice(b.id)}
-              className="min-h-[44px] rounded-lg border px-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-              style={{ borderColor: on ? colour : '#2a2c33', backgroundColor: on ? withAlpha(colour, 0.22) : 'transparent' }}
+              className="t5-pill"
             >
               {b.label}
             </button>
@@ -122,7 +121,7 @@ function ScoreLine({ history, colour, roleNoun, lastDay, subject }: { history: [
         <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-0 w-4 border-t border-dashed" style={{ borderColor: MUTED }} />90 · {t('playerPage.season.bestLine')}</span>
         <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-0 w-4 border-t border-dashed" style={{ borderColor: MUTED }} />50 · {t('playerPage.season.typicalLine', { role: roleNoun })}</span>
       </div>
-      <div ref={ref} className="w-full">
+      <div ref={ref} className="min-h-[250px] w-full">
         {width > 0 && (
           <svg width={w} height={HEIGHT} aria-hidden="true" className="block max-w-full">
             {[90, 50].map(v => (
@@ -246,7 +245,7 @@ function MatchBars({ metric, matches, colour, subject, leagueTotalOnly }: { metr
         {hasChampions && <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: clColour }} />{t('playerPage.chart.championsLeague')}</span>}
         <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-4" style={{ backgroundColor: LINE }} />{isPercent ? t('playerPage.chart.seasonSoFar') : t(leagueTotalOnly ? 'playerPage.chart.leagueTotal' : 'playerPage.chart.runningTotal')}</span>
       </div>
-      <div ref={ref} className="relative w-full" onPointerLeave={e => { if (e.pointerType === 'mouse') setShown(null); }}>
+      <div ref={ref} className="relative min-h-[250px] w-full" onPointerLeave={e => { if (e.pointerType === 'mouse') setShown(null); }}>
         {width > 0 && (
           <svg width={w} height={HEIGHT} aria-hidden="true" className="block max-w-full" onKeyDown={e => { if (e.key === 'Escape') setShown(null); }}>
             <line x1={left} x2={w - right} y1={HEIGHT - bottom} y2={HEIGHT - bottom} stroke={GRID} strokeWidth="1" />
@@ -280,7 +279,7 @@ function MatchBars({ metric, matches, colour, subject, leagueTotalOnly }: { metr
         )}
       </div>
       {/* The match details sit in a fixed line under the chart, never over it. */}
-      <div role="status" className="mt-2 min-h-[2.75rem] rounded-lg border border-[#2a2c33] bg-[#0f1115] px-3 py-2 text-xs leading-snug text-gray-100">
+      <div role="status" className="mt-2 min-h-[2.75rem] rounded-lg border border-[#2a2e35] bg-[#0b0c0e] px-3 py-2 text-xs leading-snug text-gray-100">
         {tip ? (
           <>
             <span className="font-semibold text-white">{formatWeekdayDate(lang, tip.match.kickoff)}</span>

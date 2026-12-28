@@ -49,9 +49,6 @@
     }
   },
   "static": {
-    "nav": {
-      "label": "Main navigation"
-    },
     "intro": {
       "home": "Top5Stats gives every club and every player in Europe's top five leagues and the Champions League a Top5 Score from 0 to 100. Here are the leaders in each category.",
       "league": "The leading clubs and players in {league} by Top5 Score, a number from 0 to 100 that is worked out the same way for every league.",
@@ -108,9 +105,18 @@
     "europe": "in Europe",
     "all": "in All competitions"
   },
+  "header": {
+    "menu": "Main menu",
+    "allEurope": "All Europe",
+    "search": "Find a player or club",
+    "clubRole": "Club"
+  },
+  "liveStrip": {
+    "more": "+{count} today",
+    "go": "Go to the matches"
+  },
   "languageSwitch": {
-    "name": "Español",
-    "short": "ES"
+    "name": "Español"
   },
   "languageOffer": {
     "message": "Do you prefer Spanish?",
@@ -151,12 +157,12 @@
     "goalkeepers": "Goalkeepers"
   },
   "leagues": {
-    "la-liga": { "name": "La Liga", "chip": "ESP" },
-    "epl": { "name": "Premier League", "chip": "ENG" },
-    "serie-a": { "name": "Serie A", "chip": "ITA" },
-    "bundesliga": { "name": "Bundesliga", "chip": "GER" },
-    "ligue-1": { "name": "Ligue 1", "chip": "FRA" },
-    "ucl": { "name": "Champions League", "chip": "EUR" }
+    "la-liga": { "name": "La Liga" },
+    "epl": { "name": "Premier League" },
+    "serie-a": { "name": "Serie A" },
+    "bundesliga": { "name": "Bundesliga" },
+    "ligue-1": { "name": "Ligue 1" },
+    "ucl": { "name": "Champions League" }
   },
   "categories": {
     "clubs": { "label": "Clubs", "leaderLabel": "Club", "noun": "club" },
@@ -287,38 +293,25 @@
     "noMatchesSoon": "No matches in the next few days",
     "noMatches": "No matches",
     "matchday": "Matchday {matchday}",
-    "jumpToCompetition": "Jump to a competition",
+    "filter": "Show one league",
+    "allLeagues": "All leagues",
     "cardsSideways": "Match cards, scroll sideways",
-    "leagueCardsSideways": "{league} match cards, scroll sideways",
     "groupLabel": "{league} matches",
-    "position": "{first} of {total}",
-    "positionRange": "{first}–{last} of {total}",
     "previousMatches": "Previous matches",
     "nextMatches": "Next matches",
-    "previousInGroup": {
-      "one": "Previous match, {league}",
-      "other": "Previous {count} matches, {league}"
-    },
-    "nextInGroup": {
-      "one": "Next match, {league}",
-      "other": "Next {count} matches, {league}"
-    },
     "refresh": "Refresh",
     "refreshLabel": "Refresh matches",
     "chip": {
-      "count": "{league} · {count}",
-      "loading": "{league} · …",
-      "error": "{league} · no current data",
-      "none": "{league} · no matches"
+      "count": "{league} · {count}"
     },
     "chipLabel": {
       "count": {
-        "one": "{league}, {count} match. Go to {league}",
-        "other": "{league}, {count} matches. Go to {league}"
+        "one": "{league}, {count} match. Show only {league}",
+        "other": "{league}, {count} matches. Show only {league}"
       },
-      "loading": "{league}, loading. Go to {league}",
-      "error": "{league}, no current data. Go to {league}",
-      "none": "{league}, no matches. Go to {league}"
+      "loading": "{league}, loading. Show only {league}",
+      "error": "{league}, no current data. Show only {league}",
+      "none": "{league}, no matches. Show only {league}"
     }
   },
   "matchCard": {
@@ -332,7 +325,8 @@
     "suspended": "Suspended",
     "postponed": "Postponed",
     "cancelled": "Cancelled",
-    "strengthTitle": "Strength {value} of 100"
+    "strengthTitle": "Strength {value} of 100",
+    "strength": "strength"
   },
   "live": {
     "halfTime": "Half time",

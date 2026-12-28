@@ -63,7 +63,7 @@ export function FewMatchesMark({ subject }: { subject: 'player' | 'club' }) {
         onMouseLeave={() => setOpen(false)}
         onFocus={show}
         onBlur={() => setOpen(false)}
-        className="relative inline-flex items-center whitespace-nowrap rounded-full border border-gray-500 px-1.5 py-px text-[10px] font-semibold leading-tight text-gray-200 before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] hover:border-gray-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-300"
+        className="relative inline-flex items-center whitespace-nowrap rounded-full border border-gray-500 px-1.5 py-px text-[10px] font-semibold leading-tight text-gray-200 before:absolute before:-inset-x-2 before:-inset-y-3.5 before:content-[''] hover:border-gray-300 hover:text-white"
       >
         {t('fewMatches.mark')}
       </button>
@@ -74,7 +74,7 @@ export function FewMatchesMark({ subject }: { subject: 'player' | 'club' }) {
           role="tooltip"
           aria-hidden="true"
           style={{ position: 'fixed', top: pos.top, left: pos.left, width: pos.width }}
-          className="z-50 whitespace-normal rounded-lg border border-gray-700 bg-[#111111] p-2.5 text-left text-xs font-normal normal-case leading-snug tracking-normal text-gray-200 shadow-lg"
+          className="t5-popover z-50 whitespace-normal p-2.5 text-left text-xs font-normal normal-case leading-snug tracking-normal text-gray-200 shadow-lg"
         >
           {explanation}
         </div>

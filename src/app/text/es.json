@@ -49,9 +49,6 @@
     }
   },
   "static": {
-    "nav": {
-      "label": "Navegación principal"
-    },
     "intro": {
       "home": "Top5Stats da a cada club y a cada jugador de las cinco grandes ligas de Europa y de la Champions League un Top5 Score de 0 a 100. Estos son los líderes de cada categoría.",
       "league": "Los mejores clubes y jugadores de {league} según el Top5 Score, un número de 0 a 100 que se calcula igual para todas las ligas.",
@@ -108,9 +105,18 @@
     "europe": "en Europa",
     "all": "en todos los torneos"
   },
+  "header": {
+    "menu": "Menú principal",
+    "allEurope": "Toda Europa",
+    "search": "Busca un jugador o un club",
+    "clubRole": "Club"
+  },
+  "liveStrip": {
+    "more": "+{count} hoy",
+    "go": "Ir a los partidos"
+  },
   "languageSwitch": {
-    "name": "English",
-    "short": "EN"
+    "name": "English"
   },
   "languageOffer": {
     "message": "¿Prefieres leer en español?",
@@ -151,12 +157,12 @@
     "goalkeepers": "Porteros"
   },
   "leagues": {
-    "la-liga": { "name": "La Liga", "chip": "ESP" },
-    "epl": { "name": "Premier League", "chip": "ING" },
-    "serie-a": { "name": "Serie A", "chip": "ITA" },
-    "bundesliga": { "name": "Bundesliga", "chip": "ALE" },
-    "ligue-1": { "name": "Ligue 1", "chip": "FRA" },
-    "ucl": { "name": "Champions League", "chip": "EUR" }
+    "la-liga": { "name": "La Liga" },
+    "epl": { "name": "Premier League" },
+    "serie-a": { "name": "Serie A" },
+    "bundesliga": { "name": "Bundesliga" },
+    "ligue-1": { "name": "Ligue 1" },
+    "ucl": { "name": "Champions League" }
   },
   "categories": {
     "clubs": { "label": "Clubes", "leaderLabel": "Club", "noun": "club" },
@@ -285,38 +291,25 @@
     "noMatchesSoon": "No hay partidos en los próximos días",
     "noMatches": "No hay partidos",
     "matchday": "Jornada {matchday}",
-    "jumpToCompetition": "Ir a un torneo",
+    "filter": "Ver una liga",
+    "allLeagues": "Todas las ligas",
     "cardsSideways": "Partidos, desliza hacia los lados",
-    "leagueCardsSideways": "Partidos de {league}, desliza hacia los lados",
     "groupLabel": "Partidos de {league}",
-    "position": "{first} de {total}",
-    "positionRange": "{first}–{last} de {total}",
     "previousMatches": "Partidos anteriores",
     "nextMatches": "Partidos siguientes",
-    "previousInGroup": {
-      "one": "Partido anterior, {league}",
-      "other": "{count} partidos anteriores, {league}"
-    },
-    "nextInGroup": {
-      "one": "Partido siguiente, {league}",
-      "other": "{count} partidos siguientes, {league}"
-    },
     "refresh": "Actualizar",
     "refreshLabel": "Actualizar partidos",
     "chip": {
-      "count": "{league} · {count}",
-      "loading": "{league} · …",
-      "error": "{league} · sin datos actuales",
-      "none": "{league} · sin partidos"
+      "count": "{league} · {count}"
     },
     "chipLabel": {
       "count": {
-        "one": "{league}, {count} partido. Ir a {league}",
-        "other": "{league}, {count} partidos. Ir a {league}"
+        "one": "{league}, {count} partido. Ver solo {league}",
+        "other": "{league}, {count} partidos. Ver solo {league}"
       },
-      "loading": "{league}, cargando. Ir a {league}",
-      "error": "{league}, sin datos actuales. Ir a {league}",
-      "none": "{league}, sin partidos. Ir a {league}"
+      "loading": "{league}, cargando. Ver solo {league}",
+      "error": "{league}, sin datos actuales. Ver solo {league}",
+      "none": "{league}, sin partidos. Ver solo {league}"
     }
   },
   "matchCard": {
@@ -330,7 +323,8 @@
     "suspended": "Suspendido",
     "postponed": "Pospuesto",
     "cancelled": "Cancelado",
-    "strengthTitle": "Fuerza {value} de 100"
+    "strengthTitle": "Fuerza {value} de 100",
+    "strength": "fuerza"
   },
   "live": {
     "halfTime": "Medio tiempo",

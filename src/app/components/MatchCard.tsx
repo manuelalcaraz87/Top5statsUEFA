@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react';
-import { ClubCrest } from './ClubCrest';
 import { clubOnSite, useScores } from '../services/scoresService';
 import type { NormalizedMatch } from '../services/footballDataService';
 import { formatTime, formatWeekdayDate } from '../text/format.mjs';
 import { pageLanguage, t } from '../text/text.mjs';
 
 // One match in the match strip. Neutral colours only: every league and club
-// looks the same. No predictions, win chances or "favourite" labels.
+// looks the same. No predictions, win chances or "favourite" labels. A club's
+// name is never cut: it wraps onto a second line inside the card's fixed height.
+
+/** The height every match card has, and every box that stands in for cards (loading, no matches, no data). */
+export const CARD_HEIGHT = 'min-h-[168px]';
+/** A card is this wide; the longest club names still fit on two lines. */
+export const CARD_WIDTH = 'w-[220px]';
 
 interface MatchCardProps {
   match: NormalizedMatch;
@@ -79,7 +84,7 @@ function LiveStatus({ match }: { match: NormalizedMatch }) {
 
   if (phase === 'half_time') {
     return (
-      <span className="flex items-center gap-1 text-[11px] font-semibold text-red-300">
+      <span className="flex items-center gap-1 text-xs font-semibold text-red-300">
         <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
         {t('live.halfTime')}
       </span>
@@ -92,10 +97,10 @@ function LiveStatus({ match }: { match: NormalizedMatch }) {
     : t('live.liveAt', { minute: liveMinuteLabel(match, now) });
   return (
     <span
-      className="flex items-center gap-1 text-[11px] font-semibold text-red-400"
+      className="flex items-center gap-1.5 text-xs font-semibold text-red-400"
       title={estimated ? t('live.estimatedMinute') : undefined}
     >
-      <span className="h-1.5 w-1.5 animate-pulse rounded-full motion-reduce:animate-none bg-red-500" />
+      <span className="h-2 w-2 animate-pulse rounded-full motion-reduce:animate-none bg-[#ff6b6b]" />
       {text}
     </span>
   );
@@ -104,18 +109,18 @@ function LiveStatus({ match }: { match: NormalizedMatch }) {
 export function StatusLine({ match }: { match: NormalizedMatch }) {
   if (match.status === 'live') return <LiveStatus match={match} />;
   if (match.status === 'finished') {
-    return <span className="text-[11px] font-semibold text-gray-300">{t('matchCard.fullTime')}</span>;
+    return <span className="text-xs font-semibold text-[#a9b5c6]">{t('matchCard.fullTime')}</span>;
   }
   const stopped =
     match.livePhase === 'suspended' ? t('matchCard.suspended')
     : match.livePhase === 'postponed' ? t('matchCard.postponed')
     : match.livePhase === 'cancelled' ? t('matchCard.cancelled')
     : null;
-  if (stopped) return <span className="text-[11px] font-semibold text-gray-300">{stopped}</span>;
+  if (stopped) return <span className="text-xs font-semibold text-[#c3cedb]">{stopped}</span>;
 
   if (match.timeTbc) {
     return (
-      <span className="block text-[11px] leading-4 text-gray-400">
+      <span className="block text-xs leading-4 text-[#a9b5c6]">
         <span className="block">{t('matchCard.provisionalDate', { date: formatProvisionalDate(match.utcDate) })}</span>
         <span className="block">{t('matchCard.timeToBeConfirmed')}</span>
       </span>
@@ -125,44 +130,44 @@ export function StatusLine({ match }: { match: NormalizedMatch }) {
   // Kick-off was more than 2 minutes ago but no source has said anything yet.
   const kickedOff = new Date(match.utcDate).getTime() < Date.now() - 2 * 60_000;
   if (kickedOff) {
-    return <span className="block truncate text-[11px] text-gray-400">{t('matchCard.awaitingScore', { time: formatKickoffTime(match.utcDate) })}</span>;
+    return <span className="block text-xs text-[#a9b5c6]">{t('matchCard.awaitingScore', { time: formatKickoffTime(match.utcDate) })}</span>;
   }
-  return <span className="text-[11px] text-gray-400">{formatKickoff(match.utcDate)}</span>;
+  return <span className="text-xs font-semibold text-[#a9b5c6]">{formatKickoff(match.utcDate)}</span>;
 }
 
-function StrengthBar({ value }: { value?: number }) {
-  if (value === undefined) {
-    return <span className="mt-1 block min-h-[10px] text-[9px] leading-none text-[#94a3b8]">{t('common.noCurrentData')}</span>;
-  }
+/**
+ * Both clubs' strength as one split bar, home on the left, with the numbers under it. The stronger side is the lighter one;
+ * the numbers say the same without colour. A side with no data says so, at the same height.
+ */
+function StrengthBar({ home, away }: { home?: number; away?: number }) {
+  const light = '#cbd5e1';
+  const dim = '#4b5563';
+  const known = home !== undefined || away !== undefined;
+  const colour = (own?: number, other?: number) => (own === undefined ? '#2a2e35' : other !== undefined && own < other ? dim : light);
   return (
-    <span className="mt-1 flex items-center gap-1.5" title={t('matchCard.strengthTitle', { value })}>
-      <span className="block h-1 flex-1 overflow-hidden rounded-full bg-[#2a2a2a]">
-        <span className="block h-full rounded-full bg-slate-400" style={{ width: `${value}%` }} />
+    <span className="mt-auto block pt-2.5">
+      <span aria-hidden="true" className="flex h-[7px] gap-[3px]">
+        <span className="rounded" style={{ flex: `${home ?? 50} 1 0`, background: colour(home, away) }} />
+        <span className="rounded" style={{ flex: `${away ?? 50} 1 0`, background: colour(away, home) }} />
       </span>
-      <span className="w-6 text-right text-[10px] tabular-nums leading-none text-gray-400">{value}</span>
+      <span className="mt-1 flex items-baseline justify-between gap-2 text-xs leading-4 text-[#a9b5c6]">
+        {known ? (
+          <>
+            <span className="tabular-nums" title={home === undefined ? undefined : t('matchCard.strengthTitle', { value: home })}>{home ?? '–'}</span>
+            <span>{t('matchCard.strength')}</span>
+            <span className="tabular-nums" title={away === undefined ? undefined : t('matchCard.strengthTitle', { value: away })}>{away ?? '–'}</span>
+          </>
+        ) : <span>{t('common.noCurrentData')}</span>}
+      </span>
     </span>
   );
 }
 
-function TeamRow({ name, addressName, score, strength, highlight }: {
-  name: string;
-  addressName: string | null;
-  score: number | null;
-  strength?: number;
-  highlight: boolean;
-}) {
+function TeamRow({ name, score, highlight }: { name: string; score: number | null; highlight: boolean }) {
   return (
-    <span className="block">
-      <span className="flex items-center justify-between gap-1">
-        <span className="flex min-w-0 flex-1 items-center gap-1.5">
-          <ClubCrest club={name} addressName={addressName} size={22} />
-          <span className="truncate text-xs leading-tight text-gray-200">{name}</span>
-        </span>
-        <span className={`ml-1 flex-shrink-0 text-base font-bold tabular-nums ${highlight ? 'text-white' : 'text-gray-300'}`}>
-          {score ?? '-'}
-        </span>
-      </span>
-      <StrengthBar value={strength} />
+    <span className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+      <span className="min-w-0 break-words text-sm font-medium leading-[19px] text-[#f1f5f9]">{name}</span>
+      <span className={`text-display text-lg leading-[19px] ${highlight ? 'text-white' : 'text-[#c3cedb]'}`}>{score ?? '-'}</span>
     </span>
   );
 }
@@ -179,15 +184,16 @@ export function MatchCard({ match, homeStrength, awayStrength, onOpen }: MatchCa
       data-match-card={match.id}
       onClick={() => onOpen?.(match)}
       aria-haspopup="dialog"
-      className="block h-full w-full cursor-pointer rounded-lg border border-[#2a2a2a] bg-[#1a1a1a] px-2.5 pb-2.5 pt-2 text-left transition-colors hover:border-[#3a3a3a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-400"
+      className={`t5-card flex h-full w-full cursor-pointer flex-col !rounded-2xl px-3.5 py-3 text-left hover:!border-[#4a525e] ${CARD_HEIGHT}`}
     >
-      <span className="mb-1.5 block min-h-4">
+      <span className="block min-h-4">
         <StatusLine match={match} />
       </span>
-      <span className="block space-y-2">
-        <TeamRow name={home.name} addressName={home.addressName} score={match.homeScore} strength={homeStrength} highlight={isLive} />
-        <TeamRow name={away.name} addressName={away.addressName} score={match.awayScore} strength={awayStrength} highlight={isLive} />
+      <span className="mt-2 flex flex-col gap-0.5">
+        <TeamRow name={home.name} score={match.homeScore} highlight={isLive} />
+        <TeamRow name={away.name} score={match.awayScore} highlight={isLive} />
       </span>
+      <StrengthBar home={homeStrength} away={awayStrength} />
     </button>
   );
 }

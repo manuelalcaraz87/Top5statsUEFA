@@ -14,7 +14,7 @@ import { CATEGORIES } from '../top5/top5Data';
 
 const GOLD = '#f4c95d';
 const GREY_BAR = '#6b7280';
-const LINK = 'inline-flex min-h-[44px] items-center rounded-md underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70';
+const LINK = 'inline-flex min-h-[44px] items-center rounded-md underline-offset-2 hover:underline';
 
 function rankLine(rank: number, view: string): string {
   const code = leagueCodeOfView(view);
@@ -42,7 +42,7 @@ function Row({ player, row, view, colour }: { player: SquadPlayer; row: SquadRow
   const ranked = row.state === 'ranked';
   const text = ranked ? 'text-gray-100' : 'text-gray-400';
   return (
-    <li className={`grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-0.5 border-t border-[#2a2c33] py-1.5 first:border-t-0 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1.4fr)_5rem_minmax(0,11rem)_7.5rem] ${text}`}>
+    <li className={`grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-0.5 border-t border-[#2a2e35] py-1.5 first:border-t-0 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1.4fr)_5rem_minmax(0,11rem)_7.5rem] ${text}`}>
       <Link
         to={{ pathname: entityPath('player', player.addressName), search: row.search }}
         className={`${LINK} col-span-2 min-w-0 break-words font-semibold sm:col-span-1 ${ranked ? 'text-white' : 'text-gray-300'}`}
@@ -83,7 +83,7 @@ export function SquadSection({ entry, view }: { entry: { squad?: SquadPlayer[]; 
   const unscored = unscoredCount(entry);
   return (
     <section className="mb-4" aria-labelledby="squad-heading">
-      <h2 id="squad-heading" className="text-display mb-3 flex flex-wrap items-baseline gap-x-3 text-base text-white">
+      <h2 id="squad-heading" className="text-display mb-3 flex flex-wrap items-baseline gap-x-3 t5-h2 text-white">
         {t('clubPage.squad.heading')}
         <span className="text-sm font-normal normal-case tracking-normal text-gray-300">{t('clubPage.squad.players', { count: squad.count })}</span>
       </h2>
@@ -91,7 +91,7 @@ export function SquadSection({ entry, view }: { entry: { squad?: SquadPlayer[]; 
         {squad.groups.map(({ role, players }) => {
           const cat = CATEGORIES[TAB_OF_CATEGORY[role] as keyof typeof CATEGORIES];
           return (
-            <div key={role} className="rounded-xl border border-[#2a2c33] border-t-4 bg-[#16181d] px-4 pb-2 pt-3" style={{ borderTopColor: cat.colour }}>
+            <div key={role} className="t5-card border-t-4 px-4 pb-2 pt-3" style={{ borderTopColor: cat.colour }}>
               <h3 className="text-xs font-bold uppercase tracking-widest" style={{ color: cat.colour }}>{cat.label}</h3>
               <ul>
                 {players.map(p => <Row key={p.id} player={p} row={squadRow(p, view)} view={view} colour={cat.colour} />)}

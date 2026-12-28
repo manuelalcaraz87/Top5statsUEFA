@@ -35,16 +35,16 @@ export function MatchesTable({ category, matches, clubAddresses }: {
   };
 
   return (
-    <section className="rounded-xl border border-[#2a2c33] bg-[#16181d] p-4" aria-labelledby="matches-heading">
-      <h2 id="matches-heading" className="text-display mb-3 text-base text-white">{t('playerPage.matches.heading')}</h2>
+    <section className="t5-card p-4" aria-labelledby="matches-heading">
+      <h2 id="matches-heading" className="text-display mb-3 t5-h2 text-white">{t('playerPage.matches.heading')}</h2>
       {matches.length === 0 ? (
         <p className="text-sm text-gray-400">{t('common.noCurrentData')}</p>
       ) : (
         <>
-          <div className="relative overflow-x-auto rounded-lg border border-[#2a2c33]" role="region" aria-label={t('playerPage.matches.scrollLabel')} tabIndex={0}>
+          <div className="t5-table-box" role="region" aria-label={t('playerPage.matches.scrollLabel')} tabIndex={0}>
             <table className={`w-full text-sm ${isClub ? 'min-w-[560px]' : 'min-w-[640px]'}`}>
               <thead>
-                <tr className="border-b border-[#2a2c33] text-left text-xs text-gray-400">
+                <tr className="border-b border-[#2a2e35] text-left text-xs text-gray-400">
                   <th scope="col" className="whitespace-nowrap px-3 py-2 font-normal">{t('playerPage.matches.date')}</th>
                   <th scope="col" className="px-3 py-2 font-normal">{t('playerPage.matches.opponent')}</th>
                   {isClub && <th scope="col" className="px-3 py-2 font-normal">{t('clubPage.matches.competition')}</th>}
@@ -62,11 +62,11 @@ export function MatchesTable({ category, matches, clubAddresses }: {
                   const linked = clubAddresses.has(m.opponent.addressName);
                   const missed = !!(m as ChartMatch).didNotPlay;
                   return (
-                    <tr key={m.kickoff} className={`border-b border-[#2a2c33] last:border-0 ${missed ? 'bg-[#101216] text-gray-400' : ''}`}>
+                    <tr key={m.kickoff} className={`border-b border-[#2a2e35] last:border-0 ${missed ? 'bg-[#101216] text-gray-400' : ''}`}>
                       <td className={`whitespace-nowrap px-3 py-2.5 ${missed ? 'text-gray-400' : 'text-gray-200'}`}>{formatWeekdayDate(lang, m.kickoff)}</td>
                       <td className="px-3 py-2.5">
                         {linked
-                          ? <Link to={entityPath('club', m.opponent.addressName)} className={`font-medium underline-offset-2 hover:underline ${missed ? 'text-gray-300' : 'text-white'}`}>{m.opponent.name}</Link>
+                          ? <Link to={entityPath('club', m.opponent.addressName)} className={`t5-name font-medium underline-offset-2 hover:underline ${missed ? 'text-gray-300' : 'text-white'}`}>{m.opponent.name}</Link>
                           : <span className={`font-medium ${missed ? 'text-gray-300' : 'text-white'}`}>{m.opponent.name}</span>}
                         <span className="block text-xs text-gray-400">
                           {t(m.home ? 'playerPage.matches.home' : 'playerPage.matches.away')}
@@ -100,7 +100,7 @@ export function MatchesTable({ category, matches, clubAddresses }: {
               type="button"
               aria-expanded={all}
               onClick={() => setAll(v => !v)}
-              className="mt-3 min-h-[44px] rounded-lg border border-[#2a2c33] px-4 text-sm font-semibold text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              className="t5-btn mt-3"
             >
               {all ? t('playerPage.matches.showFewer', { count: FEW }) : t('playerPage.matches.showAll', { count: matches.length })}
             </button>

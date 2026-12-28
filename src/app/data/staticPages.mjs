@@ -109,19 +109,20 @@ function statsList(language, tabId, keys, stats, v31, labels = tabId) {
 
 // ── The page's frame: the site's name, the ways around, the footer ─────────────────────────────
 
-/** The same page in the other language, as a public path. */
+/**
+ * The top menu, as the app's (components/SiteHeader.tsx): All Europe, the six competitions and Compare, in that order. The page
+ * itself is marked "page"; a category tab under a section marks that section "true". Everything else is in the footer.
+ */
 function nav(language, currentPath) {
-  const list = (items) => `<ul>${items.map(([href, label, current]) => `<li>${link(href, label).replace('<a ', current ? '<a aria-current="page" ' : '<a ')}</li>`).join('')}</ul>`;
-  const here = path => currentPath === path;
-  const competitions = [['/', text(language, 'tabs.top5')], ...LEAGUE_ADDRESSES.map(l => [addressPath(l.slug), leagueName(language, l.code)])]
-    .map(([path, label]) => [publicPath(path, language), label, here(path)]);
-  const more = [
-    [infoPath('compare', language), text(language, 'compare.nav')],
-    [infoPath('howItWorks', language), text(language, 'footer.howItWorks')],
-    [infoPath('players', language), text(language, 'footer.players')],
-    [infoPath('allClubs', language), text(language, 'footer.allClubs')],
-  ].map(([path, label]) => [publicPath(path, language), label, here(path)]);
-  return `<nav class="sp-nav" aria-label="${esc(text(language, 'static.nav.label'))}">${list(competitions)}${list(more)}</nav>`;
+  const sections = [['', publicPath('/', language), text(language, 'header.allEurope')],
+    ...LEAGUE_ADDRESSES.map(l => [l.slug, publicPath(addressPath(l.slug), language), leagueName(language, l.code)])];
+  const entries = sections.map(([slug, href, label]) => {
+    const current = currentPath === addressPath(slug) ? 'page' : CATEGORY_TABS.some(tab => currentPath === addressPath(slug, tabSlug(tab, language))) ? 'true' : null;
+    return [href, label, current];
+  });
+  entries.push([publicPath(infoPath('compare', language), language), text(language, 'compare.nav'), currentPath === infoPath('compare', language) ? 'page' : null]);
+  const items = entries.map(([href, label, current]) => `<li>${link(href, label).replace('<a ', current ? `<a aria-current="${current}" ` : '<a ')}</li>`).join('');
+  return `<nav class="sp-nav" aria-label="${esc(text(language, 'header.menu'))}"><ul>${items}</ul></nav>`;
 }
 
 /** The whole static page: header with the language link, the main content and the footer. */
@@ -130,8 +131,8 @@ export function frame(language, { path, twin, main }) {
   return `<div class="sp" data-static-page>
 <header class="sp-header">
 <p class="sp-brand">${link(publicPath('/', language), SITE_NAME)}</p>
-${nav(language, path)}
 <p class="sp-lang"><a href="${esc(twin)}" hreflang="${other}" lang="${other}">${esc(text(language, 'languageSwitch.name'))}</a></p>
+${nav(language, path)}
 </header>
 <main class="sp-main">
 ${main}

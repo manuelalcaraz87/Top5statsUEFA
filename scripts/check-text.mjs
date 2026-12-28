@@ -84,7 +84,7 @@ for (const key of keys) if (!used.has(key) && !WAITING_FOR_A_PAGE.some(prefix =>
 
 // ── Every league and tab in the address list has its words ──────────────────
 for (const { code } of LEAGUE_ADDRESSES) {
-  for (const part of ['name', 'chip']) if (!en.has(`leagues.${code}.${part}`)) fail(`en.json: missing leagues.${code}.${part}`);
+  if (!en.has(`leagues.${code}.name`)) fail(`en.json: missing leagues.${code}.name`);
   for (const key of [`in.${code}`, `clubPage.rank.${code}`]) if (!en.has(key)) fail(`en.json: missing ${key}`);
 }
 for (const { id } of TAB_ADDRESSES) {

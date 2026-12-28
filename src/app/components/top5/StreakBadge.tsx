@@ -7,7 +7,7 @@ export function StreakBadge({ badge, colour }: { badge: { label: string; detail:
   return (
     <span
       title={badge.detail}
-      className="relative inline-flex max-w-full items-center rounded-xl border border-[#2a2a2a] px-2 py-0.5 text-[11px] font-semibold leading-tight text-[#f1f5f9]"
+      className="relative inline-flex max-w-full items-center rounded-xl border border-[#2a2e35] px-2 py-0.5 text-[11px] font-semibold leading-tight text-[#f1f5f9]"
       style={{ fontFamily: 'Inter, sans-serif' }}
     >
       {/* The flame sits in the first line's indent, so a long label's second line gets the full width. */}

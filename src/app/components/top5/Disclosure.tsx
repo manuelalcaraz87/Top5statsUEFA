@@ -39,7 +39,7 @@ export function Disclosure({ label, children, name }: {
         aria-expanded={open}
         onClick={toggle}
         data-disclosure-button
-        className="inline-flex min-h-[44px] cursor-pointer list-none items-center justify-center gap-2 rounded-lg border border-[#3a3d46] bg-[#16181d] px-4 text-sm font-semibold text-white hover:bg-[#1b1e24] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 [&::-webkit-details-marker]:hidden"
+        className="t5-btn list-none [&::-webkit-details-marker]:hidden"
       >
         {label(open)}
       </summary>

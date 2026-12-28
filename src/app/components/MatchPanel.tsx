@@ -1,4 +1,3 @@
-import { ClubCrest } from './ClubCrest';
 import { EntityLink } from './EntityLink';
 import { StatusLine } from './MatchCard';
 import { ScoreChip } from './top5/charts';
@@ -53,7 +52,6 @@ function Strength({ value }: { value?: number }) {
 function ClubHeader({ name, address, strength, align }: { name: string; address: string | null; strength?: number; align: 'left' | 'right' }) {
   return (
     <div className={`flex min-w-0 flex-col gap-1.5 ${align === 'right' ? 'items-end text-right' : 'items-start text-left'}`}>
-      <ClubCrest club={name} addressName={address} size={36} />
       <p className="max-w-full break-words text-sm font-bold leading-tight text-white"><EntityLink kind="club" addressName={address}>{name}</EntityLink></p>
       <Strength value={strength} />
     </div>
@@ -145,7 +143,7 @@ function MatchupRow({ label, left, right, viewLeague }: {
   return (
     <li
       aria-label={label}
-      className="grid grid-cols-1 gap-3 rounded-xl border border-[#2a2c33] bg-[#16181d] p-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-start sm:gap-4 sm:p-4"
+      className="grid grid-cols-1 gap-3 t5-card p-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-start sm:gap-4 sm:p-4"
     >
       <PlayerSide category={left.category} player={left.player} align="left" viewLeague={viewLeague} />
       <span className="text-display self-center text-center text-xs text-gray-400" aria-hidden="true">{t('matchPanel.versus')}</span>
@@ -157,9 +155,8 @@ function MatchupRow({ label, left, right, viewLeague }: {
 function RankedGroup({ club, address, players }: { club: string; address: string | null; players: RankedPlayer[] }) {
   if (players.length === 0) return null;
   return (
-    <div className="rounded-xl border border-[#2a2c33] bg-[#16181d] p-3">
+    <div className="t5-card p-3">
       <div className="mb-2 flex items-center gap-2">
-        <ClubCrest club={club} addressName={address} size={22} />
         <h4 className="text-sm font-bold text-white"><EntityLink kind="club" addressName={address}>{club}</EntityLink></h4>
       </div>
       <ul className="divide-y divide-[#2a2c33]">
@@ -168,7 +165,7 @@ function RankedGroup({ club, address, players }: { club: string; address: string
           return (
             <li key={`${p.category}-${p.name}`} className="flex items-center justify-between gap-3 py-1.5">
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-white"><EntityLink kind="player" addressName={p.addressName}>{p.name}</EntityLink></p>
+                <p className="break-words text-sm font-semibold text-white"><EntityLink kind="player" addressName={p.addressName}>{p.name}</EntityLink></p>
                 <p className="text-[11px] text-gray-400">
                   <span style={{ color: tab.colour }}>{tab.leaderLabel}</span> · {ordinal(p.rank)}
                 </p>
@@ -198,7 +195,7 @@ function Timeline({ events, live }: { events: MatchEvent[]; live: boolean }) {
       {sorted.length === 0 ? (
         <p className="text-sm text-gray-300">{t('timeline.empty')}</p>
       ) : (
-        <ul className="space-y-1.5 rounded-xl border border-[#2a2c33] bg-[#16181d] p-3">
+        <ul className="space-y-1.5 t5-card p-3">
           {sorted.map((e, i) => (
             <li key={i} className="grid grid-cols-2 gap-3 text-sm text-gray-200">
               {e.side === 'home'
@@ -231,7 +228,7 @@ function MatchStats({ stats }: { stats: MatchDetails['stats'] }) {
   return (
     <section aria-label={t('matchStats.heading')}>
       <h3 className="text-display mb-2 text-sm text-white">{t('matchStats.heading')}</h3>
-      <ul className="space-y-3 rounded-xl border border-[#2a2c33] bg-[#16181d] p-3">
+      <ul className="space-y-3 t5-card p-3">
         {rows.map(r => {
           const total = r.home + r.away;
           const homeShare = r.percent ? r.home : total > 0 ? (r.home / total) * 100 : 50;
@@ -290,7 +287,7 @@ export function MatchPanel({ match, homeStrength, awayStrength, onClose }: Match
           const card = document.querySelector<HTMLElement>(`[data-match-card="${match.id}"]`);
           if (card) { e.preventDefault(); card.focus(); }
         }}
-        className="[&>button:not([data-own-close])]:hidden left-0 top-0 h-[100dvh] max-h-[100dvh] w-full max-w-none translate-x-0 translate-y-0 content-start gap-5 overflow-y-auto rounded-none border-0 border-[#2a2a2a] bg-[#141414] p-4 text-white sm:left-[50%] sm:top-[50%] sm:h-auto sm:max-h-[90vh] sm:max-w-3xl sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-lg sm:border sm:p-6"
+        className="[&>button:not([data-own-close])]:hidden left-0 top-0 h-[100dvh] max-h-[100dvh] w-full max-w-none translate-x-0 translate-y-0 content-start gap-5 overflow-y-auto rounded-none border-0 border-[#2a2e35] bg-[#0d0d0d] p-4 text-white sm:left-[50%] sm:top-[50%] sm:h-auto sm:max-h-[90vh] sm:max-w-3xl sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-[20px] sm:border sm:p-6"
       >
         <div className="pr-8">
           <DialogTitle className="sr-only">{summary}</DialogTitle>

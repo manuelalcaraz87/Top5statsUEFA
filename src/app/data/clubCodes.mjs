@@ -1,4 +1,4 @@
-// The three-letter code of a club, used by the club badge (ClubCrest.tsx) and the season chart (SeasonChart.tsx).
+// The three-letter code of a club, used by the season chart (SeasonChart.tsx).
 // Plain JavaScript so Node tests can import it (tests/club-codes-test.mjs).
 
 /**

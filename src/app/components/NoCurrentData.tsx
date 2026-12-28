@@ -10,7 +10,7 @@ export function NoCurrentData({ title, loading = false, compact = false, announc
   announce?: boolean;
 }) {
   return (
-    <div className={`bg-[#1a1a1a] rounded-lg border border-gray-800 ${compact ? 'p-3' : 'p-5'}`}>
+    <div className={`t5-card ${compact ? 'p-3' : 'p-5'}`}>
       {title && <p className="text-gray-300 font-medium text-sm mb-1">{title}</p>}
       <p role={loading && announce ? 'status' : undefined} className={`text-sm ${loading ? 'text-[#94a3b8] italic' : 'text-[#94a3b8]'}`}>
         {loading ? t('common.loading') : t('common.noCurrentData')}
@@ -25,7 +25,7 @@ export function NoCurrentData({ title, loading = false, compact = false, announc
  */
 export function PageLoading() {
   return (
-    <div aria-busy="true" className="mx-auto min-h-[100svh] max-w-[1800px] p-4 sm:p-6">
+    <div aria-busy="true" className="t5-wrap min-h-[100svh] py-4 sm:py-6">
       <NoCurrentData loading announce />
     </div>
   );

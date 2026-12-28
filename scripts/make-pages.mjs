@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { t } from '../src/app/text/text.mjs';
 import { deriveHowItWorks, HOW_IT_WORKS_FILE } from '../src/app/data/howItWorks.mjs';
 import { COMPARE_INDEX_FILE, COMPARE_TOP_FILE, deriveCompareIndex, deriveCompareTop } from '../src/app/data/compare.mjs';
-import { ENTITY_KINDS, SITE_URL, publicPath } from '../src/app/data/addresses.mjs';
+import { ENTITY_KINDS, LEAGUE_ADDRESSES, SITE_URL, addressPath, infoPath, publicPath } from '../src/app/data/addresses.mjs';
 import { buildPages, esc } from '../src/app/data/staticPages.mjs';
 import { indexingFromSetting, renderPage, robotsTxt, sitemapFiles, sitemapPages } from '../src/app/data/seoFiles.mjs';
 import { readSiteData } from './read-site-data.mjs';
@@ -89,11 +89,16 @@ if (indexing) {
 // languages and picks by the address.
 const notFound = language => {
   const text = key => esc(t(key, {}, language));
-  return `<main lang="${language}"${language === 'en' ? '' : ' hidden'}>
+  // The same menu as every other page: All Europe, the six competitions, Compare.
+  const items = [['/', 'header.allEurope'], ...LEAGUE_ADDRESSES.map(l => [addressPath(l.slug), `leagues.${l.code}.name`]), [infoPath('compare', language), 'compare.nav']];
+  return `<div lang="${language}"${language === 'en' ? '' : ' hidden'}>
+<nav aria-label="${text('header.menu')}">${items.map(([path, key]) => `<a href="${SITE_URL}${publicPath(path, language)}">${text(key)}</a>`).join('')}</nav>
+<main>
 <h1>${text('notFound.heading')}</h1>
 <p>${text('notFound.body')}</p>
 <p><a href="${SITE_URL}${publicPath('/', language)}">${text('notFound.homeLink')}</a></p>
-</main>`;
+</main>
+</div>`;
 };
 writeFileSync(dist + '404.html', `<!DOCTYPE html>
 <html lang="en">
@@ -104,8 +109,14 @@ writeFileSync(dist + '404.html', `<!DOCTYPE html>
 <meta name="robots" content="noindex, nofollow" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <style>
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d0d0d;color:#fff;font-family:Inter,system-ui,sans-serif;text-align:center}
-a{color:#fff}
+body{margin:0;min-height:100vh;background:#0d0d0d;color:#fff;font-family:Inter,system-ui,sans-serif;text-align:center}
+nav{display:flex;flex-wrap:wrap;justify-content:center;column-gap:clamp(8px,2.3vw,28px);padding:0 8px;border-bottom:1px solid #2a2a2a;font-size:clamp(12px,3.6vw,15px);font-weight:500}
+nav a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:44px;color:#f1f5f9;text-decoration:none;white-space:nowrap}
+main{box-sizing:border-box;max-width:40rem;margin:48px auto;width:calc(100% - 32px);padding:32px;background:linear-gradient(180deg,#20242b,#15171b);border:1px solid #2a2e35;border-radius:26px}
+h1{font-family:'Arial Narrow',sans-serif;text-transform:uppercase;line-height:1;font-size:clamp(34px,8vw,48px);margin:0 0 12px}
+p{color:#c3cedb}
+main a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid #3a414b;border-radius:13px;background:#262b33;color:#f1f5f9;font-weight:600;text-decoration:none}
+a:focus-visible{outline:2px solid #f1f5f9;outline-offset:3px}
 [hidden]{display:none}
 </style>
 </head>
@@ -116,8 +127,8 @@ ${notFound('es')}
 if (/^\\/es(\\/|$)/.test(location.pathname)) {
   document.documentElement.lang = 'es';
   document.title = ${JSON.stringify(t('notFound.title', {}, 'es')).replace(/</g, '\\u003c')};
-  document.querySelector('main[lang="en"]').hidden = true;
-  document.querySelector('main[lang="es"]').hidden = false;
+  document.querySelector('div[lang="en"]').hidden = true;
+  document.querySelector('div[lang="es"]').hidden = false;
 }
 </script>
 </body>
