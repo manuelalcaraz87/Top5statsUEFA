@@ -12,9 +12,9 @@ import { fileURLToPath } from 'node:url';
 import { t } from '../src/app/text/text.mjs';
 import { deriveHowItWorks, HOW_IT_WORKS_FILE } from '../src/app/data/howItWorks.mjs';
 import { COMPARE_INDEX_FILE, COMPARE_TOP_FILE, deriveCompareIndex, deriveCompareTop } from '../src/app/data/compare.mjs';
-import { ENTITY_KINDS, LEAGUE_ADDRESSES, SITE_URL, addressPath, infoPath, publicPath } from '../src/app/data/addresses.mjs';
-import { buildPages, esc } from '../src/app/data/staticPages.mjs';
-import { indexingFromSetting, renderPage, robotsTxt, sitemapFiles, sitemapPages } from '../src/app/data/seoFiles.mjs';
+import { ENTITY_KINDS, SITE_URL, publicPath } from '../src/app/data/addresses.mjs';
+import { buildPages, esc, frame } from '../src/app/data/staticPages.mjs';
+import { indexingFromSetting, pristineTemplate, renderPage, robotsTxt, sitemapFiles, sitemapPages } from '../src/app/data/seoFiles.mjs';
 import { readSiteData } from './read-site-data.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -85,53 +85,30 @@ if (indexing) {
   console.log('Wrote robots.txt; no sitemap.xml, because indexing is off');
 }
 
-// GitHub Pages serves this one file for every missing address, so it holds both
-// languages and picks by the address.
-const notFound = language => {
-  const text = key => esc(t(key, {}, language));
-  // The same menu as every other page: All Europe, the six competitions, Compare.
-  const items = [['/', 'header.allEurope'], ...LEAGUE_ADDRESSES.map(l => [addressPath(l.slug), `leagues.${l.code}.name`]), [infoPath('compare', language), 'compare.nav']];
-  return `<div lang="${language}"${language === 'en' ? '' : ' hidden'}>
-<nav aria-label="${text('header.menu')}">${items.map(([path, key]) => `<a href="${SITE_URL}${publicPath(path, language)}">${text(key)}</a>`).join('')}</nav>
-<main>
-<h1>${text('notFound.heading')}</h1>
-<p>${text('notFound.body')}</p>
-<p><a href="${SITE_URL}${publicPath('/', language)}">${text('notFound.homeLink')}</a></p>
-</main>
-</div>`;
-};
-writeFileSync(dist + '404.html', `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>${esc(t('notFound.title', {}, 'en'))}</title>
-<meta name="robots" content="noindex, nofollow" />
-<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-<style>
-body{margin:0;min-height:100vh;background:#0d0d0d;color:#fff;font-family:Inter,system-ui,sans-serif;text-align:center}
-nav{display:flex;flex-wrap:wrap;justify-content:center;column-gap:clamp(8px,2.3vw,28px);padding:0 8px;border-bottom:1px solid #2a2a2a;font-size:clamp(12px,3.6vw,15px);font-weight:500}
-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:44px;color:#f1f5f9;text-decoration:none;white-space:nowrap}
-main{box-sizing:border-box;max-width:40rem;margin:48px auto;width:calc(100% - 32px);padding:32px;background:linear-gradient(180deg,#20242b,#15171b);border:1px solid #2a2e35;border-radius:26px}
-h1{font-family:'Arial Narrow',sans-serif;text-transform:uppercase;line-height:1;font-size:clamp(34px,8vw,48px);margin:0 0 12px}
-p{color:#c3cedb}
-main a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid #3a414b;border-radius:13px;background:#262b33;color:#f1f5f9;font-weight:600;text-decoration:none}
-a:focus-visible{outline:2px solid #f1f5f9;outline-offset:3px}
-[hidden]{display:none}
-</style>
-</head>
-<body>
-${notFound('en')}
-${notFound('es')}
-<script>
+// GitHub Pages serves this one file for every missing address. It is the app itself, so a visitor gets the same top menu
+// (logo, search, language switch, links) as on every page, with "not found" under it. The plain page inside it is English;
+// on a Spanish address a small script swaps in the Spanish one, kept as the script's own text (so there is only ever one h1).
+const notFoundPage = language => frame(language, {
+  path: '',
+  twin: publicPath('/', language === 'en' ? 'es' : 'en'),
+  main: `<h1>${esc(t('notFound.heading', {}, language))}</h1>
+<p>${esc(t('notFound.body', {}, language))}</p>
+<p><a href="${SITE_URL}${publicPath('/', language)}">${esc(t('notFound.homeLink', {}, language))}</a></p>`,
+});
+const asScript = value => JSON.stringify(value).replace(/</g, '\\u003c');
+const spanishSwap = `<script>
 if (/^\\/es(\\/|$)/.test(location.pathname)) {
   document.documentElement.lang = 'es';
-  document.title = ${JSON.stringify(t('notFound.title', {}, 'es')).replace(/</g, '\\u003c')};
-  document.querySelector('div[lang="en"]').hidden = true;
-  document.querySelector('div[lang="es"]').hidden = false;
+  document.title = ${asScript(t('notFound.title', {}, 'es'))};
+  document.getElementById('root').innerHTML = ${asScript(notFoundPage('es'))};
 }
-</script>
-</body>
-</html>
-`);
+</script>`;
+const notFoundHtml = pristineTemplate(template)
+  .replace(/\s*<link rel="(?:canonical|alternate)"[^>]*>/g, '').replace(/\s*<meta name="(?:robots|description)"[^>]*>/g, '')
+  .replace(/<title>[^<]*<\/title>/, () => `<title>${esc(t('notFound.title', {}, 'en'))}</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <script>document.documentElement.classList.add('js')</script>`)
+  .replace('<div id="root"></div>', () => `<div id="root">${notFoundPage('en')}</div>
+${spanishSwap}`);
+writeFileSync(dist + '404.html', notFoundHtml);
 console.log(`Wrote ${count.list} list pages, ${count.info} information and directory pages, ${count.club} club pages, ${count.player} player pages, and 404.html`);

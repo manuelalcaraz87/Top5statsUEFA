@@ -17,7 +17,7 @@ export function compareLink(selection: CompareSelection, language?: Language): {
 export function compareHref(selection: CompareSelection, language?: Language): string;
 export function normaliseName(text: string): string;
 export function matchScore(name: string, query: string): number;
-export function searchEntries<T extends { addressName: string; name: string; currentlyRanked?: boolean }>(entries: T[], query: string, options?: { exclude?: string[]; limit?: number }): T[];
+export function searchEntries<T extends { addressName: string; name: string; currentlyRanked?: boolean; score?: number }>(entries: T[], query: string, options?: { exclude?: string[]; limit?: number }): T[];
 export function canCompare(file: unknown, category: CompareCategory): boolean;
 export function validNames(names: string[], category: CompareCategory, known: Set<string>, files: Record<string, unknown>): string[];
 export function mixedRules(files: ({ rulesVersion?: string } | null | undefined)[]): boolean;
@@ -57,8 +57,8 @@ export type CompareTop = Partial<Record<CompareCategory, Record<string, string[]
 export function deriveCompareTop(scores: unknown): { v: 1; rulesVersion: string | null; top: CompareTop };
 export function decodeCompareTop(json: unknown): CompareTop | null;
 export function deriveCompareIndex(input: { players: { currentlyRanked?: boolean; file: any }[]; clubs: any[] }): { v: 1; k: string[]; p: [string, string, number, string, 0 | 1][]; c: [string, string, number][] };
-export interface DecodedPlayer { addressName: string; name: string; club: string; roles: string; currentlyRanked: boolean }
-export interface DecodedClub { addressName: string; name: string; competitions: number }
+export interface DecodedPlayer { addressName: string; name: string; club: string; roles: string; currentlyRanked: boolean; score: number }
+export interface DecodedClub { addressName: string; name: string; competitions: number; score: number }
 export function decodeCompareIndex(json: unknown): { players: DecodedPlayer[]; clubs: DecodedClub[] } | null;
 export function playerFits(entry: DecodedPlayer, category: CompareCategory, view: string): boolean;
 export function clubFits(entry: DecodedClub, view: string): boolean;

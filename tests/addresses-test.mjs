@@ -99,6 +99,7 @@ for (const { kind, index, list } of ENTITY_KINDS) {
 }
 const nf = existsSync(dist + '404.html') ? readFileSync(dist + '404.html', 'utf8') : '';
 check('404.html exists, says not found, links home', /not found/i.test(nf) && nf.includes(`href="${SITE_URL}/"`));
-check('404.html also speaks Spanish', nf.includes(esc(t('notFound.heading', {}, 'es'))) && nf.includes(`href="${SITE_URL}/es/"`));
+check('404.html also speaks Spanish', nf.includes(esc(t('notFound.heading', {}, 'es'))) && nf.includes(`${SITE_URL}/es/`));
+check('404.html has one heading and the full menu', (nf.match(/<h1[\s>]/g) ?? []).length === 1 && nf.includes('class="sp-nav"'));
 if (failures) { console.log(`\n${failures} check(s) failed. Run pnpm build and node scripts/make-pages.mjs first.`); process.exit(1); }
 console.log('\nAll address pages are present.');

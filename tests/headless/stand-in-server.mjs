@@ -15,6 +15,8 @@
 //   normal  a full round for every competition
 //   empty   no match in the date range, so every competition says "no matches"
 //   error   every request fails with 503 (the "No current data" state)
+//   state:<name>  one Champions League match in that state (see STATES), with both clubs spelled the provider's way;
+//                 state:names serves a match for every pair of PROVIDER_CLUBS, to check the names the site shows for them
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
 
@@ -74,12 +76,57 @@ function standingsOf(clubs, spellings = {}) {
   return table;
 }
 
+/** Clubs the way football-data.org spells them (name, shortName), with the name the site must show. */
+export const PROVIDER_CLUBS = [
+  ['Borussia Mönchengladbach', "M'gladbach", 'Borussia Mönchengladbach'],
+  ['RC Deportivo La Coruña', 'Deportivo', 'Deportivo La Coruña'],
+  ['Paris Saint-Germain FC', 'PSG', 'Paris Saint-Germain'],
+  ['Real Racing Club de Santander', 'Santander', 'Racing Santander'],
+  ['FC Internazionale Milano', 'Inter', 'Inter'],
+  ['Club Atlético de Madrid', 'Atleti', 'Atlético Madrid'],
+];
+
+const goals = (home, away) => ({ home, away });
+const MINUTE = 60_000;
+/** Each state as the provider would send it. `at`: kick-off, from now. */
+export const STATES = {
+  live: { status: 'IN_PLAY', at: -40 * MINUTE, minute: 38, score: { duration: 'REGULAR', fullTime: goals(2, 1) } },
+  halfTime: { status: 'PAUSED', at: -50 * MINUTE, minute: 45, score: { duration: 'REGULAR', fullTime: goals(1, 1) } },
+  extraTime: { status: 'EXTRA_TIME', at: -125 * MINUTE, minute: 104, score: { duration: 'EXTRA_TIME', fullTime: goals(2, 2) } },
+  penalties: { status: 'PENALTY_SHOOTOUT', at: -150 * MINUTE, score: { duration: 'PENALTY_SHOOTOUT', fullTime: goals(5, 4), regularTime: goals(1, 1), extraTime: goals(0, 0), penalties: goals(4, 3) } },
+  fullTime: { status: 'FINISHED', at: -150 * MINUTE, score: { duration: 'PENALTY_SHOOTOUT', fullTime: goals(7, 6), regularTime: goals(1, 1), extraTime: goals(0, 0), penalties: goals(6, 5) } },
+  fullTimePlain: { status: 'FINISHED', at: -150 * MINUTE, score: { duration: 'REGULAR', fullTime: goals(3, 0) } },
+  notStarted: { status: 'TIMED', at: 2 * DAY },
+  timeToBeConfirmed: { status: 'SCHEDULED', at: 3 * DAY },
+  postponed: { status: 'POSTPONED', at: 1 * DAY },
+  suspended: { status: 'SUSPENDED', at: -40 * MINUTE },
+  cancelled: { status: 'CANCELLED', at: 1 * DAY },
+  awaitingScore: { status: 'TIMED', at: -30 * MINUTE },
+};
+
+function stateMatches(name, now) {
+  const side = ([full, short], id) => ({ id, name: full, shortName: short, tla: short.slice(0, 3).toUpperCase() });
+  const pairs = name === 'names' ? [[0, 1], [2, 3], [4, 5]] : [[0, 1]];
+  const state = name === 'names' ? STATES.notStarted : STATES[name];
+  if (!state) throw new Error('stand-in: unknown state ' + name);
+  // A finished match only counts on the day it was played, so it never slips back to yesterday.
+  const startOfToday = new Date(now).setHours(0, 0, 0, 0);
+  const kickoff = state.status === 'FINISHED' ? Math.max(startOfToday + MINUTE, now + state.at) : now + state.at;
+  return pairs.map(([h, a], i) => ({
+    id: 900_000 + i, utcDate: new Date(kickoff).toISOString(), status: state.status, matchday: 7, lastUpdated: new Date(now - MINUTE).toISOString(),
+    ...(state.minute ? { minute: state.minute } : {}),
+    competition: { code: 'CL', name: 'Champions League' },
+    homeTeam: side(PROVIDER_CLUBS[h], 1000 + i), awayTeam: side(PROVIDER_CLUBS[a], 2000 + i),
+    score: state.score ?? { duration: 'REGULAR', fullTime: goals(null, null) },
+  }));
+}
+
 /** Starts the stand-in on `port` (0 = any free port). Resolves to { url, close }. */
 /** `spellings`: { 'Manchester City': 'Man City' } makes the league tables spell those clubs the way the real feed does. */
 export async function startStandIn({ dataDir, delayMs = 1200, scenario = 'normal', port = 0, spellings = {} }) {
   const clubs = readClubs(dataDir);
   const now = Date.now();
-  const all = Object.keys(CODES).flatMap(code => roundsOf(code, clubs[code], now));
+  const all = scenario.startsWith('state:') ? stateMatches(scenario.slice(6), now) : Object.keys(CODES).flatMap(code => roundsOf(code, clubs[code], now));
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
     const headers = { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' };

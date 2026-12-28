@@ -113,20 +113,42 @@ export function matchScore(name, query) {
 }
 
 /**
- * The entries of an index (players or clubs) that match a query, best match first; players who are ranked now come
- * before those who are not, then alphabetical order. A club is also found by its other names (searchNames.mjs).
- * `exclude` is a list of address names already chosen.
+ * True when the query is, or starts, the part of a name fans know it by: a nickname (searchNames.mjs), a player's surname
+ * (any word after the first, or the whole of a one-word name), or any part of a club's name.
+ */
+function startsSurname(entry, query) {
+  const q = normaliseName(query);
+  const words = normaliseName(entry.name).split(' ');
+  const isClub = entry.kind === 'club' || entry.competitions !== undefined;
+  const from = isClub || words.length === 1 ? 0 : 1;
+  const parts = words.slice(from).map((_, i) => words.slice(from + i).join(' '));
+  // Typing a full name ("kylian mbappe") is as sure as typing the surname.
+  if (q.includes(' ')) parts.push(words.join(' '));
+  return [...parts, ...searchNamesOf(entry.addressName).map(normaliseName)].some(part => part.startsWith(q));
+}
+
+/**
+ * The entries of an index (players or clubs) that match a query, the most prominent first:
+ *   1. the query is or starts a surname or nickname, before a first name, before the middle of a word;
+ *   2. ranked now, before not ranked;
+ *   3. the higher current Top5 Score;
+ *   4. alphabetical order.
+ * A club is also found by its other names. `exclude` is a list of address names already chosen.
  */
 export function searchEntries(entries, query, { exclude = [], limit = 40 } = {}) {
   const hits = [];
   for (const entry of entries) {
     if (exclude.includes(entry.addressName)) continue;
-    const score = Math.max(...[entry.name, ...searchNamesOf(entry.addressName)].map(name => matchScore(name, query)));
-    if (score > 0) hits.push({ entry, score });
+    const names = [entry.name, ...searchNamesOf(entry.addressName)];
+    if (!names.some(name => matchScore(name, query) > 0)) continue;
+    const words = normaliseName(query).split(' ');
+    const startsWords = names.some(name => { const own = normaliseName(name).split(' '); return words.every(w => own.some(o => o.startsWith(w))); });
+    hits.push({ entry, tier: startsSurname(entry, query) ? 0 : startsWords ? 1 : 2 });
   }
   hits.sort((a, b) =>
-    b.score - a.score ||
+    a.tier - b.tier ||
     Number(b.entry.currentlyRanked !== false) - Number(a.entry.currentlyRanked !== false) ||
+    (b.entry.score ?? 0) - (a.entry.score ?? 0) ||
     a.entry.name.localeCompare(b.entry.name, 'en'));
   return hits.slice(0, limit).map(h => h.entry);
 }
@@ -320,10 +342,23 @@ export function decodeCompareTop(json) {
 
 const hex = n => n.toString(16);
 
+/** The highest Top5 Score a page file shows now, over every competition and role, as a whole number; 0 when it is ranked nowhere. */
+function bestScore(file) {
+  let best = 0;
+  for (const view of Object.values(file.views)) {
+    // A club's view has the score itself; a player's has one entry per role.
+    for (const entry of typeof view?.score === 'number' ? [view] : Object.values(view ?? {})) {
+      if (entry && entry.ranked !== false && typeof entry.score === 'number') best = Math.max(best, entry.score);
+    }
+  }
+  return Math.round(best * 10) / 10;
+}
+
 /**
  * The compact index of everything that can be compared. `players` is a list of { currentlyRanked, file } (file: the player's page file),
  * `clubs` a list of club page files. Short keys, and a club's name is written once:
- *   { v: 1, k: [club names], p: [[addressName, name, club number in k, roles, ranked 1 or 0]], c: [[addressName, name, competitions]] }
+ *   { v: 1, k: [club names], p: [[addressName, name, club number in k, roles, ranked 1 or 0, score]], c: [[addressName, name, competitions, score]] }
+ * "score" is the best current Top5 Score (0 when not ranked now); the search box orders by it.
  * "roles" is one hex digit per competition view, in the order of VIEWS (overall, england, spain, ...): the sum of ROLE_BIT of the roles
  * the player's file has an entry for in that view (0 = none). "competitions" of a club is one bit per view, in the same order.
  */
@@ -338,12 +373,12 @@ export function deriveCompareIndex({ players, clubs }) {
   for (const { currentlyRanked, file } of players) {
     if (!file?.views || typeof file.addressName !== 'string') continue;
     const roles = VIEWS.map(view => hex(Object.entries(ROLE_BIT).reduce((sum, [role, bit]) => sum + (file.views[view]?.[role] ? bit : 0), 0))).join('');
-    p.push([file.addressName, file.name, clubNumber(file.club?.name ?? ''), roles, currentlyRanked === false ? 0 : 1]);
+    p.push([file.addressName, file.name, clubNumber(file.club?.name ?? ''), roles, currentlyRanked === false ? 0 : 1, currentlyRanked === false ? 0 : bestScore(file)]);
   }
   const c = [];
   for (const file of clubs) {
     if (!file?.views || typeof file.addressName !== 'string') continue;
-    c.push([file.addressName, file.name, VIEWS.reduce((sum, view, i) => sum + (file.views[view] ? 1 << i : 0), 0)]);
+    c.push([file.addressName, file.name, VIEWS.reduce((sum, view, i) => sum + (file.views[view] ? 1 << i : 0), 0), bestScore(file)]);
   }
   return { v: 1, k, p, c };
 }
@@ -358,11 +393,11 @@ export function decodeCompareIndex(json) {
   const players = [];
   for (const row of json.p) {
     if (!Array.isArray(row) || typeof row[0] !== 'string' || typeof row[1] !== 'string' || typeof row[3] !== 'string' || row[3].length !== VIEWS.length) continue;
-    players.push({ addressName: row[0], name: row[1], club: typeof json.k[row[2]] === 'string' ? json.k[row[2]] : '', roles: row[3], currentlyRanked: row[4] !== 0 });
+    players.push({ addressName: row[0], name: row[1], club: typeof json.k[row[2]] === 'string' ? json.k[row[2]] : '', roles: row[3], currentlyRanked: row[4] !== 0, score: typeof row[5] === 'number' ? row[5] : 0 });
   }
   const clubs = [];
   for (const row of json.c) {
-    if (Array.isArray(row) && typeof row[0] === 'string' && typeof row[1] === 'string' && Number.isInteger(row[2])) clubs.push({ addressName: row[0], name: row[1], competitions: row[2] });
+    if (Array.isArray(row) && typeof row[0] === 'string' && typeof row[1] === 'string' && Number.isInteger(row[2])) clubs.push({ addressName: row[0], name: row[1], competitions: row[2], score: typeof row[3] === 'number' ? row[3] : 0 });
   }
   return { players, clubs };
 }

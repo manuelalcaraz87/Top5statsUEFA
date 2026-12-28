@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
+import { NotFound } from './components/NotFound';
 import { infoPageInfo, infoPath, pageInfo, parseAddress, parseEntityAddress, parseInfoAddress } from './data/addresses.mjs';
 import { SiteLogo } from './components/SiteLogo';
 import { SiteHeader } from './components/SiteHeader';
@@ -100,7 +101,8 @@ export default function App() {
     );
   }
 
-  if (!address && !entity && !info) return <Navigate to="/" replace />;
+  // The home page asked for by its file name.
+  if (pathname.endsWith('/index.html')) return <Navigate to={pathname.slice(0, -'index.html'.length)} replace />;
 
   return (
     <div className="min-h-screen bg-[#0d0d0d]">
@@ -116,6 +118,8 @@ export default function App() {
         info.id === 'compare' ? <ComparePage /> : info.id === 'players' || info.id === 'allClubs' ? <DirectoryPage kind={info.id} /> : <HowItWorksPage />
       ) : entity ? (
         entity.kind === 'player' ? <PlayerPage key={entity.addressName} addressName={entity.addressName} /> : <ClubPage key={entity.addressName} addressName={entity.addressName} />
+      ) : !address ? (
+        <NotFound />
       ) : (
       <>
       <RulesNote />

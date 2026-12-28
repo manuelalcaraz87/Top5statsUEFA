@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import {
-  COMPARE_CATEGORIES, COMPARE_INDEX_FILE, COMPARE_TOP_FILE, TOP_COUNT, ROLE_BIT, decodeCompareIndex, decodeCompareTop, playerFits, clubFits, rolesInView,
+  COMPARE_CATEGORIES, COMPARE_INDEX_FILE, COMPARE_TOP_FILE, TOP_COUNT, ROLE_BIT, decodeCompareIndex, decodeCompareTop, playerFits, clubFits, rolesInView, normaliseName, searchEntries,
 } from '../src/app/data/compare.mjs';
 import { VIEWS, rolesOf } from '../src/app/data/playerPage.mjs';
 
@@ -66,6 +66,18 @@ for (const entry of index.clubs) {
   for (const view of VIEWS) if (clubFits(entry, view) !== Boolean(file.views[view])) clubProblems.push(`${entry.addressName} ${view}`);
 }
 check(`index: the competitions of all ${index.clubs.length} clubs match their page files`, clubProblems.length === 0);
+// The search box's order on the real names: five surnames that several players share.
+const surnameOf = p => normaliseName(p.name).split(' ').slice(1);
+for (const surname of ['mbappe', 'martinez', 'garcia', 'fernandez', 'silva']) {
+  const found = searchEntries(index.players, surname.toUpperCase(), { limit: 100 });
+  const holders = found.filter(p => surnameOf(p).some(w => w.startsWith(surname)));
+  const ordered = holders.every((p, i) => i === 0 || Number(holders[i - 1].currentlyRanked) > Number(p.currentlyRanked) ||
+    (holders[i - 1].currentlyRanked === p.currentlyRanked && holders[i - 1].score >= p.score));
+  check(`search "${surname.toUpperCase()}": ${holders.length} players with the surname come first, ranked before not, highest score first (${found.slice(0, 3).map(p => `${p.name} ${p.score}`).join(', ')})`,
+    holders.length >= 2 && found.slice(0, holders.length).every(p => holders.includes(p)) && ordered);
+}
+check('search "MBAPPE" shows Kylian Mbappé first', searchEntries(index.players, 'MBAPPE')[0]?.name === 'Kylian Mbappé');
+
 const raw = readFileSync(dist + COMPARE_INDEX_FILE).length;
 const zipped = gzipSync(readFileSync(dist + COMPARE_INDEX_FILE), { level: 9 }).length;
 const plainRaw = readFileSync(dist + 'data/players-index.json').length + readFileSync(dist + 'data/clubs-index.json').length;

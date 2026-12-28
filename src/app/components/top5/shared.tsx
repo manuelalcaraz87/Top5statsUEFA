@@ -74,7 +74,8 @@ export function OpponentsInfo({ largeTarget = false }: { largeTarget?: boolean }
   const popRef = useRef<HTMLDivElement>(null);
 
   const show = () => {
-    const rect = buttonRef.current?.getBoundingClientRect();
+    // Measured from the drawn circle, so the explanation opens at the same place whatever the size of the tap area.
+    const rect = buttonRef.current?.firstElementChild?.getBoundingClientRect();
     if (rect) {
       const width = Math.min(256, window.innerWidth - 16);
       const left = Math.max(8, Math.min(rect.left + rect.width / 2 - width / 2, window.innerWidth - width - 8));
@@ -117,9 +118,10 @@ export function OpponentsInfo({ largeTarget = false }: { largeTarget?: boolean }
         aria-expanded={open}
         onClick={show}
         onFocus={show}
-        className={`relative ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full border border-gray-500 align-middle text-[10px] font-semibold leading-none text-gray-300 hover:border-gray-300 hover:text-white before:absolute before:-inset-3.5 before:content-['']`}
+        // The button is 44 px on a phone, with margins that give the room back: what is drawn stays the 16 px circle.
+        className="group/info relative ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full align-middle before:absolute before:-inset-3.5 before:content-[''] max-[700px]:-my-3.5 max-[700px]:-mr-3.5 max-[700px]:-ml-2.5 max-[700px]:h-11 max-[700px]:w-11 max-[700px]:before:hidden"
       >
-        i
+        <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-gray-500 text-[10px] font-semibold leading-none text-gray-300 group-hover/info:border-gray-300 group-hover/info:text-white">i</span>
       </button>
       {open && (
         <div
@@ -251,12 +253,13 @@ export function RankMarker({ entry, category, rank }: { entry: Top5Entry; catego
       role="img"
       tabIndex={0}
       aria-label={move.sentence}
-      className="group absolute left-1/2 top-full z-10 -translate-x-1/2 whitespace-nowrap rounded text-[10px] font-semibold leading-3 text-gray-300"
+      // On a phone the box is 44 px, reaching up over the rank; the words stay where they were.
+      className="group absolute left-1/2 top-full z-10 -translate-x-1/2 whitespace-nowrap rounded text-[10px] font-semibold leading-3 text-gray-300 max-[700px]:top-[calc(100%-24px)] max-[700px]:flex max-[700px]:h-11 max-[700px]:w-11 max-[700px]:justify-center max-[700px]:pt-6"
     >
       <span aria-hidden="true">{text}</span>
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-full left-0 mb-1 hidden w-max max-w-[14rem] whitespace-normal rounded border border-[#2a2e35] bg-[#0b0c0e] px-2 py-1 text-left text-xs font-normal leading-tight text-gray-200 group-hover:block group-focus:block"
+        className="pointer-events-none absolute bottom-full left-0 mb-1 hidden w-max max-[700px]:bottom-[calc(100%-20px)] max-w-[14rem] whitespace-normal rounded border border-[#2a2e35] bg-[#0b0c0e] px-2 py-1 text-left text-xs font-normal leading-tight text-gray-200 group-hover:block group-focus:block"
       >
         {move.sentence}
       </span>

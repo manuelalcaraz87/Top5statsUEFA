@@ -298,7 +298,8 @@ export function MatchPanel({ match, homeStrength, awayStrength, onClose }: Match
           </DialogDescription>
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-3">
             <ClubHeader name={homeClub.name} address={homeClub.addressName} strength={homeStrength} align="left" />
-            <div className="flex flex-col items-center gap-1 pt-1 text-center">
+            {/* Narrow on a phone, so a long status wraps and leaves the club names their room. */}
+            <div className="flex max-w-[7.5rem] flex-col items-center gap-1 pt-1 text-center sm:max-w-[14rem]">
               <StatusLine match={match} />
               {hasScore(match) && (
                 <p className="text-display text-2xl tabular-nums text-white">

@@ -93,7 +93,7 @@ function LiveStatus({ match }: { match: NormalizedMatch }) {
   const text =
     phase === 'extra_time' ? (match.minute != null ? t('live.extraTimeAt', { minute: liveMinuteLabel(match, now) }) : t('live.extraTime'))
     : phase === 'extra_time_break' ? t('live.extraTimeBreak')
-    : phase === 'penalties' ? t('live.penalties')
+    : phase === 'penalties' ? (match.penalties ? t('live.penaltiesAt', match.penalties) : t('live.penalties'))
     : t('live.liveAt', { minute: liveMinuteLabel(match, now) });
   return (
     <span
@@ -109,7 +109,7 @@ function LiveStatus({ match }: { match: NormalizedMatch }) {
 export function StatusLine({ match }: { match: NormalizedMatch }) {
   if (match.status === 'live') return <LiveStatus match={match} />;
   if (match.status === 'finished') {
-    return <span className="text-xs font-semibold text-[#a9b5c6]">{t('matchCard.fullTime')}</span>;
+    return <span className="text-xs font-semibold text-[#a9b5c6]">{match.penalties ? t('matchCard.fullTimePenalties', match.penalties) : t('matchCard.fullTime')}</span>;
   }
   const stopped =
     match.livePhase === 'suspended' ? t('matchCard.suspended')

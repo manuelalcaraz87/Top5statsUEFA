@@ -205,6 +205,8 @@ export interface NormalizedMatch {
    * rough date, so its clock time must never be shown.
    */
   timeTbc: boolean;
+  /** Goals in the penalty shootout, when there was (or is) one; never part of homeScore and awayScore. */
+  penalties: { home: number; away: number } | null;
   /** Round number within the competition (null for knockout games). On an extra card added to another round's row, that row's number. */
   matchday: number | null;
   /** When football-data.org last changed this record (ISO time); null when it sends none. */
@@ -299,8 +301,20 @@ function normalizeMatch(m: Record<string, unknown>): NormalizedMatch {
 
   const timeTbc = statusRaw === 'SCHEDULED';
 
-  const homeScore = score?.fullTime?.home ?? null;
-  const awayScore = score?.fullTime?.away ?? null;
+  // For a match with a shootout, the provider's "fullTime" adds the shootout goals to the score. The match score is
+  // what was scored in normal and extra time; the shootout is kept apart.
+  const shootout = (m.score as { duration?: string } | undefined)?.duration === 'PENALTY_SHOOTOUT';
+  const penalties = shootout && score?.penalties?.home != null && score?.penalties?.away != null
+    ? { home: score.penalties.home, away: score.penalties.away } : null;
+  const matchGoals = (side: 'home' | 'away'): number | null => {
+    const full = score?.fullTime?.[side] ?? null;
+    if (!shootout) return full;
+    const normal = score?.regularTime?.[side];
+    if (normal != null) return normal + (score?.extraTime?.[side] ?? 0);
+    return full === null ? null : full - (penalties?.[side] ?? 0);
+  };
+  const homeScore = matchGoals('home');
+  const awayScore = matchGoals('away');
 
   return {
     id: m.id as number,
@@ -320,6 +334,7 @@ function normalizeMatch(m: Record<string, unknown>): NormalizedMatch {
     leagueId: leagueInfo.id,
     utcDate: m.utcDate as string,
     timeTbc,
+    penalties,
     matchday: (m.matchday as number | null) ?? null,
     lastUpdated: typeof m.lastUpdated === 'string' ? m.lastUpdated : null,
   };

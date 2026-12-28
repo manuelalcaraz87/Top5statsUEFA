@@ -1,22 +1,28 @@
 // Phones only (under 700 px): a slim strip above the ranking with the match in play (score and minute) or, with nothing
-// live, the next kick-off, and how many more there are today. Tapping it moves to the matches section below the ranking.
+// live, the next kick-off (or, with none to come, the latest result), and how many more there are today. Tapping it moves to the matches section below the ranking.
 // Every state is the same height: a line of status, then two lines for the two clubs.
 import { ChevronDown } from 'lucide-react';
 import { StatusLine } from './MatchCard';
 import { clubOnSite, useScores } from '../services/scoresService';
 import type { NormalizedMatch } from '../services/footballDataService';
-import { formatWeekdayDate } from '../text/format.mjs';
-import { pageLanguage, t } from '../text/text.mjs';
+import { t } from '../text/text.mjs';
 
 const kickoff = (m: NormalizedMatch) => new Date(m.utcDate).getTime();
 /** Not suspended, postponed or cancelled. */
 const stillOn = (m: NormalizedMatch) => !(m.status === 'upcoming' && m.livePhase != null);
 
-/** The match in play, else the next one to kick off (one with a confirmed time first). */
+/**
+ * The match in play, else one past kick-off with no score yet, else the next one to kick off (one with a confirmed time
+ * first). With none of those, the latest result, else one that is postponed, suspended or cancelled: the strip never says
+ * there are no matches while there are cards further down.
+ */
 function featured(matches: NormalizedMatch[], now: number): NormalizedMatch | undefined {
   const byKickoff = [...matches].sort((a, b) => kickoff(a) - kickoff(b));
-  const upcoming = byKickoff.filter(m => m.status === 'upcoming' && stillOn(m) && kickoff(m) > now - 2 * 60_000);
-  return byKickoff.find(m => m.status === 'live') ?? upcoming.find(m => !m.timeTbc) ?? upcoming[0];
+  const due = byKickoff.filter(m => m.status === 'upcoming' && stillOn(m));
+  const upcoming = due.filter(m => kickoff(m) > now - 2 * 60_000);
+  const awaiting = due.find(m => !m.timeTbc && kickoff(m) <= now - 2 * 60_000 && kickoff(m) > now - 3 * 60 * 60_000);
+  return byKickoff.find(m => m.status === 'live') ?? awaiting ?? upcoming.find(m => !m.timeTbc) ?? upcoming[0]
+    ?? byKickoff.filter(m => m.status === 'finished').pop() ?? byKickoff[0];
 }
 
 export function LiveStrip({ matches, emptyText, announce, onGo }: {
@@ -44,14 +50,12 @@ export function LiveStrip({ matches, emptyText, announce, onGo }: {
         type="button"
         data-live-strip
         onClick={onGo}
-        className="t5-card flex min-h-[86px] w-full flex-col justify-center gap-1 !rounded-2xl px-3.5 py-2 text-left"
+        className="t5-card flex min-h-[96px] w-full flex-col justify-center gap-1 !rounded-2xl px-3.5 py-2 text-left"
       >
         <span className="flex w-full items-center justify-between gap-3">
           <span className="min-w-0 text-xs font-semibold text-[#a9b5c6]">
             {match
-              ? match.timeTbc
-                ? t('matchCard.provisionalDate', { date: formatWeekdayDate(pageLanguage(), match.utcDate, true) })
-                : <StatusLine match={match} />
+              ? <StatusLine match={match} />
               : t('matchStrip.heading')}
           </span>
           <span className="flex shrink-0 items-center gap-1.5 text-[13px] text-[#a9b5c6]">
@@ -64,7 +68,7 @@ export function LiveStrip({ matches, emptyText, announce, onGo }: {
           rows.map((row, i) => (
             <span key={i} className="flex w-full items-baseline justify-between gap-3 text-sm font-medium leading-[19px] text-[#f1f5f9]">
               <span className="min-w-0 break-words">{row.name}</span>
-              {match.status === 'live' && <span className="text-display shrink-0 text-lg leading-[19px]">{row.score ?? '-'}</span>}
+              {row.score !== null && <span className="text-display shrink-0 text-lg leading-[19px]">{row.score}</span>}
             </span>
           ))
         ) : (

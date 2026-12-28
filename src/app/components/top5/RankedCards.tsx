@@ -42,7 +42,7 @@ export const COMPARE_LINK = 't5-btn !px-3 !text-xs sm:!min-h-8';
 
 /** `compareView` is the competition being listed ("overall" or a league's view); the Compare links open the compare page on it. */
 export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.lastFiveLeague'), compareView = 'overall' }: { category: Category; entries: Top5Entry[]; lastFiveLabel?: string; compareView?: string }) {
-  // "Compare these": the top four of the list that have a page of their own.
+  // The "Compare the top 4" button: the top four of the list that have a page of their own.
   const comparable = entries.filter(e => e.addressName).slice(0, 4);
   const [chosenKey, setChosenKey] = useState<string | null>(null);
   const chosenIndex = Math.max(0, entries.findIndex(e => e.key === chosenKey));
@@ -208,7 +208,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
             data-compare-these
             className={COMPARE_LINK}
           >
-            {t('compare.these')}
+            {t('compare.these', { number: comparable.length })}
           </Link>
         </p>
       )}

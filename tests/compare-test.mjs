@@ -68,6 +68,24 @@ check('a word start beats a match in the middle, ranked players come first', sam
 check('names already chosen are not offered, and the limit holds', !found('silva', { exclude: ['david-silva-3'] }).includes('david-silva-3') && found('a', { limit: 3 }).length === 3);
 check('an empty or blank query matches nothing', found('').length === 0 && found('   ').length === 0 && matchScore('Raphinha', '') === 0 && found('!!!').length === 0);
 
+// Five surnames shared by two or more players: the most prominent first (ranked now, then the higher Top5 Score), whatever
+// the alphabet says. The scores here are made up for the test.
+const named = (name, score, currentlyRanked = true) => ({ addressName: name.toLowerCase().replace(/[^a-z]+/g, '-'), name, club: 'X', roles: '1000000', score, currentlyRanked });
+const shared = [
+  named('Ethan Mbappé', 41.2), named('Kylian Mbappé', 92.5),
+  named('Aitor Fernández', 0, false), named('Enzo Fernández', 74), named('Roberto Fernández', 55.5),
+  named('Aleix García', 58), named('Eric García', 63), named('Víctor García', 0, false),
+  named('Emiliano Martínez', 70), named('Lautaro Martínez', 88), named('Lisandro Martínez', 66),
+  named('Bernardo Silva', 0, false), named('Fábio Silva', 49), named('Rui Silva', 61),
+  named('Garcia Silvestre', 99),
+];
+const order = q => searchEntries(shared, q).map(p => p.name);
+check('"MBAPPE" shows Kylian Mbappé first', same(order('MBAPPE'), ['Kylian Mbappé', 'Ethan Mbappé']));
+check('"fernandez": ranked by score, then those not ranked now', same(order('fernandez'), ['Enzo Fernández', 'Roberto Fernández', 'Aitor Fernández']));
+check('"garcia": surnames come before a first name, however high its score', same(order('garcia'), ['Eric García', 'Aleix García', 'Víctor García', 'Garcia Silvestre']));
+check('"martinez": highest score first', same(order('martinez'), ['Lautaro Martínez', 'Emiliano Martínez', 'Lisandro Martínez']));
+check('"silva": a surname not ranked now still comes before a part of another name', same(order('silva'), ['Rui Silva', 'Fábio Silva', 'Bernardo Silva']));
+
 // ── Which names fit a category ──────────────────────────────────────────────
 const entry = (extra = {}) => ({ ranked: true, rank: 1, score: 70, stats: {}, ingredients: [], history: [], ...extra });
 const striker = { addressName: 'raphinha-1496', name: 'Raphinha', rulesVersion: '3.1', position: 'F', club: { name: 'Barcelona', addressName: 'barcelona' }, views: { overall: { striker: entry(), creator: entry() }, spain: { striker: entry() } } };

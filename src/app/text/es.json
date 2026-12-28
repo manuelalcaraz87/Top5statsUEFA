@@ -307,9 +307,7 @@
         "one": "{league}, {count} partido. Ver solo {league}",
         "other": "{league}, {count} partidos. Ver solo {league}"
       },
-      "loading": "{league}, cargando. Ver solo {league}",
-      "error": "{league}, sin datos actuales. Ver solo {league}",
-      "none": "{league}, sin partidos. Ver solo {league}"
+      "loading": "{league}, cargando. Ver solo {league}"
     }
   },
   "matchCard": {
@@ -320,6 +318,7 @@
     "timeToBeConfirmed": "Horario por confirmar",
     "awaitingScore": "{time} · esperando resultado",
     "fullTime": "Final",
+    "fullTimePenalties": "Final · pen. {home}–{away}",
     "suspended": "Suspendido",
     "postponed": "Pospuesto",
     "cancelled": "Cancelado",
@@ -332,6 +331,7 @@
     "extraTimeAt": "Tiempos extra {minute}",
     "extraTimeBreak": "Descanso de tiempos extra",
     "penalties": "Penales",
+    "penaltiesAt": "Penales {home}–{away}",
     "liveAt": "En vivo {minute}",
     "estimatedMinute": "Minuto calculado a partir de la hora de inicio",
     "minute": "{minute}'",
@@ -894,7 +894,7 @@
     "nav": "Comparar",
     "button": "Comparar",
     "buttonLabel": "Comparar a {name} con otros",
-    "these": "Comparar estos",
+    "these": "Comparar los {number} primeros",
     "theseLabel": "Comparar los primeros {number} de esta lista"
   },
   "comparePage": {

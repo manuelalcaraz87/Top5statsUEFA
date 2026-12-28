@@ -122,7 +122,6 @@ export function MatchesSection({ onlyLeagueId, children }: MatchesSectionProps) 
   const wide = useWideScreen(PHONE_BELOW);
   const sectionRef = useRef<HTMLElement>(null);
   const [chosen, setChosen] = useState(ALL);
-  const filter = onlyLeagueId ?? chosen;
 
   // Never fall back to other competitions: a league page shows only its own.
   const matches = sortMatches(allMatches.filter(m => !onlyLeagueId || m.leagueId === onlyLeagueId));
@@ -131,12 +130,16 @@ export function MatchesSection({ onlyLeagueId, children }: MatchesSectionProps) 
     return acc;
   }, {});
   const present = Object.keys(byLeague);
-  // Every competition has a pill, in the order of the menu; the groups put a league with a live match first.
-  const pills = [...LEAGUE_ORDER, ...present.filter(l => !LEAGUE_ORDER.includes(l))];
+  // In the order of the menu; the groups put a league with a live match first.
+  const all = [...LEAGUE_ORDER, ...present.filter(l => !LEAGUE_ORDER.includes(l))];
   const isLive = (group: string) => Boolean(byLeague[group]?.some(m => m.status === 'live'));
-  const ordered = [...pills].sort((a, b) => Number(isLive(b)) - Number(isLive(a)));
+  const ordered = [...all].sort((a, b) => Number(isLive(b)) - Number(isLive(a)));
   const hasData = present.length > 0;
   const status = hasData ? 'ready' : loading ? 'loading' : error ? 'error' : 'ready';
+  // A league with no matches gets no pill. While the matches load, every league has one.
+  const pills = status === 'loading' ? all : all.filter(g => byLeague[g]);
+  // A chosen league that no longer has matches goes back to all of them.
+  const filter = onlyLeagueId ?? (byLeague[chosen] ? chosen : ALL);
   // '' is a box with no league's name: no matches (or no data) in any competition.
   const groups = filter !== ALL ? [filter] : hasData ? ordered.filter(g => byLeague[g]) : loading ? ordered : [''];
 
@@ -165,18 +168,18 @@ export function MatchesSection({ onlyLeagueId, children }: MatchesSectionProps) 
   const pill = (group: string) => {
     const league = groupName(group);
     const count = byLeague[group]?.length ?? 0;
-    const state = count > 0 ? 'count' : status === 'loading' ? 'loading' : status === 'error' ? 'error' : 'none';
+    const state = count > 0 ? 'count' : 'loading';
     return (
       <button
         key={group}
         type="button"
-        aria-pressed={chosen === group}
+        aria-pressed={filter === group}
         aria-label={t(`matchStrip.chipLabel.${state}`, { league, count })}
         onClick={() => setChosen(group)}
         className="t5-pill"
       >
         {/* The number's place is the same width in every state, so the pills never re-wrap while loading. */}
-        <span>{tRich('matchStrip.chip.count', { league, count: <span className="inline-block min-w-[1.25rem] tabular-nums">{state === 'count' ? count : state === 'loading' ? '…' : state === 'error' ? '–' : 0}</span> })}</span>
+        <span>{tRich('matchStrip.chip.count', { league, count: <span className="inline-block min-w-[1.25rem] tabular-nums">{state === 'count' ? count : '…'}</span> })}</span>
       </button>
     );
   };
@@ -204,10 +207,10 @@ export function MatchesSection({ onlyLeagueId, children }: MatchesSectionProps) 
         </span>
       </div>
 
-      {/* The pills have a line of their own, so a late font never moves one of them from one line to the next. */}
+      {/* The pills have one line of their own that scrolls sideways: it is the same height however many there are. */}
       {!onlyLeagueId && (
-        <div role="group" aria-label={t('matchStrip.filter')} className="mt-2 flex flex-wrap gap-2">
-          <button type="button" aria-pressed={chosen === ALL} onClick={() => setChosen(ALL)} className="t5-pill">{t('matchStrip.allLeagues')}</button>
+        <div role="group" aria-label={t('matchStrip.filter')} className="t5-scroll -mx-1 mt-1 flex gap-2 p-1 [&>button]:shrink-0">
+          <button type="button" aria-pressed={filter === ALL} onClick={() => setChosen(ALL)} className="t5-pill">{t('matchStrip.allLeagues')}</button>
           {pills.map(pill)}
         </div>
       )}

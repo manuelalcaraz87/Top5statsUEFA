@@ -17,7 +17,7 @@ export function FewMatchesMark({ subject }: { subject: 'player' | 'club' }) {
   const explanation = t(subject === 'club' ? 'fewMatches.tooltipClub' : 'fewMatches.tooltipPlayer');
 
   const show = () => {
-    const rect = buttonRef.current?.getBoundingClientRect();
+    const rect = buttonRef.current?.firstElementChild?.getBoundingClientRect();
     if (rect) {
       const width = Math.min(240, window.innerWidth - 16);
       const left = Math.max(8, Math.min(rect.left + rect.width / 2 - width / 2, window.innerWidth - width - 8));
@@ -63,9 +63,10 @@ export function FewMatchesMark({ subject }: { subject: 'player' | 'club' }) {
         onMouseLeave={() => setOpen(false)}
         onFocus={show}
         onBlur={() => setOpen(false)}
-        className="relative inline-flex items-center whitespace-nowrap rounded-full border border-gray-500 px-1.5 py-px text-[10px] font-semibold leading-tight text-gray-200 before:absolute before:-inset-x-2 before:-inset-y-3.5 before:content-[''] hover:border-gray-300 hover:text-white"
+        // On a phone the button is 44 px tall, with margins that give the room back: what is drawn is the small label.
+        className="group/few relative inline-flex items-center justify-center before:absolute before:-inset-x-2 before:-inset-y-3.5 before:content-[''] max-[700px]:-my-[15px] max-[700px]:min-h-11 max-[700px]:min-w-11 max-[700px]:before:hidden"
       >
-        {t('fewMatches.mark')}
+        <span className="inline-flex items-center whitespace-nowrap rounded-full border border-gray-500 px-1.5 py-px text-[10px] font-semibold leading-tight text-gray-200 group-hover/few:border-gray-300 group-hover/few:text-white">{t('fewMatches.mark')}</span>
       </button>
       <span id={describedBy} className="sr-only">{explanation}</span>
       {open && (

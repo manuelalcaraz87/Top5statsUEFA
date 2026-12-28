@@ -309,9 +309,7 @@
         "one": "{league}, {count} match. Show only {league}",
         "other": "{league}, {count} matches. Show only {league}"
       },
-      "loading": "{league}, loading. Show only {league}",
-      "error": "{league}, no current data. Show only {league}",
-      "none": "{league}, no matches. Show only {league}"
+      "loading": "{league}, loading. Show only {league}"
     }
   },
   "matchCard": {
@@ -322,6 +320,7 @@
     "timeToBeConfirmed": "Time to be confirmed",
     "awaitingScore": "{time} · awaiting score",
     "fullTime": "Full time",
+    "fullTimePenalties": "Full time · pens {home}–{away}",
     "suspended": "Suspended",
     "postponed": "Postponed",
     "cancelled": "Cancelled",
@@ -334,6 +333,7 @@
     "extraTimeAt": "Extra time {minute}",
     "extraTimeBreak": "Extra time break",
     "penalties": "Penalties",
+    "penaltiesAt": "Penalties {home}–{away}",
     "liveAt": "Live {minute}",
     "estimatedMinute": "Minute worked out from the kick-off time",
     "minute": "{minute}'",
@@ -875,7 +875,7 @@
     "nav": "Compare",
     "button": "Compare",
     "buttonLabel": "Compare {name} with others",
-    "these": "Compare these",
+    "these": "Compare the top {number}",
     "theseLabel": "Compare the top {number} of this list"
   },
   "comparePage": {
