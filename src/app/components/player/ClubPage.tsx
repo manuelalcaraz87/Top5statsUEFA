@@ -115,7 +115,7 @@ export function ClubPage({ addressName }: { addressName: string }) {
               <StreakBadge badge={badge} colour={colour} />
             </div>
             <div className="flex items-center gap-3">
-              <ClubCrest club={club.name} size={44} />
+              <ClubCrest club={club.name} addressName={club.addressName} size={44} />
               <h1 className="text-display min-w-0 break-words text-3xl text-white sm:text-4xl">{club.name}</h1>
             </div>
             <p className="mt-3">

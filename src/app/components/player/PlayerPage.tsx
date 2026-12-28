@@ -177,7 +177,7 @@ export function PlayerPage({ addressName }: { addressName: string }) {
             </div>
             <h1 className="text-display break-words text-3xl text-white sm:text-4xl">{player.name}</h1>
             <p className="mt-2 flex items-center gap-2">
-              <ClubCrest club={player.club.name} size={24} />
+              <ClubCrest club={player.club.name} addressName={player.club.addressName} size={24} />
               <Link to={entityPath('club', player.club.addressName)} className="text-gray-200 underline-offset-2 hover:underline">{player.club.name}</Link>
             </p>
             <p className="mt-3">

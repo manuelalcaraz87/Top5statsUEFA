@@ -5,7 +5,7 @@ import { cardKeys } from './statText';
 import type { NormalizedMatch } from './footballDataService';
 import { t } from '../text/text.mjs';
 import {
-  clubAddressName, findByClubName, getLoadedScores, isV31, leagueIdForList, listForLeague, matchesThroughOf, rulesVersionOf, sameClubName, scoreList,
+  clubOnSite, findByClubName, getLoadedScores, isV31, leagueIdForList, listForLeague, matchesThroughOf, rulesVersionOf, sameClubName, scoreList,
   type RulesVersion,
   type ClubLeader, type ScoreChange, type ScoreList, type ScoresFile,
 } from './scoresService';
@@ -143,17 +143,17 @@ function leadersFor(scores: ScoresFile, view: ScoreList, club: string, match: Pa
   const rules = rulesVersionOf(scores);
   const fromFile = scores.clubLeaders ? findByClubName(scores.clubLeaders[view], club) : undefined;
   const result = {} as ClubLeadersOnCard;
-  const clubAddress = clubAddressName(scores, club);
+  const { name, addressName: clubAddress } = clubOnSite(scores, club);
   for (const category of PLAYER_CATEGORIES) {
     if (fromFile) {
       // The file names this club's leader (or says it has none: null).
       const leader = fromFile[category];
-      result[category] = leader ? toPlayer(category, club, leader, match, through, clubAddress, rules) : null;
+      result[category] = leader ? toPlayer(category, name, leader, match, through, clubAddress, rules) : null;
     } else {
       // No clubLeaders in the file (or none for this club): the best-ranked
       // player of the club in the view's published list, if there is one.
       const best = rankedFor(scores, view, category, club).sort((a, b) => a.rank - b.rank)[0];
-      result[category] = best ? toPlayer(category, club, best, match, through, clubAddress, rules) : null;
+      result[category] = best ? toPlayer(category, name, best, match, through, clubAddress, rules) : null;
     }
   }
   return result;

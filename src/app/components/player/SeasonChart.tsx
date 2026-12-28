@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { NoCurrentData } from '../NoCurrentData';
 import { CATEGORY_COLOURS, withAlpha } from '../top5/categoryColours';
 import {
-  buildSeries, darken, metricsFor, monthStarts, sharedZeroScales, stepSeries, threeLetterCode,
+  buildSeries, darken, metricsFor, monthStarts, sharedZeroScales, stepSeries,
   type Category, type ChartMatch, type Metric,
 } from '../../data/playerPage.mjs';
 import { formatDayMonthUtc, formatGrouped, formatMonth, formatNumber, formatOneDecimal, formatWeekdayDate } from '../../text/format.mjs';
 import { pageLanguage, t } from '../../text/text.mjs';
+import { clubCode } from '../../data/clubCodes.mjs';
 
 // "This season": one card with a row of buttons. "Top5 Score" shows the score
 // over the season as a stepped line; every other button shows one bar per match
@@ -257,7 +258,7 @@ function MatchBars({ metric, matches, colour, subject, leagueTotalOnly }: { metr
               const yValue = value === null ? baseline : yBar(value);
               const barTop = below ? baseline : yValue;
               const barHeight = Math.max(1.5, Math.abs(yValue - baseline));
-              const code = threeLetterCode(b.match.opponent.name);
+              const code = clubCode(b.match.opponent);
               return (
                 <g key={b.match.kickoff} tabIndex={0} focusable="true" onPointerEnter={() => setShown(i)} onClick={() => setShown(i)} onFocus={() => setShown(i)} style={{ outline: 'none', cursor: 'pointer' }}>
                   <rect x={cx(i) - step / 2} y={top} width={step} height={HEIGHT - top - bottom + 24} fill="transparent" />

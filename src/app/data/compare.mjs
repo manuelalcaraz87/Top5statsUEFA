@@ -4,6 +4,7 @@
 
 import { infoPath, publicPath } from './addresses.mjs';
 import { CATEGORY_OF_TAB, STAT_KEYS, VIEWS, rolesOf, viewSlug } from './playerPage.mjs';
+import { searchNamesOf } from './searchNames.mjs';
 import { LOWER_IS_BETTER, cardStatKeys, whyStatKey } from './statsV31.mjs';
 
 // ── The address ─────────────────────────────────────────────────────────────
@@ -113,13 +114,14 @@ export function matchScore(name, query) {
 
 /**
  * The entries of an index (players or clubs) that match a query, best match first; players who are ranked now come
- * before those who are not, then alphabetical order. `exclude` is a list of address names already chosen.
+ * before those who are not, then alphabetical order. A club is also found by its other names (searchNames.mjs).
+ * `exclude` is a list of address names already chosen.
  */
 export function searchEntries(entries, query, { exclude = [], limit = 40 } = {}) {
   const hits = [];
   for (const entry of entries) {
     if (exclude.includes(entry.addressName)) continue;
-    const score = matchScore(entry.name, query);
+    const score = Math.max(...[entry.name, ...searchNamesOf(entry.addressName)].map(name => matchScore(name, query)));
     if (score > 0) hits.push({ entry, score });
   }
   hits.sort((a, b) =>

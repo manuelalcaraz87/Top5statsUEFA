@@ -36,7 +36,7 @@ function LeaderCard({ category, leader, loading, lastFiveLabel, announce }: { ca
       ) : (
         <>
           <div className="flex min-h-[2.75rem] items-center gap-2.5">
-            <ClubCrest club={leader.club} size={36} />
+            <ClubCrest club={leader.club} addressName={leader.clubAddressName} size={36} />
             <div className="min-w-0">
               <p className="truncate font-semibold text-white">
                 <EntityLink kind={category.id === 'clubs' ? 'club' : 'player'} addressName={leader.addressName} role={category.id}>{leader.name}</EntityLink>
