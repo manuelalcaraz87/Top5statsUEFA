@@ -947,5 +947,24 @@
       "fallback": "Copying is blocked here. Select the link below to copy it:",
       "label": "Link to this comparison"
     }
+  },
+  "homeStage": {
+    "categories": "Category",
+    "podium": "Top 5 {category} by Top5 Score",
+    "blockLabel": "Number {rank}: {name}, Top5 Score {score}.",
+    "blockLabelClub": "Number {rank}: {name}, {club}, Top5 Score {score}.",
+    "scaleBest": "best last season",
+    "scaleTypical": "typical last season",
+    "why": "Why this score",
+    "typical": "typical = 50",
+    "perMatch": "Club scores are calculated per match.",
+    "totals": "Season totals",
+    "totalsClubs": "Season figures",
+    "listNote": "Season totals. The score uses per-90 rates.",
+    "listNoteClubs": "Season figures. Club scores are calculated per match.",
+    "openPlayer": "Open player page",
+    "openClub": "Open club page",
+    "categoryPage": "See the {category} page",
+    "panelLabel": "About {name}"
   }
 }

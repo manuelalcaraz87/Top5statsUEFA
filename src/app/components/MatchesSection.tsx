@@ -13,7 +13,7 @@ import { t } from '../text/text.mjs';
 // matches grouped by league (each group with its name and matchday), the league with a live match first. On the home page a
 // pill per league filters to that league; arrows scroll the row. Same neutral colours for every league.
 //
-// Order on the page: from 700 px up the matches sit above the ranking. On a phone the ranking comes first, with a slim live
+// Order on the page: from 700 px up (768 on the home page) the matches sit above the ranking. On a phone the ranking comes first, with a slim live
 // strip above it and the matches below: the order of the elements themselves changes, not just how they look.
 
 // Competitions are told apart by league code. A competition that is not one of ours is told apart by the name its source sends.
@@ -113,13 +113,15 @@ interface MatchesSectionProps {
    * (e.g. "epl" or "ucl"). Left out on the home page, which shows them all.
    */
   onlyLeagueId?: string;
+  /** Screens narrower than this get the phone order. The home page counts a phone as under 768 px. */
+  phoneBelow?: number;
   /** The page's ranking: under the matches on a wide screen, above them on a phone. */
   children: ReactNode;
 }
 
-export function MatchesSection({ onlyLeagueId, children }: MatchesSectionProps) {
+export function MatchesSection({ onlyLeagueId, phoneBelow = PHONE_BELOW, children }: MatchesSectionProps) {
   const { allMatches, loading, waking, error, refresh } = useMatches(onlyLeagueId);
-  const wide = useWideScreen(PHONE_BELOW);
+  const wide = useWideScreen(phoneBelow);
   const sectionRef = useRef<HTMLElement>(null);
   const [chosen, setChosen] = useState(ALL);
 

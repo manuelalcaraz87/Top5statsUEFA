@@ -5,6 +5,7 @@ import { CATEGORIES, useTop5Data, type Top5League } from './top5/top5Data';
 import { NEUTRAL_COLOUR } from './top5/categoryColours';
 import { t } from '../text/text.mjs';
 import { Top5Tab } from './top5/Top5Tab';
+import { HomeRanking } from './home/HomeRanking';
 import { ClubsTab } from './top5/ClubsTab';
 import { StrikersTab } from './top5/StrikersTab';
 import { CreatorsTab } from './top5/CreatorsTab';
@@ -12,7 +13,7 @@ import { DefendersTab } from './top5/DefendersTab';
 import { GoalkeepersTab } from './top5/GoalkeepersTab';
 
 // Top 5 area: the tab bar. Each tab lives in its own file in ./top5/.
-// Home page: no league (five leagues combined). League pages pass their
+// Home page: no league (five leagues combined); "/" itself shows the podium (./home/). League pages pass their
 // league so every tab shows only that competition.
 
 export type TabId = 'top5' | 'clubs' | 'strikers' | 'creators' | 'defenders' | 'goalkeepers';
@@ -30,6 +31,9 @@ const TABS: { id: TabId; colour: string }[] = [
 export function TopStatsSection({ league, tab: activeTab }: { league?: Top5League; tab: TabId }) {
   const leagueSlug = LEAGUE_ADDRESSES.find(l => l.code === league?.id)?.slug ?? '';
   const data = useTop5Data(league);
+
+  // The home page: the podium with its own category buttons, in place of the tabs and the leader cards.
+  if (!league && activeTab === 'top5') return <HomeRanking data={data} />;
 
   return (
     <div>

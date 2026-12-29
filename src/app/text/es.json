@@ -966,5 +966,24 @@
       "fallback": "Aquí está bloqueado copiar. Selecciona el enlace de abajo para copiarlo:",
       "label": "Enlace a esta comparación"
     }
+  },
+  "homeStage": {
+    "categories": "Categoría",
+    "podium": "Los 5 primeros en {category} por Top5 Score",
+    "blockLabel": "Número {rank}: {name}, Top5 Score {score}.",
+    "blockLabelClub": "Número {rank}: {name}, {club}, Top5 Score {score}.",
+    "scaleBest": "lo mejor de la temporada pasada",
+    "scaleTypical": "lo normal la temporada pasada",
+    "why": "Por qué esta calificación",
+    "typical": "normal = 50",
+    "perMatch": "Las calificaciones de los clubes se calculan por partido.",
+    "totals": "Totales de la temporada",
+    "totalsClubs": "Cifras de la temporada",
+    "listNote": "Totales de la temporada. La calificación usa promedios por 90 minutos.",
+    "listNoteClubs": "Cifras de la temporada. Las calificaciones de los clubes se calculan por partido.",
+    "openPlayer": "Abrir la ficha del jugador",
+    "openClub": "Abrir la ficha del club",
+    "categoryPage": "Ver la página de {category}",
+    "panelLabel": "Sobre {name}"
   }
 }

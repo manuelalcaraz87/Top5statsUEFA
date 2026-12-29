@@ -1,4 +1,4 @@
-// Phones only (under 700 px): a slim strip above the ranking with the match in play (score and minute) or, with nothing
+// Phones only (under 700 px; under 768 px on the home page): a slim strip above the ranking with the match in play (score and minute) or, with nothing
 // live, the next kick-off (or, with none to come, the latest result), and how many more there are today. Tapping it moves to the matches section below the ranking.
 // Every state is the same height: a line of status, then two lines for the two clubs.
 import { ChevronDown } from 'lucide-react';

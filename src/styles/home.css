@@ -1,0 +1,84 @@
+/* The home page's podium stage, its panel and the top-five list. The scale of the podium is in src/app/data/podium.mjs;
+   here are only the looks. Colours and cards are those of redesign.css. --cat is the chosen category's colour. */
+
+@layer components {
+  .t5-stage { display: flex; flex-direction: column; flex: 999 1 600px; min-width: 0; overflow: hidden; background: radial-gradient(420px 380px at 50% 40%, var(--glow, transparent), transparent 72%), #111316; }
+  .t5-side { flex: 1 1 330px; min-width: 0; padding: 24px; }
+  .t5-stage-floor { margin-top: auto; }
+  /* Room held before the data arrives, and kept when there is none: what the podium (or, on a phone, the five stacked
+     entries with the first one's panel) takes, so nothing below moves. */
+  .t5-stage-empty { display: flex; align-items: center; justify-content: center; min-height: 480px; }
+  @media (max-width: 767.98px) { .t5-stage-empty { align-items: flex-start; padding-top: 40px; min-height: 1180px; } }
+  .t5-list-room { min-height: 440px; }
+  @media (max-width: 767.98px) { .t5-list-room { min-height: 1180px; } }
+  /* Under the stage (a tablet) the panel holds its own room; beside it, stage and panel hold one height between them. */
+  @media (min-width: 768px) { .t5-side { min-height: 760px; } }
+  @media (min-width: 1024px) { .t5-stage, .t5-side { min-height: 840px; } }
+
+  /* The blocks. --floor is the room under the blocks (the near side of the pitch). */
+  .t5-podium { --floor: 40px; position: relative; height: 480px; }
+  .t5-pitch { position: absolute; left: 0; bottom: 0; width: 100%; height: 114px; }
+  .t5-podium-line { position: absolute; left: 14px; right: 14px; border-top: 1px dashed #505966; }
+  .t5-podium-line > span { position: absolute; left: 0; bottom: 3px; width: 58px; font-size: 11px; line-height: 1.25; color: #c3cedb; }
+  .t5-podium-line b { display: block; font-size: 17px; color: var(--t5-text); }
+  .t5-podium-row { position: absolute; left: 78px; right: clamp(8px, 2%, 24px); bottom: var(--floor); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(5px, 1.2vw, 14px); align-items: end; }
+  .t5-plinth { display: block; width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; text-align: center; cursor: pointer; color: var(--t5-text); }
+  .t5-plinth > span { display: block; overflow-wrap: break-word; }
+  .t5-plinth-score { font-size: clamp(26px, 3vw, 42px); line-height: 1; text-shadow: 0 0 5px #111316, 0 0 8px #111316; }
+  .t5-plinth-name { margin-top: 4px; font-size: clamp(12px, 1.15vw, 15px); font-weight: 600; line-height: 1.2; text-shadow: 0 0 5px #111316; }
+  .t5-plinth-club { font-size: 12px; line-height: 1.25; color: var(--t5-text-2); text-shadow: 0 0 5px #111316; }
+  .t5-plinth-move { min-height: 16px; margin-bottom: 4px; font-size: 11px; font-weight: 600; color: var(--t5-text-3); }
+  .t5-plinth-top { height: 15px; clip-path: polygon(11% 0, 89% 0, 100% 100%, 0 100%); background: #4b5563; }
+  .t5-plinth .t5-plinth-block { display: flex; justify-content: center; align-items: center; overflow: hidden; font-size: 30px; line-height: 1; color: var(--t5-text-3); background: linear-gradient(180deg, #333b47, #191d23); box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.1), 0 22px 26px -8px rgb(0 0 0 / 0.8); }
+  .t5-plinth .t5-plinth-block[data-gold] { box-shadow: inset 0 0 0 2px #f4c95d, 0 22px 26px -8px rgb(0 0 0 / 0.8); }
+  .t5-plinth:hover .t5-plinth-block { filter: brightness(1.25); }
+  .t5-plinth[aria-pressed='true'] .t5-plinth-top { background: color-mix(in srgb, var(--cat) 72%, white); }
+  .t5-plinth[aria-pressed='true'] .t5-plinth-block { color: #0d0d0d; background: linear-gradient(180deg, var(--cat), color-mix(in srgb, var(--cat) 45%, black)); }
+
+  /* The stacked version (phones). */
+  .t5-stack-scale { display: flex; flex-wrap: wrap; gap: 0 16px; padding: 14px 14px 6px; font-size: 12px; color: var(--t5-text-3); }
+  .t5-stack-scale b { font-size: 15px; color: var(--t5-text); }
+  [data-podium='stack'] { padding-bottom: 10px; }
+  .t5-stack { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; width: 100%; min-height: 64px; padding: 9px 14px; border: 0; border-top: 1px solid var(--t5-line); background: transparent; text-align: left; color: var(--t5-text); cursor: pointer; }
+  .t5-stack[aria-pressed='true'] { background: #232831; box-shadow: inset 3px 0 0 var(--cat); }
+  .t5-stack-rank { font-size: 24px; color: var(--t5-text-2); }
+  .t5-stack-name { display: block; overflow-wrap: break-word; font-size: 15px; font-weight: 600; line-height: 1.25; }
+  .t5-stack-club { display: block; font-size: 12px; line-height: 1.3; color: var(--t5-text-2); }
+  .t5-stack-club:empty { display: none; }
+  .t5-stack-score { font-size: 28px; line-height: 1; }
+  .t5-stack-track { position: relative; grid-column: 1 / -1; display: block; height: 10px; margin-top: 3px; border-radius: 5px; background: #0a0b0c; }
+  .t5-stack-bar { display: block; height: 100%; border-radius: 5px; background: #4b5563; }
+  .t5-stack[aria-pressed='true'] .t5-stack-bar { background: var(--cat); }
+  .t5-stack-line { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--t5-text); }
+  .t5-stack-line[data-line='90'] { background: var(--t5-muted); }
+  [data-podium='stack'] .t5-panel { padding: 16px 14px 18px; border-top: 1px solid var(--t5-line); background: #16181d; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .t5-plinth .t5-plinth-block { transition: height 0.7s cubic-bezier(0.2, 1.1, 0.3, 1), filter 0.25s; }
+    .t5-stack-bar { transition: width 0.5s cubic-bezier(0.2, 1, 0.3, 1); }
+  }
+
+  /* The list. A phone and a tablet: rank, name, score, then the stats under them. A wide screen: one row each, with headings. */
+  .t5-list { padding: 20px clamp(12px, 2vw, 24px); }
+  .t5-list-grid { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: 'rank name score' 'stats stats stats' 'compare compare compare'; gap: 8px 12px; align-items: center; }
+  .t5-list-grid > :nth-child(1) { grid-area: rank; }
+  .t5-list-grid > :nth-child(2) { grid-area: name; }
+  .t5-list-grid > :nth-child(3) { grid-area: score; }
+  .t5-list-grid > :nth-child(4) { grid-area: stats; }
+  .t5-list-grid > :nth-child(5) { grid-area: compare; }
+  .t5-list-head { display: none; }
+  .t5-list-row { padding: 14px 4px; border-top: 1px solid var(--t5-line); }
+  .t5-list-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; }
+  .t5-list-label { flex-grow: 1; font-size: 11px; line-height: 1.25; color: var(--t5-muted); }
+  .t5-list-compare { display: flex; }
+  .t5-list-compare > a { flex: 1; }
+  @media (min-width: 768px) {
+    .t5-list-grid { grid-template-columns: 40px minmax(130px, 1fr) 70px minmax(0, 3fr) 96px; grid-template-areas: 'rank name score stats compare'; }
+    .t5-list-stats { grid-template-columns: repeat(var(--stats), minmax(0, 1fr)); }
+  }
+  @media (min-width: 1024px) {
+    .t5-list-head { display: grid; padding: 0 4px 6px; font-size: 12px; line-height: 1.25; color: var(--t5-text-2); align-items: end; }
+    .t5-list-row { padding-block: 10px; min-height: 64px; }
+    .t5-list-row .t5-list-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
+}

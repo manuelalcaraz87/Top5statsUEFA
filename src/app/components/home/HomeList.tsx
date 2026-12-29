@@ -1,0 +1,96 @@
+// The top five as a list under the stage: each with its Top5 Score, its movement, the season stats the file gives and
+// Compare; then "Show top 20" (players) and "Compare the top 4".
+import { Link } from 'react-router';
+import { addressPath, tabSlug } from '../../data/addresses.mjs';
+import { compareLink } from '../../data/compare.mjs';
+import { EntityLink } from '../EntityLink';
+import { NoCurrentData } from '../NoCurrentData';
+import { formatScore } from '../top5/charts';
+import { FewMatchesMark } from '../top5/FewMatchesMark';
+import { COMPARE_LINK } from '../top5/RankedCards';
+import { RankMarker, formatCell } from '../top5/shared';
+import { TopList } from '../top5/TopList';
+import { statColumns, type Category, type CategoryData } from '../top5/top5Data';
+import { t } from '../../text/text.mjs';
+
+export function HomeList({ category, data }: { category: Category; data: CategoryData }) {
+  const { entries, loading, fullEntries } = data;
+  const club = category.id === 'clubs';
+  const { columns, rows, v31 } = statColumns(category, entries);
+  const comparable = entries.filter(e => e.addressName).slice(0, 4);
+  const title = t('categoryView.title', { category: category.label });
+  return (
+    <section className="t5-card t5-list mt-5" aria-label={title} data-home-list>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="text-display t5-h2 text-white">{title}</h2>
+        <p className="text-[13px] text-[#a9b5c6]">{t(club ? 'homeStage.listNoteClubs' : 'homeStage.listNote')}</p>
+      </div>
+
+      {entries.length === 0 ? (
+        <div className="t5-list-room mt-3"><NoCurrentData loading={loading} /></div>
+      ) : (
+        <div className="mt-3" style={{ ['--stats' as string]: columns.length }}>
+          <div className="t5-list-grid t5-list-head" aria-hidden="true">
+            <span>{t('table.rank')}</span>
+            <span>{t(club ? 'table.name' : 'topList.player')}</span>
+            <span>{t('common.topScore')}</span>
+            <span className="t5-list-stats">{columns.map(column => <span key={column.key}>{column.label}</span>)}</span>
+            <span />
+          </div>
+          <ol>
+            {entries.map((entry, index) => {
+              const rank = entry.fileRank ?? index + 1;
+              return (
+                <li key={entry.key} className="t5-list-grid t5-list-row" data-home-list-row>
+                  <span className="t5-list-rank relative self-center">
+                    <span className="sr-only">{t('rankedCards.rankLabel', { rank })}</span>
+                    <span aria-hidden="true" className={`text-display text-xl ${rank === 1 ? 'text-[#f4c95d]' : 'text-[#a9b5c6]'}`}>{rank}</span>
+                    <RankMarker entry={entry} category={category} rank={rank} />
+                  </span>
+                  <span className="min-w-0">
+                    <EntityLink kind={club ? 'club' : 'player'} addressName={entry.addressName} role={category.id} className="break-words font-semibold text-white">{entry.name}</EntityLink>
+                    {entry.club !== entry.name && (
+                      <span className="block text-[13px] text-[#a9b5c6]"><EntityLink kind="club" addressName={entry.clubAddressName} className="break-words">{entry.club}</EntityLink></span>
+                    )}
+                    {entry.fewMatches && <FewMatchesMark subject={club ? 'club' : 'player'} />}
+                  </span>
+                  <span className={`text-display text-2xl ${rank === 1 ? 'text-[#f4c95d]' : 'text-[#f1f5f9]'}`}>
+                    <span className="sr-only">{t('common.topScore')} </span>
+                    {formatScore(entry.top5Score)}
+                  </span>
+                  <dl className="t5-list-stats">
+                    {columns.map((column, i) => (
+                      <div key={column.key} className="flex min-w-0 flex-col">
+                        <dt className="t5-list-label">{column.label}</dt>
+                        <dd className="text-display text-lg text-[#f1f5f9]">{formatCell(category.id, column, rows[index][i], v31)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <span className="t5-list-compare">
+                    {entry.addressName && (
+                      <Link to={compareLink({ category: category.id, view: 'overall', names: [entry.addressName] })} aria-label={t('compare.buttonLabel', { name: entry.name })} data-compare-button className={COMPARE_LINK}>
+                        {t('compare.button')}
+                      </Link>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      )}
+
+      {fullEntries && <TopList key={category.id} category={category} entries={fullEntries} compareView="overall" />}
+      <div className="mt-3 flex flex-wrap gap-2.5">
+        {comparable.length >= 2 && (
+          <Link to={compareLink({ category: category.id, view: 'overall', names: comparable.map(e => e.addressName as string) })} aria-label={t('compare.theseLabel', { number: comparable.length })} data-compare-these className="t5-btn flex-[1_1_200px]">
+            {t('compare.these', { number: comparable.length })}
+          </Link>
+        )}
+        <Link to={addressPath('', tabSlug(category.id))} data-category-page className="t5-btn flex-[1_1_200px]">
+          {t('homeStage.categoryPage', { category: category.label.toLowerCase() })}
+        </Link>
+      </div>
+    </section>
+  );
+}
