@@ -44,14 +44,14 @@ export function CompareHeader({ chosen, category, view }: { chosen: Chosen[]; ca
               <div className="min-w-0">
                 <LineSample style={style} />
                 <h2 className="text-display mt-1 break-words text-lg leading-tight text-white">
-                  <Link to={pageLink(category, view, c)} className="underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70">{column.name}</Link>
+                  <Link to={pageLink(category, view, c)} className="t5-name underline-offset-2 hover:underline">{column.name}</Link>
                 </h2>
                 {category === 'clubs'
                   ? leagueCode && <p className="mt-1 text-sm text-gray-300">{leagueNameOf(leagueCode)}</p>
                   : column.club && (
                     <p className="mt-1 text-sm text-gray-300">
                       {column.clubAddressName
-                        ? <Link to={entityPath('club', column.clubAddressName)} className="underline-offset-2 hover:underline">{column.club}</Link>
+                        ? <Link to={entityPath('club', column.clubAddressName)} className="t5-name underline-offset-2 hover:underline">{column.club}</Link>
                         : column.club}
                     </p>
                   )}
@@ -116,7 +116,7 @@ export function CompareSpider({ chosen, category, view, noun }: { chosen: Chosen
   });
   return (
     <section className={`${CARD} mb-4 min-w-0`} aria-labelledby="compare-spider-heading">
-      <h2 id="compare-spider-heading" className="text-display mb-3 text-base text-white">{t('comparePage.spider.heading')}</h2>
+      <h2 id="compare-spider-heading" className="text-display mb-3 t5-h2 text-white">{t('comparePage.spider.heading')}</h2>
       <Legend chosen={drawn} />
       {axes.length === 0 ? (
         <NoCurrentData compact />
@@ -131,7 +131,7 @@ export function CompareSpider({ chosen, category, view, noun }: { chosen: Chosen
         </div>
       ) : null}
       {axes.length > 0 && (
-        <ol aria-label={t('comparePage.spider.axesLabel')} className="mt-3 space-y-2 border-t border-[#2a2c33] pt-3">
+        <ol aria-label={t('comparePage.spider.axesLabel')} className="mt-3 space-y-2 border-t border-[#2a2e35] pt-3">
           {axes.map((axis, i) => (
             <li key={axis.key} className="text-sm">
               <div className="flex items-baseline gap-2 text-gray-100">
@@ -205,17 +205,17 @@ export function CompareTable({ chosen, category, view, v31 }: { chosen: Chosen[]
   const stickyCell = 'sticky left-0 z-10 bg-[#16181d] w-[8.25rem] min-w-[8.25rem] max-w-[8.25rem] whitespace-normal break-words sm:w-auto sm:max-w-none sm:min-w-[11rem]';
   return (
     <section className={`${CARD} mb-4 min-w-0`} aria-labelledby="compare-table-heading">
-      <h2 id="compare-table-heading" className="text-display mb-3 text-base text-white">{t('comparePage.table.heading')}</h2>
+      <h2 id="compare-table-heading" className="text-display mb-3 t5-h2 text-white">{t('comparePage.table.heading')}</h2>
       {/* The table scrolls sideways inside its own box (focusable, so the keyboard can scroll it); its first column stays put.
       "relative" makes the box the home of the screen-reader-only spans in its cells (they are positioned absolutely), so none of them can sit outside it and widen the page. */}
-      <div role="region" aria-label={t('comparePage.table.region')} tabIndex={0} className="relative overflow-x-auto rounded-lg border border-[#2a2c33] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70" data-compare-table>
+      <div role="region" aria-label={t('comparePage.table.region')} tabIndex={0} className="t5-table-box" data-compare-table>
         <table className="w-full min-w-max border-separate border-spacing-0 text-sm">
           <caption className="sr-only">{t('comparePage.table.caption')}</caption>
           <thead>
             <tr>
-              <th scope="col" className={`${stickyCell} border-b border-[#2a2c33] px-3 py-3 text-left text-xs font-semibold text-gray-300`}>{t('comparePage.table.stat')}</th>
+              <th scope="col" className={`${stickyCell} border-b border-[#2a2e35] px-3 py-3 text-left text-xs font-semibold text-gray-300`}>{t('comparePage.table.stat')}</th>
               {chosen.map(c => (
-                <th key={c.column.addressName} scope="col" className={`min-w-[7.75rem] border-b border-[#2a2c33] px-3 py-3 text-left align-bottom ${c.column.state === 'notRanked' ? 'border-x border-dashed border-x-[#6b7280] bg-white/[0.04]' : ''}`}>
+                <th key={c.column.addressName} scope="col" className={`min-w-[7.75rem] border-b border-[#2a2e35] px-3 py-3 text-left align-bottom ${c.column.state === 'notRanked' ? 'border-x border-dashed border-x-[#6b7280] bg-white/[0.04]' : ''}`}>
                   <LineSample style={seriesStyle(c.index)} width={30} />
                   <span className="mt-1 block text-sm font-bold text-white">{c.column.name}</span>
                   {c.column.state === 'notRanked' && c.column.asOf && (
@@ -235,11 +235,11 @@ export function CompareTable({ chosen, category, view, v31 }: { chosen: Chosen[]
                 </tr>
                 {section.rows.map(row => (
                   <tr key={row.id} data-row={row.id}>
-                    <th scope="row" className={`${stickyCell} border-b border-[#23252b] px-3 py-2.5 text-left text-sm font-normal text-gray-100`}>{rowLabel(row, category, view, chosen, v31)}</th>
+                    <th scope="row" className={`${stickyCell} border-b border-[#2a2e35] px-3 py-2.5 text-left text-sm font-normal text-gray-100`}>{rowLabel(row, category, view, chosen, v31)}</th>
                     {chosen.map((c, i) => {
                       const best = row.best[i];
                       return (
-                        <td key={c.column.addressName} data-best={best ? 'true' : undefined} className={`border-b border-[#23252b] px-3 py-2.5 tabular-nums ${c.column.state === 'notRanked' ? 'border-x border-dashed border-x-[#6b7280] bg-white/[0.04]' : ''}`}>
+                        <td key={c.column.addressName} data-best={best ? 'true' : undefined} className={`border-b border-[#2a2e35] px-3 py-2.5 tabular-nums ${c.column.state === 'notRanked' ? 'border-x border-dashed border-x-[#6b7280] bg-white/[0.04]' : ''}`}>
                           <span className={best ? 'inline-flex items-center gap-1 rounded-md bg-white/15 px-1.5 py-0.5 font-bold text-white' : 'text-gray-200'}>
                             {best && <span aria-hidden="true">✓</span>}
                             {cellText(row, row.values[i], category, v31)}
@@ -278,7 +278,7 @@ export function CopyLink() {
       <button
         type="button"
         onClick={copy}
-        className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#3a3d46] bg-[#16181d] px-4 text-sm font-semibold text-white hover:bg-[#1b1e24] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+        className="t5-btn-primary"
       >
         {t('comparePage.copy.button')}
       </button>
@@ -286,7 +286,7 @@ export function CopyLink() {
       {state === 'blocked' && (
         <div className="mt-2 text-sm text-gray-200">
           <p>{t('comparePage.copy.fallback')}</p>
-          <p className="mt-1 break-all rounded-lg border border-[#3a3d46] bg-[#0f1115] p-2 text-white select-all" aria-label={t('comparePage.copy.label')} data-compare-link>{window.location.href}</p>
+          <p className="mt-1 break-all rounded-lg border border-[#3a414b] bg-[#0b0c0e] p-2 text-white select-all" aria-label={t('comparePage.copy.label')} data-compare-link>{window.location.href}</p>
         </div>
       )}
     </div>

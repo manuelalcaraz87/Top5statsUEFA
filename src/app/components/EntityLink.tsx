@@ -19,7 +19,7 @@ export function EntityLink({ kind, addressName, role, className = '', children }
   return (
     <Link
       to={{ pathname: entityPath(kind, addressName), search: kind === 'player' && role ? roleLinkSearch(role) : '' }}
-      className={`${className} underline-offset-2 hover:underline focus:outline-none focus-visible:underline focus-visible:ring-1 focus-visible:ring-white/60`}
+      className={`t5-name ${className} underline-offset-2 hover:underline`}
     >
       {children}
     </Link>

@@ -15,7 +15,6 @@ import { isV31, leagueIdForCompetition, rulesVersionOfPageFile, type ScoreList }
 import { setPageHead } from '../../data/pageHead';
 import { formatDate } from '../../text/format.mjs';
 import { pageLanguage, t, tryText } from '../../text/text.mjs';
-import { ClubCrest } from '../ClubCrest';
 import { LeagueBadge } from '../LeagueBadge';
 import { NoCurrentData, PageLoading } from '../NoCurrentData';
 import { NotFound } from '../NotFound';
@@ -44,14 +43,14 @@ export function usePageHead(info: PageInfo | null) {
 
 export function LoadError({ onRetry }: { onRetry: () => void }) {
   return (
-    <main className="mx-auto max-w-[1800px] px-4 py-10 sm:px-6 lg:px-8">
-      <div role="alert" className="rounded-xl border border-[#2a2c33] bg-[#16181d] p-5">
-        <h1 className="text-display text-lg text-white">{t('playerPage.loadError.heading')}</h1>
+    <main className="t5-wrap py-10">
+      <div role="alert" className="t5-card p-5">
+        <h1 className="text-display t5-title text-white">{t('playerPage.loadError.heading')}</h1>
         <p className="mt-2 text-sm text-gray-300">{t('playerPage.loadError.body')}</p>
         <button
           type="button"
           onClick={onRetry}
-          className="mt-4 min-h-[44px] rounded-lg border border-[#3a3d46] px-4 text-sm font-semibold text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+          className="t5-btn mt-4"
         >
           {t('playerPage.loadError.retry')}
         </button>
@@ -111,7 +110,7 @@ export function PlayerPage({ addressName }: { addressName: string }) {
   if (!player || index.state === 'loading' || (params.get('c') && matchesFile.state === 'loading')) {
     return <PageLoading />;
   }
-  if (views.length === 0) return <div className="mx-auto max-w-[1800px] p-4 sm:p-6"><NoCurrentData /></div>;
+  if (views.length === 0) return <div className="t5-wrap py-4 sm:py-6"><NoCurrentData /></div>;
 
   const lang = pageLanguage();
   const category = role;
@@ -149,18 +148,18 @@ export function PlayerPage({ addressName }: { addressName: string }) {
   return (
     <>
       <RulesNoteView rules={rulesVersionOfPageFile(player)} />
-    <main className="mx-auto max-w-[1800px] px-4 py-5 sm:px-6 lg:px-8">
+    <main className="t5-wrap py-5">
       {/* Breadcrumb */}
       <nav aria-label={t('playerPage.breadcrumb')} className="mb-4 text-sm text-gray-400">
         <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {leagueSlug && (
             <li className="flex items-center gap-2">
-              <Link to={addressPath(leagueSlug)} className="hover:text-white hover:underline">{t(`leagues.${leagueCode}.name`)}</Link>
+              <Link to={addressPath(leagueSlug)} className="t5-name hover:text-white hover:underline">{t(`leagues.${leagueCode}.name`)}</Link>
               <span aria-hidden="true">›</span>
             </li>
           )}
           <li className="flex items-center gap-2">
-            <Link to={entityPath('club', player.club.addressName)} className="hover:text-white hover:underline">{player.club.name}</Link>
+            <Link to={entityPath('club', player.club.addressName)} className="t5-name hover:text-white hover:underline">{player.club.name}</Link>
             <span aria-hidden="true">›</span>
           </li>
           <li aria-current="page" className="text-gray-200">{player.name}</li>
@@ -175,34 +174,30 @@ export function PlayerPage({ addressName }: { addressName: string }) {
               <span className="rounded-md px-2 py-0.5 text-xs font-bold text-[#111111]" style={{ backgroundColor: colour }}>{cat.leaderLabel}</span>
               {leagueCode && <LeagueBadge league={leagueCode} size={26} />}
             </div>
-            <h1 className="text-display break-words text-3xl text-white sm:text-4xl">{player.name}</h1>
+            <h1 className="text-display t5-title break-words text-white">{player.name}</h1>
             <p className="mt-2 flex items-center gap-2">
-              <ClubCrest club={player.club.name} addressName={player.club.addressName} size={24} />
-              <Link to={entityPath('club', player.club.addressName)} className="text-gray-200 underline-offset-2 hover:underline">{player.club.name}</Link>
+              <Link to={entityPath('club', player.club.addressName)} className="t5-name text-gray-200 underline-offset-2 hover:underline">{player.club.name}</Link>
             </p>
             <p className="mt-3">
               <Link
                 to={compareLink({ category: tabId, view, names: [addressName] })}
                 aria-label={t('compare.buttonLabel', { name: player.name })}
                 data-compare-button
-                className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#3a3d46] px-4 text-sm font-semibold text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                className="t5-btn-primary"
               >
                 {t('compare.button')}
               </Link>
             </p>
             {roles.length > 1 && (
-              <div role="group" aria-label={t('playerPage.roles.label')} className="mt-4 flex flex-wrap gap-2">
+              <div role="group" aria-label={t('playerPage.roles.label')} className="t5-seg mt-4">
                 {ROLE_ORDER.filter(r => roles.includes(r)).map(r => {
                   const on = r === role;
-                  const roleColour = CATEGORIES[TAB_OF_CATEGORY[r]].colour;
                   return (
                     <button
                       key={r}
                       type="button"
                       aria-pressed={on}
                       onClick={() => go(view, r)}
-                      className="min-h-[44px] rounded-lg border px-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-                      style={{ borderColor: on ? roleColour : '#2a2c33', backgroundColor: on ? withAlpha(roleColour, 0.22) : 'transparent' }}
                     >
                       {CATEGORIES[TAB_OF_CATEGORY[r]].leaderLabel}
                     </button>
@@ -221,11 +216,10 @@ export function PlayerPage({ addressName }: { addressName: string }) {
                       type="button"
                       aria-pressed={on}
                       onClick={() => go(v, role)}
-                      className="min-h-[44px] rounded-lg border px-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-                      style={{ borderColor: on ? colour : '#2a2c33', backgroundColor: on ? withAlpha(colour, 0.22) : 'transparent' }}
+                      className="t5-pill"
                     >
                       {viewName(v)}
-                      {e && <span className="ml-2 tabular-nums text-gray-300">{formatScore(scoreOf(e))}</span>}
+                      {e && <span className="tabular-nums opacity-80">{formatScore(scoreOf(e))}</span>}
                     </button>
                   );
                 })}
@@ -258,13 +252,13 @@ export function PlayerPage({ addressName }: { addressName: string }) {
       </header>
 
       {entry && !entry.ranked && (
-        <div role="status" className="mb-4 rounded-xl border border-[#3a3d46] bg-[#1b1d23] p-4">
-          <h2 className="text-display text-base text-white">{t('playerPage.notRanked.heading')}</h2>
+        <div role="status" className="mb-4 t5-card p-4">
+          <h2 className="text-display t5-h2 text-white">{t('playerPage.notRanked.heading')}</h2>
           <p className="mt-1 text-sm text-gray-300">{t('playerPage.notRanked.body', { date: formatDate(lang, `${entry.lastRanked.date}T12:00:00Z`, true) })}</p>
         </div>
       )}
       {!entry && (
-        <div role="status" className="mb-4 rounded-xl border border-[#3a3d46] bg-[#1b1d23] p-4">
+        <div role="status" className="mb-4 t5-card p-4">
           {missing && missing.type === 'otherRole' ? (
             <p className="text-sm text-gray-200">
               {t(viewCode ? 'playerPage.notRankedAsIn' : 'playerPage.notRankedAsInAll', { role: cat.noun, inCompetition: inView })}{' '}
@@ -321,10 +315,10 @@ export function PlayerPage({ addressName }: { addressName: string }) {
             const otherCat = CATEGORIES[TAB_OF_CATEGORY[r]];
             return (
               <section key={r} className={CARD} aria-labelledby={`also-${r}-heading`}>
-                <h2 id={`also-${r}-heading`} className="text-display mb-3 text-base text-white">{t('playerPage.alsoRanked.heading', { role: otherCat.noun })}</h2>
+                <h2 id={`also-${r}-heading`} className="text-display mb-3 t5-h2 text-white">{t('playerPage.alsoRanked.heading', { role: otherCat.noun })}</h2>
                 <Link
                   to={{ pathname: entityPath('player', addressName), search: searchOf(view, r) }}
-                  className="-m-2 flex min-h-[44px] items-center gap-4 rounded-lg p-2 hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                  className="-m-2 flex min-h-[44px] items-center gap-4 rounded-lg p-2 hover:bg-white/5"
                 >
                   <ScoreRing
                     score={scoreOf(other)}
@@ -344,7 +338,7 @@ export function PlayerPage({ addressName }: { addressName: string }) {
           })}
           {otherViews.length > 0 && (
             <section className={CARD} aria-labelledby="by-comp-heading">
-              <h2 id="by-comp-heading" className="text-display mb-3 text-base text-white">{t('playerPage.byCompetition.heading')}</h2>
+              <h2 id="by-comp-heading" className="text-display mb-3 t5-h2 text-white">{t('playerPage.byCompetition.heading')}</h2>
               <ul className="divide-y divide-[#2a2c33]">
                 {otherViews.map(v => {
                   const e = player.views[v]?.[category];

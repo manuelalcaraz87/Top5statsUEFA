@@ -129,7 +129,7 @@ export function CompareSearch({ category, view, entries, verified, exclude, full
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
-        className="block min-h-[44px] w-full rounded-lg border border-[#3a3d46] bg-[#0f1115] px-3 text-base text-white placeholder:text-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:opacity-60"
+        className="t5-input block disabled:opacity-60"
       />
       <p id={`${id}-status`} role="status" aria-live="polite" className={full || (listOpen && (!settled || items.length === 0)) ? 'mt-1 text-xs text-gray-300' : 'sr-only'}>{status}</p>
       {listOpen && items.length > 0 && (
@@ -137,7 +137,7 @@ export function CompareSearch({ category, view, entries, verified, exclude, full
           id={`${id}-list`}
           role="listbox"
           aria-label={t('comparePage.search.label')}
-          className="absolute left-0 right-0 z-30 mt-1 max-h-[26rem] overflow-y-auto rounded-lg border border-[#3a3d46] bg-[#16181d] py-1 shadow-xl"
+          className="absolute left-0 right-0 z-30 mt-1 max-h-[26rem] overflow-y-auto t5-popover py-1"
         >
           {items.map((item, i) => (
             <li

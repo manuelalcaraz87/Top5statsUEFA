@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { addressPath, LEAGUE_ADDRESSES, tabSlug } from '../data/addresses.mjs';
 import { CATEGORIES, useTop5Data, type Top5League } from './top5/top5Data';
@@ -16,7 +17,7 @@ import { GoalkeepersTab } from './top5/GoalkeepersTab';
 
 export type TabId = 'top5' | 'clubs' | 'strikers' | 'creators' | 'defenders' | 'goalkeepers';
 
-// Each tab has a small square in its colour; the Top 5 tab is neutral grey.
+// Each tab's colour; the Top 5 tab is neutral grey.
 const TABS: { id: TabId; colour: string }[] = [
   { id: 'top5',        colour: NEUTRAL_COLOUR },
   { id: 'clubs',       colour: CATEGORIES.clubs.colour },
@@ -31,35 +32,24 @@ export function TopStatsSection({ league, tab: activeTab }: { league?: Top5Leagu
   const data = useTop5Data(league);
 
   return (
-    <div className="bg-[#111111] rounded-lg shadow-xl border border-gray-800 overflow-clip">
-      {/* Tabs */}
-      <div
-        className="bg-[#0d0d0d] border-b border-gray-800 overflow-x-auto scrollbar-hide"
-        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-      >
-        <div className="flex min-w-max sm:min-w-0">
-          {TABS.map(tab => {
-            const active = activeTab === tab.id;
-            return (
-              <Link
-                key={tab.id}
-                to={addressPath(leagueSlug, tabSlug(tab.id))}
-                aria-current={active ? 'page' : undefined}
-                className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70 sm:px-6 ${
-                  active ? 'bg-[#1a1a1a] text-white' : 'border-transparent text-gray-300 hover:bg-[#252525] hover:text-white'
-                }`}
-                style={active ? { borderBottomColor: tab.colour } : undefined}
-              >
-                <span aria-hidden="true" className="h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: tab.colour }} />
-                <span className="text-display text-sm sm:text-base">{t(`tabs.${tab.id}`)}</span>
-              </Link>
-            );
-          })}
-        </div>
+    <div>
+      {/* Tabs: keys that wrap (never a sideways scroll); the current one is filled with its category colour. */}
+      <div className="mb-4 flex flex-wrap gap-2">
+        {TABS.map(tab => (
+          <Link
+            key={tab.id}
+            to={addressPath(leagueSlug, tabSlug(tab.id))}
+            aria-current={activeTab === tab.id ? 'page' : undefined}
+            className="t5-key text-display"
+            style={{ '--key': tab.colour } as CSSProperties}
+          >
+            {t(`tabs.${tab.id}`)}
+          </Link>
+        ))}
       </div>
 
       {/* Content */}
-      <div className="p-4 sm:p-6">
+      <div>
         {activeTab === 'top5'        && <Top5Tab data={data} league={league} />}
         {activeTab === 'clubs'       && <ClubsTab data={data.clubs} league={league} />}
         {activeTab === 'strikers'    && <StrikersTab data={data.strikers} />}

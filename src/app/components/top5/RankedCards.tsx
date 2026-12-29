@@ -38,11 +38,11 @@ function useFitsOnScreen() {
   return { ref, fits };
 }
 
-export const COMPARE_LINK = 'inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#3a3d46] px-3 text-xs font-semibold text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:min-h-0 sm:py-1';
+export const COMPARE_LINK = 't5-btn !px-3 !text-xs sm:!min-h-8';
 
 /** `compareView` is the competition being listed ("overall" or a league's view); the Compare links open the compare page on it. */
 export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.lastFiveLeague'), compareView = 'overall' }: { category: Category; entries: Top5Entry[]; lastFiveLabel?: string; compareView?: string }) {
-  // "Compare these": the top four of the list that have a page of their own.
+  // The "Compare the top 4" button: the top four of the list that have a page of their own.
   const comparable = entries.filter(e => e.addressName).slice(0, 4);
   const [chosenKey, setChosenKey] = useState<string | null>(null);
   const chosenIndex = Math.max(0, entries.findIndex(e => e.key === chosenKey));
@@ -99,7 +99,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
               tabIndex={linked ? 0 : undefined}
               onKeyDown={linked ? onCardKey : undefined}
               aria-current={linked && isChosen ? 'true' : undefined}
-              className="cursor-pointer rounded-xl border-2 bg-[#16181d] p-3 transition-colors hover:bg-[#1b1e24] focus-within:ring-2 focus-within:ring-white/60 sm:p-4"
+              className="t5-card cursor-pointer border-2 p-3 sm:p-4"
               style={{ borderColor: isChosen ? colour : '#2a2c33' }}
             >
               <div className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-4 ${rowColumns}`}>
@@ -124,7 +124,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
                       kind={category.id === 'clubs' ? 'club' : 'player'}
                       addressName={entry.addressName}
                       role={category.id}
-                      className="line-clamp-2 max-w-full break-words rounded text-left text-base font-bold text-white"
+                      className="max-w-full break-words rounded text-left text-base font-bold text-white"
                     >
                       {entry.name}
                     </EntityLink>
@@ -135,15 +135,15 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
                       aria-label={t('rankedCards.chooseLabel', { name: entry.name })}
                       onClick={e => { e.stopPropagation(); choose(); }}
                       onKeyDown={onNameKey}
-                      className="block max-w-full rounded text-left text-base font-bold text-white focus:outline-none focus-visible:underline"
+                      className="block max-w-full rounded text-left text-base font-bold text-white"
                     >
-                      <span className="line-clamp-2 break-words">{entry.name}</span>
+                      <span className="break-words">{entry.name}</span>
                     </button>
                   )}
                   <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
                     <LeagueBadge league={entry.league} size={18} />
                     {entry.club !== entry.name && (
-                      <EntityLink kind="club" addressName={entry.clubAddressName} className="line-clamp-2 min-w-0 break-words text-xs text-gray-300">{entry.club}</EntityLink>
+                      <EntityLink kind="club" addressName={entry.clubAddressName} className="min-w-0 break-words text-xs text-gray-300">{entry.club}</EntityLink>
                     )}
                     <StreakBadge badge={entry.badge} colour={colour} />
                   </div>
@@ -191,7 +191,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
                 </div>
 
                 {category.id === 'clubs' && (entry.form || entry.championsLeague) && (
-                  <div className="col-span-3 border-t border-[#2a2a2a] pt-3 xl:col-span-5">
+                  <div className="col-span-3 border-t border-[#2a2e35] pt-3 xl:col-span-5">
                     <ClubExtras entry={entry} lastFiveLabel={lastFiveLabel} />
                   </div>
                 )}
@@ -208,7 +208,7 @@ export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.l
             data-compare-these
             className={COMPARE_LINK}
           >
-            {t('compare.these')}
+            {t('compare.these', { number: comparable.length })}
           </Link>
         </p>
       )}

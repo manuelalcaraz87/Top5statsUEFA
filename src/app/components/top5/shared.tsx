@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ClubCrest } from '../ClubCrest';
 import { EntityLink } from '../EntityLink';
 import { PhoneLabel } from '../PhoneLabel';
 import { LeagueBadge } from '../LeagueBadge';
@@ -75,7 +74,8 @@ export function OpponentsInfo({ largeTarget = false }: { largeTarget?: boolean }
   const popRef = useRef<HTMLDivElement>(null);
 
   const show = () => {
-    const rect = buttonRef.current?.getBoundingClientRect();
+    // Measured from the drawn circle, so the explanation opens at the same place whatever the size of the tap area.
+    const rect = buttonRef.current?.firstElementChild?.getBoundingClientRect();
     if (rect) {
       const width = Math.min(256, window.innerWidth - 16);
       const left = Math.max(8, Math.min(rect.left + rect.width / 2 - width / 2, window.innerWidth - width - 8));
@@ -118,9 +118,10 @@ export function OpponentsInfo({ largeTarget = false }: { largeTarget?: boolean }
         aria-expanded={open}
         onClick={show}
         onFocus={show}
-        className={`relative ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full border border-gray-500 align-middle text-[10px] font-semibold leading-none text-gray-300 hover:border-gray-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-300${largeTarget ? " before:absolute before:-inset-3.5 before:content-['']" : ''}`}
+        // The button is 44 px on a phone, with margins that give the room back: what is drawn stays the 16 px circle.
+        className="group/info relative ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full align-middle before:absolute before:-inset-3.5 before:content-[''] max-[700px]:-my-3.5 max-[700px]:-mr-3.5 max-[700px]:-ml-2.5 max-[700px]:h-11 max-[700px]:w-11 max-[700px]:before:hidden"
       >
-        i
+        <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-gray-500 text-[10px] font-semibold leading-none text-gray-300 group-hover/info:border-gray-300 group-hover/info:text-white">i</span>
       </button>
       {open && (
         <div
@@ -128,7 +129,7 @@ export function OpponentsInfo({ largeTarget = false }: { largeTarget?: boolean }
           role="dialog"
           aria-label={t('opponents.infoTitle')}
           style={{ position: 'fixed', top: pos.top, left: pos.left, width: pos.width }}
-          className="z-50 whitespace-normal rounded-lg border border-gray-700 bg-[#111111] p-3 text-left text-xs font-normal normal-case leading-snug tracking-normal text-gray-200 shadow-lg"
+          className="t5-popover z-50 whitespace-normal p-3 text-left text-xs font-normal normal-case leading-snug tracking-normal text-gray-200 shadow-lg"
         >
           {t('opponents.info')}
         </div>
@@ -202,13 +203,13 @@ export function HowCalculatedText({ id, inCompetition, list, ingredients, rules 
   const leagueId = leagueIdForList(list) ?? undefined;
   const sentences = explanationKeys(id, inCompetition, leagueId, rules).map(key => t(key));
   return (
-    <div className="mt-6 rounded-lg border border-gray-800 bg-[#1a1a1a] p-4">
+    <div className="t5-card mt-6 p-4">
       <h4 className="text-display mb-2 text-sm text-gray-200">{t('explanations.heading')}</h4>
       {sentences.map(text => (
         <p key={text} className="mb-2 text-sm text-gray-400">{text}</p>
       ))}
       {ingredients && (
-        <dl className="mt-3 space-y-1.5 border-t border-gray-800 pt-3">
+        <dl className="mt-3 space-y-1.5 border-t border-[#2a2e35] pt-3">
           {ingredients.map(({ key, label, weight }) => (
             <div key={key} className="flex items-baseline justify-between gap-3 text-sm">
               <dt className="text-gray-400"><PhoneLabel full={ingredientName({ key, label }, list)} short={phoneIngredientName({ key, label }, list)} /></dt>
@@ -217,12 +218,12 @@ export function HowCalculatedText({ id, inCompetition, list, ingredients, rules 
           ))}
         </dl>
       )}
-      <div className="mt-3 border-t border-gray-800 pt-3">
+      <div className="mt-3 border-t border-[#2a2e35] pt-3">
         <h5 className="text-display mb-1 text-sm text-gray-200">{t('explanations.opponentsHeading')}</h5>
         <p className="mb-2 text-sm text-gray-400">{t(`explanations.opponents.${id}`)}</p>
         <p className="text-sm text-gray-400">{t('explanations.opponentsNote')}</p>
       </div>
-      <div className="mt-3 border-t border-gray-800 pt-3">
+      <div className="mt-3 border-t border-[#2a2e35] pt-3">
         <h5 className="text-display mb-1 text-sm text-gray-200">{t('explanations.streakHeading')}</h5>
         <p className="text-sm text-gray-400">{t('explanations.streak')}</p>
       </div>
@@ -252,12 +253,13 @@ export function RankMarker({ entry, category, rank }: { entry: Top5Entry; catego
       role="img"
       tabIndex={0}
       aria-label={move.sentence}
-      className="group absolute left-1/2 top-full z-10 -translate-x-1/2 whitespace-nowrap rounded text-[10px] font-semibold leading-3 text-gray-300 focus:outline-none focus-visible:ring-1 focus-visible:ring-white/60"
+      // On a phone the box is 44 px, reaching up over the rank; the words stay where they were.
+      className="group absolute left-1/2 top-full z-10 -translate-x-1/2 whitespace-nowrap rounded text-[10px] font-semibold leading-3 text-gray-300 max-[700px]:top-[calc(100%-24px)] max-[700px]:flex max-[700px]:h-11 max-[700px]:w-11 max-[700px]:justify-center max-[700px]:pt-6"
     >
       <span aria-hidden="true">{text}</span>
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-full left-0 mb-1 hidden w-max max-w-[14rem] whitespace-normal rounded border border-[#2a2c33] bg-[#0f1115] px-2 py-1 text-left text-xs font-normal leading-tight text-gray-200 group-hover:block group-focus:block"
+        className="pointer-events-none absolute bottom-full left-0 mb-1 hidden w-max max-[700px]:bottom-[calc(100%-20px)] max-w-[14rem] whitespace-normal rounded border border-[#2a2e35] bg-[#0b0c0e] px-2 py-1 text-left text-xs font-normal leading-tight text-gray-200 group-hover:block group-focus:block"
       >
         {move.sentence}
       </span>
@@ -271,7 +273,7 @@ function OrderControl({ order, onChoose }: { order: ClubOrder; onChoose: (order:
   return (
     <div role="group" aria-label={t('table.orderBy')} className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
       <span aria-hidden="true" className="text-sm text-gray-300">{t('table.orderBy')}:</span>
-      <div className="flex gap-2">
+      <div className="t5-seg">
         {options.map(([value, label]) => {
           const on = order === value;
           return (
@@ -280,7 +282,7 @@ function OrderControl({ order, onChoose }: { order: ClubOrder; onChoose: (order:
               type="button"
               aria-pressed={on}
               onClick={() => onChoose(value)}
-              className={`min-h-[44px] rounded-lg border-2 px-4 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${on ? 'border-white bg-white/10 font-bold text-white' : 'border-[#3a3d46] font-normal text-gray-300 hover:text-white'}`}
+              className="min-h-[44px]"
             >
               {label}
             </button>
@@ -294,9 +296,9 @@ function OrderControl({ order, onChoose }: { order: ClubOrder; onChoose: (order:
 // The first two columns stay put while the rest scrolls sideways on a phone: the same technique, colours and edge as the top-20 player table.
 const RANK_WIDTH = 'w-[3.5rem] min-w-[3.5rem] max-w-[3.5rem]';
 const NAME_AT = 'left-[3.5rem]';
-const NAME_WIDTH = 'w-[12rem] min-w-[12rem] max-w-[12rem]';
+const NAME_WIDTH = 'w-[10rem] min-w-[10rem] max-w-[10rem] sm:w-[15rem] sm:min-w-[15rem] sm:max-w-[15rem]';
 const STICKY_HEAD = 'sticky z-20 bg-[#16181d]';
-const STICKY_CELL = 'sticky bg-[#111111] group-hover:bg-[#191919]';
+const STICKY_CELL = 'sticky bg-[#16181d] group-hover:bg-[#1c1f25]';
 const EDGE = 'shadow-[1px_0_0_#2a2c33]';
 
 /**
@@ -318,11 +320,11 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
         aria-label={t('clubsTable.region', { category: category.label })}
         tabIndex={0}
         data-club-table-box
-        className="relative overflow-x-auto rounded-lg border border-[#2a2c33] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+        className="t5-table-box"
       >
         <table className="w-full min-w-[1000px]">
           <thead>
-            <tr className="border-b border-gray-800 text-xs text-gray-400">
+            <tr className="border-b border-[#2a2e35] text-xs text-gray-400">
               <th className={`${STICKY_HEAD} left-0 ${RANK_WIDTH} px-2 py-3 text-left font-normal`}>
                 <span aria-hidden="true">{t('table.rank')}</span>
                 <span className="sr-only">{t(order === 'points' ? 'table.tablePosition' : 'table.top5Rank')}</span>
@@ -342,7 +344,7 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
               const { entry, rank } = row;
               const cols = rankColumns(row, order);
               return (
-              <tr key={entry.key} className="group border-b border-gray-800 transition-colors hover:bg-white/5">
+              <tr key={entry.key} className="group border-b border-[#2a2e35] transition-colors hover:bg-white/5">
                 <td className={`${STICKY_CELL} left-0 z-20 ${RANK_WIDTH} px-2 py-3`}>
                   <span className="relative inline-block">
                     <span
@@ -356,14 +358,13 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
                 </td>
                 <td className={`${STICKY_CELL} z-10 ${NAME_AT} ${NAME_WIDTH} ${EDGE} px-3 py-3`}>
                   <div className="flex items-center gap-2.5">
-                    <ClubCrest club={entry.club} addressName={entry.clubAddressName} size={28} />
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-gray-100">
+                      <p className="break-words font-medium text-gray-100">
                         <EntityLink kind={category.id === 'clubs' ? 'club' : 'player'} addressName={entry.addressName} role={category.id}>{entry.name}</EntityLink>
                       </p>
-                      <div className="mt-0.5 flex items-center gap-1.5">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5">
                         {entry.club !== entry.name && (
-                          <EntityLink kind="club" addressName={entry.clubAddressName} className="truncate text-xs text-gray-400">{entry.club}</EntityLink>
+                          <EntityLink kind="club" addressName={entry.clubAddressName} className="min-w-0 break-words text-xs text-gray-400">{entry.club}</EntityLink>
                         )}
                         <LeagueBadge league={entry.league} size={16} />
                       </div>

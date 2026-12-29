@@ -33,7 +33,7 @@ function RulesNoteRoom() {
   const day = noteDayFor('3.1');
   if (!noteIsDue(day) || wasDismissed(day)) return null;
   // 44 px for the close button plus the 1 px line under the strip, as in RulesNoteView.
-  return <div aria-hidden="true" data-rules-note-room className="min-h-[45px] border-b border-gray-800 bg-[#1a1a1a]" />;
+  return <div aria-hidden="true" data-rules-note-room className="min-h-[45px] border-b border-[#2a2e35] bg-[#16181d]" />;
 }
 
 /** Player and club pages give the rules from their own page file, so they never load scores.json for this. */
@@ -42,13 +42,13 @@ export function RulesNoteView({ rules, day = noteDayFor(rules), now }: { rules: 
   const [closed, setClosed] = useState(() => wasDismissed(day));
   if (rules === '2.5' || closed || !noteIsDue(day, now)) return null;
   return (
-    <div data-rules-note className="flex items-center justify-center gap-1 border-b border-gray-800 bg-[#1a1a1a] px-2 text-[11px] text-gray-200 sm:gap-3 sm:px-3 sm:text-xs">
+    <div data-rules-note className="flex items-center justify-center gap-1 border-b border-[#2a2e35] bg-[#16181d] px-2 text-[11px] text-gray-200 sm:gap-3 sm:px-3 sm:text-xs">
       <p className="min-w-0 py-1">{t('rulesNote.message', { date: formatDate(pageLanguage(), `${day}T12:00:00Z`, true) })}</p>
       <button
         type="button"
         aria-label={t('common.close')}
         onClick={() => { rememberDismissal(day); setClosed(true); }}
-        className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded text-base text-gray-300 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+        className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded text-base text-gray-300 hover:text-white"
       >
         <span aria-hidden="true">✕</span>
       </button>

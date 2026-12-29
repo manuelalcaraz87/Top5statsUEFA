@@ -16,7 +16,7 @@ import { t } from '../../text/text.mjs';
 const RANK_WIDTH = 'w-[3.5rem] min-w-[3.5rem] max-w-[3.5rem]';
 const NAME_AT = 'left-[3.5rem]';
 const stickyHead = 'sticky z-20 bg-[#16181d]';
-const stickyCell = 'sticky bg-[#111111] group-hover:bg-[#191919]';
+const stickyCell = 'sticky bg-[#16181d] group-hover:bg-[#1c1f25]';
 const EDGE = 'shadow-[1px_0_0_#2a2c33]';
 
 export function TopList({ category, entries, compareView }: { category: Category; entries: Top5Entry[]; compareView: string }) {
@@ -36,12 +36,12 @@ export function TopList({ category, entries, compareView }: { category: Category
         aria-label={t('topList.region', { category: label, count })}
         tabIndex={0}
         data-top-list-box
-        className="relative overflow-x-auto rounded-lg border border-[#2a2c33] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+        className="t5-table-box"
       >
         <table className="w-full min-w-[56rem] border-collapse text-left">
           <caption className="sr-only">{t('topList.caption', { category: label, count })}</caption>
           <thead>
-            <tr className="border-b border-[#2a2c33] bg-[#16181d] text-xs text-gray-300">
+            <tr className="border-b border-[#2a2e35] bg-[#16181d] text-xs text-gray-300">
               <th scope="col" className={`${stickyHead} left-0 ${RANK_WIDTH} px-2 py-3 text-center font-normal`}>
                 <span aria-hidden="true">{t('table.rank')}</span>
                 <span className="sr-only">{t('topList.rank')}</span>
@@ -60,7 +60,7 @@ export function TopList({ category, entries, compareView }: { category: Category
             {entries.map((entry, index) => {
               const rank = entry.fileRank ?? index + 1;
               return (
-                <tr key={entry.key} data-top-list-row className="group border-b border-[#23252b] last:border-b-0 hover:bg-white/5">
+                <tr key={entry.key} data-top-list-row className="group border-b border-[#2a2e35] last:border-b-0 hover:bg-white/5">
                   <td className={`${stickyCell} left-0 z-20 ${RANK_WIDTH} px-2 py-3.5 text-center`}>
                     <span className="relative inline-block">
                       <span
@@ -73,10 +73,10 @@ export function TopList({ category, entries, compareView }: { category: Category
                     </span>
                   </td>
                   <th scope="row" className={`${stickyCell} z-10 ${NAME_AT} ${EDGE} w-[10rem] min-w-[10rem] max-w-[10rem] px-3 py-3.5 text-sm font-semibold text-white`}>
-                    <EntityLink kind="player" addressName={entry.addressName} role={category.id} className="line-clamp-2 break-words">{entry.name}</EntityLink>
+                    <EntityLink kind="player" addressName={entry.addressName} role={category.id} className="break-words">{entry.name}</EntityLink>
                   </th>
                   <td className="min-w-[8rem] px-3 py-3.5 text-sm text-gray-200">
-                    <EntityLink kind="club" addressName={entry.clubAddressName} className="line-clamp-2 break-words">{entry.club}</EntityLink>
+                    <EntityLink kind="club" addressName={entry.clubAddressName} className="break-words">{entry.club}</EntityLink>
                   </td>
                   <td className="px-3 py-3.5 text-center">
                     <ScoreChip score={entry.top5Score} colour={category.colour} gold={rank === 1} fewMatches={entry.fewMatches ? 'player' : undefined} />

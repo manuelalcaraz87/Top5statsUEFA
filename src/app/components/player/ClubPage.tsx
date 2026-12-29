@@ -13,7 +13,6 @@ import { badgeText, isV31, leagueIdForCompetition, rulesVersionOfPageFile, type 
 import { formatOneDecimal } from '../../text/format.mjs';
 import { PhoneLabel } from '../PhoneLabel';
 import { pageLanguage, t, tryText } from '../../text/text.mjs';
-import { ClubCrest } from '../ClubCrest';
 import { LeagueBadge } from '../LeagueBadge';
 import { NoCurrentData, PageLoading } from '../NoCurrentData';
 import { NotFound } from '../NotFound';
@@ -63,7 +62,7 @@ export function ClubPage({ addressName }: { addressName: string }) {
 
   const lang = pageLanguage();
   const views = VIEWS.filter(v => club.views[v]);
-  if (views.length === 0) return <div className="mx-auto max-w-[1800px] p-4 sm:p-6"><NoCurrentData /></div>;
+  if (views.length === 0) return <div className="t5-wrap py-4 sm:py-6"><NoCurrentData /></div>;
   // A club outside the five leagues has only the Champions League view.
   const view = chosenView(params.get('c'), views);
   const entry: ClubView = club.views[view];
@@ -91,13 +90,13 @@ export function ClubPage({ addressName }: { addressName: string }) {
   return (
     <>
       <RulesNoteView rules={rulesVersionOfPageFile(club)} />
-    <main className="mx-auto max-w-[1800px] px-4 py-5 sm:px-6 lg:px-8">
+    <main className="t5-wrap py-5">
       {/* Breadcrumb */}
       <nav aria-label={t('playerPage.breadcrumb')} className="mb-4 text-sm text-gray-400">
         <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {crumbSlug && (
             <li className="flex items-center gap-2">
-              <Link to={addressPath(crumbSlug)} className="hover:text-white hover:underline">{t(`leagues.${crumbLeague}.name`)}</Link>
+              <Link to={addressPath(crumbSlug)} className="t5-name hover:text-white hover:underline">{t(`leagues.${crumbLeague}.name`)}</Link>
               <span aria-hidden="true">›</span>
             </li>
           )}
@@ -115,15 +114,14 @@ export function ClubPage({ addressName }: { addressName: string }) {
               <StreakBadge badge={badge} colour={colour} />
             </div>
             <div className="flex items-center gap-3">
-              <ClubCrest club={club.name} addressName={club.addressName} size={44} />
-              <h1 className="text-display min-w-0 break-words text-3xl text-white sm:text-4xl">{club.name}</h1>
+              <h1 className="text-display t5-title min-w-0 break-words text-white">{club.name}</h1>
             </div>
             <p className="mt-3">
               <Link
                 to={compareLink({ category: 'clubs', view, names: [addressName] })}
                 aria-label={t('compare.buttonLabel', { name: club.name })}
                 data-compare-button
-                className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#3a3d46] px-4 text-sm font-semibold text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                className="t5-btn-primary"
               >
                 {t('compare.button')}
               </Link>
@@ -146,11 +144,10 @@ export function ClubPage({ addressName }: { addressName: string }) {
                       type="button"
                       aria-pressed={on}
                       onClick={() => chooseView(v)}
-                      className="min-h-[44px] rounded-lg border px-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-                      style={{ borderColor: on ? colour : '#2a2c33', backgroundColor: on ? withAlpha(colour, 0.22) : 'transparent' }}
+                      className="t5-pill"
                     >
                       {viewName(v)}
-                      <span className="ml-2 tabular-nums text-gray-300">{formatScore(club.views[v].score)}</span>
+                      <span className="tabular-nums opacity-80">{formatScore(club.views[v].score)}</span>
                     </button>
                   );
                 })}
@@ -209,7 +206,7 @@ export function ClubPage({ addressName }: { addressName: string }) {
 
       {/* The club's best in each role */}
       <section className="mb-4" aria-labelledby="best-heading">
-        <h2 id="best-heading" className="text-display mb-3 text-base text-white">{t('clubPage.best.heading', { club: club.name })}</h2>
+        <h2 id="best-heading" className="text-display mb-3 t5-h2 text-white">{t('clubPage.best.heading', { club: club.name })}</h2>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {ROLES.map(role => {
             const tabId = TAB_OF_CATEGORY[role];
@@ -220,7 +217,7 @@ export function ClubPage({ addressName }: { addressName: string }) {
                 {leader ? (
                   <Link
                     to={{ pathname: entityPath('player', leader.addressName), search: roleLinkSearch(tabId) }}
-                    className="flex w-full flex-col rounded-xl border border-[#2a2c33] border-t-4 bg-[#16181d] p-4 transition-colors hover:bg-[#1b1e24] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                    className="flex w-full flex-col t5-card border-t-4 p-4 transition-colors hover:brightness-110"
                     style={{ borderTopColor: roleCat.colour }}
                   >
                     <span className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-widest" style={{ color: roleCat.colour }}>
@@ -234,7 +231,7 @@ export function ClubPage({ addressName }: { addressName: string }) {
                         <span className="mt-0.5 block text-xs text-gray-300">{rankText(leader.rank, roleCat.noun, view)}</span>
                       </span>
                     </span>
-                    <dl className="mt-3 space-y-1 border-t border-[#2a2c33] pt-3">
+                    <dl className="mt-3 space-y-1 border-t border-[#2a2e35] pt-3">
                       {(v31 ? cardStatKeys(role, leader.stats) : STAT_KEYS[role]).map(key => (
                         <div key={key} className="flex items-baseline justify-between gap-2 text-sm">
                           <dt className="text-gray-300">{v31 ? statLabel(tabId, key, true) : <PhoneLabel full={t(`stats.${tabId}.${key}`)} short={tryText(`statsShort.${tabId}.${key}`)} />}</dt>
@@ -244,7 +241,7 @@ export function ClubPage({ addressName }: { addressName: string }) {
                     </dl>
                   </Link>
                 ) : (
-                  <div className="flex w-full flex-col rounded-xl border border-[#2a2c33] border-t-4 bg-[#16181d] p-4" style={{ borderTopColor: roleCat.colour }}>
+                  <div className="flex w-full flex-col t5-card border-t-4 p-4" style={{ borderTopColor: roleCat.colour }}>
                     <span className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-widest" style={{ color: roleCat.colour }}>
                       <span aria-hidden="true" className="h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: roleCat.colour }} />
                       {roleCat.leaderLabel}

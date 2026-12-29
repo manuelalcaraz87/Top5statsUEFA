@@ -12,7 +12,7 @@ import { statValueText, whyValues } from '../../services/statText';
 
 // Parts the player page and the club page share, so the two pages stay alike.
 
-export const CARD = 'rounded-xl border border-[#2a2c33] bg-[#16181d] p-4';
+export const CARD = 't5-card p-4 sm:p-5';
 
 /** The name of a competition view: "All competitions", or the league's name. */
 export function viewName(view: string): string {
@@ -70,7 +70,7 @@ export function WhyThisScore({ ingredients, list, colour, noun, opponents, adjus
   const values = v31 ? whyValues(v31.tabId, ingredients, list, v31.stats) : undefined;
   return (
     <section className={`${CARD} min-w-0`} aria-labelledby="why-heading">
-      <h2 id="why-heading" className="text-display mb-3 text-base text-white">{t('playerPage.why.heading')}</h2>
+      <h2 id="why-heading" className="text-display mb-3 t5-h2 text-white">{t('playerPage.why.heading')}</h2>
       {ingredients.length === 0 ? (
         <p className="text-sm text-gray-400">{t('common.noCurrentData')}</p>
       ) : (
@@ -80,7 +80,7 @@ export function WhyThisScore({ ingredients, list, colour, noun, opponents, adjus
         </>
       )}
       {hasAdjustment && (
-        <p className="mt-3 flex items-baseline justify-between gap-3 border-t border-[#2a2c33] pt-3 text-sm">
+        <p className="mt-3 flex items-baseline justify-between gap-3 border-t border-[#2a2e35] pt-3 text-sm">
           <span className="text-gray-100">{t('whyPanel.adjustment')}</span>
           <span className="font-bold tabular-nums text-white">{signed(adjustment)}</span>
         </p>
@@ -89,7 +89,7 @@ export function WhyThisScore({ ingredients, list, colour, noun, opponents, adjus
         {t(hasAdjustment ? 'whyPanel.noteWithAdjustment' : 'whyPanel.note', { noun })}
       </p>
       <p className="mt-3 text-sm text-gray-300"><HowItWorksLink /></p>
-      <div className="mt-4 border-t border-[#2a2c33] pt-3">
+      <div className="mt-4 border-t border-[#2a2e35] pt-3">
         <p className="mb-1 text-[11px] text-gray-400">{t('common.opponentsFaced')}<OpponentsInfo largeTarget /></p>
         <OpponentsMeter level={opponentsFacedOf(opponents)} colour={colour} />
       </div>

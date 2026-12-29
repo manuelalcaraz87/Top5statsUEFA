@@ -1,0 +1,171 @@
+<!doctype html>
+<!-- TOP5STATS REDESIGN, CLUB PAGE: reference for the build (28 Dec 2026). A look to rebuild, not code to copy. Numbers are a snapshot. Read README.md first. Links between pages go nowhere in this file. --><html lang="en"><head><meta charset="utf-8"><title>Top5Stats redesign, club page</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+body{margin:0;background:#0d0d0d}
+a{color:#f1f5f9}a:hover{color:#fff}
+.t5 button,.t5 input{font:inherit;color:inherit}
+.t5 button{cursor:pointer}
+.t5 :focus-visible{outline:2px solid #f1f5f9;outline-offset:3px}
+.t5 .d{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.t5 .card{background:linear-gradient(180deg,#20242b,#15171b);border:1px solid #2a2e35;border-radius:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 18px 40px -18px #000,0 2px 4px rgba(0,0,0,.5)}
+.t5 .key:active{transform:translateY(2px);box-shadow:none}
+.t5 .row::-webkit-scrollbar{display:none}
+</style></head><body><div id="app"></div><template id="page">
+<div class="t5" style="min-height: 100%; background: #0d0d0d; color: #f1f5f9; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.45">
+<div style="max-width: 1280px; margin: 0 auto; padding: 0 clamp(14px, 3vw, 40px) 48px; box-sizing: border-box">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; padding: 16px 0">
+<a href="home-and-leagues.html" aria-label="Top5Stats home" style="display: flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none">
+<svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1a1a1a"></rect><rect x="17" y="9" width="27" height="8" rx="1.5" fill="#f4c95d"></rect><path d="M21 21V32H34a10.5 10.5 0 0 1 0 21H18" fill="none" stroke="#ffffff" stroke-width="8"></path></svg>
+<span class="d" style="font-size: 24px; letter-spacing: 0.03em">TOP<span style="color: #f4c95d">5</span>STATS</span>
+</a>
+<div style="flex: 1 1 200px; max-width: 340px; margin-left: auto"><input type="search" aria-label="Find a player or club" placeholder="Find a player or club" style="width: 100%; box-sizing: border-box; height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #343941; background: #08090a; box-shadow: inset 0 2px 5px #000"></div>
+<a href="#top" style="display: flex; align-items: center; min-height: 44px; font-weight: 500; text-decoration: none">Español</a>
+<nav aria-label="Leagues" style="display: flex; flex-wrap: wrap; gap: 0 clamp(13px, 2.3vw, 32px); font-size: 15px; flex: 1 1 100%; border-top: 1px solid #2a2a2a; border-bottom: 1px solid #2a2a2a; font-weight: 500">
+<sc-for list="{{menu}}" as="l" hint-placeholder-count="8"><a href="{{l.u}}" style="display: flex; align-items: center; min-height: 48px; white-space: nowrap; text-decoration: none">{{l.n}}</a></sc-for>
+</nav>
+</header>
+
+<nav aria-label="You are here" style="display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 2px 0 16px; font-size: 14px; color: #a9b5c6"><a href="home-and-leagues.html" style="color: #c3cedb">All Europe</a><span aria-hidden="true">›</span><a href="home-and-leagues.html" style="color: #c3cedb">Clubs</a><span aria-hidden="true">›</span><span>Barcelona</span></nav>
+
+<main id="top" style="display: flex; flex-direction: column; gap: 20px">
+
+<section style="display: flex; flex-wrap: wrap; gap: 20px">
+<div class="card" style="position: relative; flex: 999 1 560px; min-width: 0; overflow: hidden; padding: clamp(18px, 2.4vw, 30px); box-sizing: border-box; border-radius: 26px; background: #111316">
+<div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(520px 360px at 30% 0%, #7FA8E83d, transparent 72%)"></div>
+<div style="position: relative">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px"><span class="d" style="padding: 4px 12px; border-radius: 9px; background: #7FA8E8; color: #0d0d0d; font-size: 16px; text-transform: uppercase">Club</span><span style="font-weight: 600">La Liga</span><span style="color: #a9b5c6">Spain</span></div>
+<h1 class="d" style="margin: 14px 0 0; font-size: clamp(44px, 6.4vw, 84px); line-height: 0.95; text-transform: uppercase">Barcelona</h1>
+<p style="margin: 10px 0 0; font-size: 17px; color: #c3cedb">No. 1 club in Europe · No. 1 in La Liga · No. 2 in the Champions League</p>
+<div role="group" aria-label="Competition" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px">
+<sc-for list="{{views}}" as="v" hint-placeholder-count="3"><button class="key" aria-pressed="{{v.on}}" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 13px; border: 1px solid {{v.bd}}; background: {{v.bg}}; color: {{v.fg}}; font-weight: 500">{{v.n}} <b class="d" style="font-size: 19px">{{v.s}}</b></button></sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 10px; margin-top: 22px">
+<sc-for list="{{tiles}}" as="k" hint-placeholder-count="5"><div style="padding: 12px 14px; border-radius: 14px; background: rgba(13,13,13,.62); border: 1px solid #2f343c"><b class="d" style="display: block; font-size: 34px; line-height: 1">{{k.v}}</b><span style="display: block; margin-top: 4px; font-size: 13px; line-height: 1.25; color: #a9b5c6">{{k.l}}</span></div></sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px"><span style="font-size: 13px; color: #a9b5c6">Last five in La Liga</span><span style="display: flex; gap: 5px"><sc-for list="{{form}}" as="f" hint-placeholder-count="5"><span style="width: 26px; height: 26px; border-radius: 7px; background: #cbd5e1; color: #0d0d0d; font-size: 13px; font-weight: 600; line-height: 26px; text-align: center">{{f.t}}</span></sc-for></span><span style="padding: 5px 11px; border-radius: 11px; border: 1px solid #5b6675; font-size: 13px">Won 11 straight</span></div>
+</div>
+</div>
+
+<aside class="card" style="flex: 1 1 330px; min-width: 0; padding: 24px; box-sizing: border-box; border-radius: 26px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 14px"><div style="font-size: 13px; color: #a9b5c6">Top5 Score<br><span style="color: #c3cedb">typical 50 · best last season 90</span></div><div class="d" style="font-size: 84px; line-height: 0.82; color: #f4c95d">95.9</div></div>
+<div aria-hidden="true" style="position: relative; height: 10px; margin-top: 16px; border-radius: 5px; background: #0a0b0c; box-shadow: inset 0 1px 3px #000"><div style="width: 95.9%; height: 100%; border-radius: 5px; background: #f4c95d"></div><span style="position: absolute; top: -3px; bottom: -3px; left: 50%; width: 2px; background: #f1f5f9"></span><span style="position: absolute; top: -3px; bottom: -3px; left: 90%; width: 2px; background: #94a3b8"></span></div>
+<div style="margin: 18px 0 0; padding: 13px 15px; border-radius: 14px; background: #0b0c0e; box-shadow: inset 0 2px 6px #000">
+<div style="font-size: 13px; color: #a9b5c6">Last match</div><div style="margin-top: 2px">Won 3–0 v Real Sociedad</div><div class="d" style="margin-top: 6px; font-size: 20px">95.1 <span style="color: #94a3b8">to</span> 95.9 <span style="color: #c3cedb">+0.8</span></div>
+</div>
+<div style="margin: 12px 0 0; padding: 13px 15px; border-radius: 14px; background: #0b0c0e; box-shadow: inset 0 2px 6px #000">
+<div style="font-size: 13px; color: #a9b5c6">Champions League</div><div style="margin-top: 2px">5–0–1 · 15 points</div><div class="d" style="margin-top: 6px; font-size: 20px">adds <span style="color: #c3cedb">+2.4</span> to the score</div>
+</div>
+<a class="key" href="compare.html" style="display: flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 18px; border-radius: 13px; background: #f1f5f9; color: #0d0d0d; font-weight: 600; text-decoration: none; box-shadow: 0 3px 0 #94a3b8">Compare</a>
+</aside>
+</section>
+
+<section style="display: flex; flex-wrap: wrap; gap: 20px">
+<div class="card" style="flex: 1 1 380px; min-width: 0; padding: 24px; box-sizing: border-box">
+<h2 class="d" style="margin: 0; font-size: 28px; text-transform: uppercase">Why 95.9</h2>
+<div style="display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; color: #a9b5c6"><span>Each part runs from 0 to 100</span><span>typical = 50</span></div>
+<sc-for list="{{ings}}" as="i" hint-placeholder-count="5">
+<div style="margin-top: 14px"><div style="display: flex; justify-content: space-between; gap: 10px; align-items: baseline"><span>{{i.l}} <span style="color: #94a3b8">{{i.w}}% of the score</span></span><b class="d" style="font-size: 20px">{{i.v}}</b></div>
+<div style="position: relative; height: 10px; margin-top: 4px; border-radius: 5px; background: #0a0b0c; box-shadow: inset 0 1px 3px #000"><div style="height: 100%; width: {{i.p}}%; border-radius: 5px; background: #7FA8E8; box-shadow: inset 0 1px 0 rgba(255,255,255,.4)"></div><span aria-hidden="true" style="position: absolute; top: -3px; bottom: -3px; left: 50%; width: 2px; background: #f1f5f9"></span></div></div>
+</sc-for>
+<p style="margin: 16px 0 0; font-size: 13px; color: #a9b5c6">League matches only. Champions League results are added afterwards.</p>
+<a href="#top" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; color: #c3cedb">How the Top5 Score works</a>
+</div>
+
+<div class="card" style="flex: 999 1 520px; min-width: 0; padding: 24px; box-sizing: border-box">
+<h2 class="d" style="margin: 0; font-size: 28px; text-transform: uppercase">Match by match</h2>
+<div role="group" aria-label="Show" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5"><button class="key" aria-pressed="{{t.on}}" style="min-height: 44px; padding: 0 14px; border-radius: 13px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.fg}}; font-weight: 500">{{t.n}}</button></sc-for>
+</div>
+<div style="position: relative; height: clamp(240px, 26vw, 320px); margin: 22px 0 0 30px">
+<span style="position: absolute; left: -30px; top: -9px; font-size: 12px; color: #a9b5c6">100</span><span style="position: absolute; left: -30px; top: calc(16.7% - 9px); font-size: 12px; color: #a9b5c6">90</span><span style="position: absolute; left: -30px; top: calc(83.3% - 9px); font-size: 12px; color: #f1f5f9">50</span><span style="position: absolute; left: -30px; bottom: -9px; font-size: 12px; color: #a9b5c6">40</span>
+<svg role="img" aria-label="Barcelona's Top5 Score by week, from 68.8 in August to 95.9 now" viewBox="0 0 100 100" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible">
+<path d="M0 0H100M0 100H100" stroke="#343941" vector-effect="non-scaling-stroke"></path>
+<path d="M0 83.33H100" stroke="#94a3b8" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"></path>
+<path d="M0 16.67H100" stroke="#505966" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"></path>
+<path d="{{areaD}}" fill="#7FA8E8" fill-opacity=".12"></path>
+<path d="{{lineD}}" fill="none" stroke="#7FA8E8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+</svg>
+</div>
+<div style="display: flex; justify-content: space-between; margin: 10px 0 0 30px; font-size: 12px; color: #a9b5c6"><span>Aug 30</span><span>Oct</span><span>Nov</span><span>Dec 27</span></div>
+<p style="margin: 14px 0 0; font-size: 13px; color: #a9b5c6">Points, goals and the other buttons show bars for each match with a running league total, as on the page today.</p>
+</div>
+</section>
+
+<section class="card" style="padding: 24px; box-sizing: border-box; min-width: 0">
+<h2 class="d" style="margin: 0; font-size: 28px; text-transform: uppercase">Barcelona's best in each role</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 14px">
+<sc-for list="{{best}}" as="b" hint-placeholder-count="4"><a href="{{b.u}}" style="display: block; padding: 16px; border-radius: 16px; border: 1px solid #343941; border-top: 3px solid {{b.c}}; background: #1c2026; text-decoration: none"><span class="d" style="font-size: 15px; text-transform: uppercase; color: {{b.c}}">{{b.role}}</span><span style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 6px"><b style="font-size: 18px; font-weight: 600; line-height: 1.2">{{b.n}}</b><b class="d" style="font-size: 30px; line-height: 1">{{b.s}}</b></span><span style="display: block; margin-top: 4px; font-size: 13px; color: #a9b5c6">{{b.rk}}</span></a></sc-for>
+</div>
+</section>
+
+<section class="card" style="padding: 24px; box-sizing: border-box; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px"><h2 class="d" style="margin: 0; font-size: 28px; text-transform: uppercase">Squad</h2><span style="font-size: 13px; color: #a9b5c6">A player is ranked once he has played at least half of his team's minutes.</span></div>
+<div style="display: grid; grid-template-columns: 110px minmax(0, 1fr) 76px minmax(0, 1fr); gap: 0 12px; padding: 12px 10px 8px; font-size: 13px; color: #a9b5c6"><span>Role</span><span>Player</span><span>Top5 Score</span><span>Rank</span></div>
+<sc-for list="{{squad}}" as="p" hint-placeholder-count="5">
+<a href="{{p.u}}" style="display: grid; grid-template-columns: 110px minmax(0, 1fr) 76px minmax(0, 1fr); gap: 0 12px; align-items: center; min-height: 52px; padding: 0 10px; border-top: 1px solid #2a2e35; text-decoration: none"><span class="d" style="font-size: 15px; text-transform: uppercase; color: {{p.c}}">{{p.role}}</span><b style="font-weight: 600">{{p.n}}</b><span class="d" style="font-size: 22px">{{p.s}}</span><span style="font-size: 14px; color: #c3cedb">{{p.rk}}</span></a>
+</sc-for>
+<button class="key" style="display: block; width: 100%; min-height: 46px; margin-top: 14px; border-radius: 13px; border: 1px solid #3a414b; background: #262b33; font-weight: 500">Show the full squad</button>
+</section>
+
+</main>
+
+<footer style="margin-top: 34px; padding-top: 20px; border-top: 1px solid #2a2a2a; font-size: 13px; color: #a9b5c6">Includes matches up to Sat, Dec 26, 3:00 PM. Top5Stats is an independent statistics site. It is not affiliated with, endorsed by or sponsored by any league, club, player or UEFA. All names are used for identification only.</footer>
+</div>
+</div>
+</template><script>class DCLogic { constructor(p) { this.props = p || {}; } setState(u) { const n = typeof u === 'function' ? u(this.state) : u; this.state = { ...this.state, ...n }; draw(); } }
+
+// Snapshot of the site's published files, 27 Dec 2026.
+const f1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
+const H = [68.8, 77.8, 79.8, 87.2, 87.2, 87.2, 88.7, 91.9, 86, 88, 89.7, 89.7, 90.8, 91.9, 94.4, 95.1, 95.9, 95.9];
+const IL = ['League points per game', 'Goal difference per game', 'Expected goals difference per game', 'Shots on target difference per game', 'Points from the last five'], W = [45, 20, 15, 10, 10], IV = [93.9, 94.1, 100, 83.9, 90];
+class Component extends DCLogic {
+  renderVals() {
+    const Y = (v) => (100 - v) / 60 * 100, X = (i) => i / 17 * 100;
+    const line = H.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(2) + ' ' + Y(v).toFixed(2)).join('');
+    const pill = (on) => ({ on, bd: on ? '#f1f5f9' : '#3a414b', bg: on ? '#f1f5f9' : '#262b33', fg: on ? '#0d0d0d' : '#f1f5f9' });
+    return {
+      menu: [['All Europe', 'home-and-leagues.html'], ['La Liga', '#top'], ['Premier League', 'home-and-leagues.html'], ['Serie A', '#top'], ['Bundesliga', '#top'], ['Ligue 1', '#top'], ['Champions League', '#top'], ['Compare', 'compare.html']].map(([n, u]) => ({ n, u })),
+      views: [['All Europe', '95.9', true], ['La Liga', '93.3', false], ['Champions League', '77.9', false]].map(([n, s, on]) => ({ n, s, ...pill(on) })),
+      tiles: [['2.83', 'Points per game'], ['51', 'Points'], ['17–0–1', 'Won, drawn, lost'], ['71–18', 'Goals for and against'], ['18', 'Matches played']].map(([v, l]) => ({ v, l })),
+      form: 'WWWWW'.split('').map((t) => ({ t })),
+      ings: IL.map((l, i) => ({ l, w: W[i], v: f1(IV[i]), p: IV[i] })),
+      tabs: ['Top5 Score', 'Points', 'Goals scored', 'Goals conceded', 'Expected goals'].map((n, i) => ({ n, ...pill(i === 0) })),
+      lineD: line, areaD: line + 'L100 100L0 100Z',
+      best: [['Striker', '#F5B83D', 'Raphinha', '91.8', 'No. 1 in Europe', 'player.html'], ['Creator', '#B79CF2', 'Lamine Yamal', '91.3', 'No. 2 in Europe', '#top'], ['Defender', '#5FD0B5', 'Pau Cubarsí', '68.6', 'No. 5 in La Liga', '#top'], ['Goalkeeper', '#F28B82', 'Joan García', '62.9', 'No. 4 in La Liga', '#top']].map(([role, c, n, s, rk, u]) => ({ role, c, n, s, rk, u })),
+      squad: [['Goalkeeper', '#F28B82', 'Joan García', '62.9', 'No. 4 in La Liga', '#top'], ['Defender', '#5FD0B5', 'Pau Cubarsí', '68.6', 'No. 5 in La Liga', '#top'], ['Creator', '#B79CF2', 'Lamine Yamal', '91.3', 'No. 2 in Europe', '#top'], ['Creator', '#B79CF2', 'Fermín', '73.5', 'No. 4 in La Liga', '#top'], ['Striker', '#F5B83D', 'Raphinha', '91.8', 'No. 1 in Europe', 'player.html'], ['Striker', '#F5B83D', 'Lamine Yamal', '91.1', 'No. 2 in Europe', '#top']].map(([role, c, n, s, rk, u]) => ({ role, c, n, s, rk, u }))
+    };
+  }
+}
+</script><script>
+// Preview engine only. Do not port.
+const app = new Component({}), root = document.getElementById('app'), tpl = document.getElementById('page');
+const get = (path, sc) => path === 'true' ? true : path === 'false' ? false : path.split('.').reduce((o, k) => o == null ? o : o[k], sc);
+const fill = (t, sc) => { const m = t.match(/^\{\{([\w.]+)\}\}$/); return m ? get(m[1], sc) : t.replace(/\{\{([\w.]+)\}\}/g, (_, p) => get(p, sc) ?? ''); };
+function make(node, sc, out) {
+  if (node.nodeType === 3) { out.appendChild(document.createTextNode(fill(node.data, sc) ?? '')); return; }
+  if (node.nodeType !== 1) return;
+  const tag = node.localName;
+  if (tag === 'sc-for') { (fill(node.getAttribute('list'), sc) || []).forEach((it) => node.childNodes.forEach((c) => make(c, { ...sc, [node.getAttribute('as')]: it }, out))); return; }
+  if (node.hasAttribute('data-for') && !sc._row) { fill(node.getAttribute('data-for'), sc).forEach((it) => make(node, { ...sc, _row: 1, [node.getAttribute('data-as')]: it }, out)); return; }
+  if (tag === 'sc-if') { if (fill(node.getAttribute('value'), sc)) node.childNodes.forEach((c) => make(c, sc, out)); return; }
+  const el = document.createElementNS(node.namespaceURI, tag); el._h = {};
+  for (const a of node.attributes) { const v = fill(a.value, sc); if (typeof v === 'function') el._h[a.name] = v; else el.setAttribute(a.name, String(v ?? '')); }
+  node.childNodes.forEach((c) => make(c, sc, el)); out.appendChild(el);
+}
+function sync(a, b) {
+  const A = [...a.childNodes], B = [...b.childNodes];
+  B.forEach((n, i) => { const o = A[i];
+    if (!o) return a.appendChild(n);
+    if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) return a.replaceChild(n, o);
+    if (n.nodeType === 3) { if (o.data !== n.data) o.data = n.data; return; }
+    if (n.nodeType !== 1) return;
+    for (const t of n.attributes) if (o.getAttribute(t.name) !== t.value) o.setAttribute(t.name, t.value);
+    for (const t of [...o.attributes]) if (!n.hasAttribute(t.name)) o.removeAttribute(t.name);
+    o._h = n._h; if (o.localName === 'input' && o.value !== n.getAttribute('value')) o.value = n.getAttribute('value');
+    sync(o, n); });
+  A.slice(B.length).forEach((n) => n.remove());
+}
+function draw() { const f = document.createDocumentFragment(), v = app.renderVals(); tpl.content.childNodes.forEach((c) => make(c, v, f)); sync(root, f); root.querySelectorAll('[aria-current], section, div').forEach((e) => e._h && e._h.ref && e._h.ref(e)); }
+[['click', 'onclick'], ['input', 'onchange'], ['mousemove', 'onmousemove']].forEach(([ev, k]) => root.addEventListener(ev, (e) => { for (let n = e.target; n && n !== root; n = n.parentNode) if (n._h && n._h[k]) return n._h[k]({ target: e.target, clientX: e.clientX, clientY: e.clientY }); }));
+draw();
+</script></body></html>

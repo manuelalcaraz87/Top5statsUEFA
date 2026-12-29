@@ -13,8 +13,8 @@ import { t } from '../src/app/text/text.mjs';
 import { deriveHowItWorks, HOW_IT_WORKS_FILE } from '../src/app/data/howItWorks.mjs';
 import { COMPARE_INDEX_FILE, COMPARE_TOP_FILE, deriveCompareIndex, deriveCompareTop } from '../src/app/data/compare.mjs';
 import { ENTITY_KINDS, SITE_URL, publicPath } from '../src/app/data/addresses.mjs';
-import { buildPages, esc } from '../src/app/data/staticPages.mjs';
-import { indexingFromSetting, renderPage, robotsTxt, sitemapFiles, sitemapPages } from '../src/app/data/seoFiles.mjs';
+import { buildPages, esc, frame } from '../src/app/data/staticPages.mjs';
+import { indexingFromSetting, pristineTemplate, renderPage, robotsTxt, sitemapFiles, sitemapPages } from '../src/app/data/seoFiles.mjs';
 import { readSiteData } from './read-site-data.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -85,42 +85,30 @@ if (indexing) {
   console.log('Wrote robots.txt; no sitemap.xml, because indexing is off');
 }
 
-// GitHub Pages serves this one file for every missing address, so it holds both
-// languages and picks by the address.
-const notFound = language => {
-  const text = key => esc(t(key, {}, language));
-  return `<main lang="${language}"${language === 'en' ? '' : ' hidden'}>
-<h1>${text('notFound.heading')}</h1>
-<p>${text('notFound.body')}</p>
-<p><a href="${SITE_URL}${publicPath('/', language)}">${text('notFound.homeLink')}</a></p>
-</main>`;
-};
-writeFileSync(dist + '404.html', `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>${esc(t('notFound.title', {}, 'en'))}</title>
-<meta name="robots" content="noindex, nofollow" />
-<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-<style>
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d0d0d;color:#fff;font-family:Inter,system-ui,sans-serif;text-align:center}
-a{color:#fff}
-[hidden]{display:none}
-</style>
-</head>
-<body>
-${notFound('en')}
-${notFound('es')}
-<script>
+// GitHub Pages serves this one file for every missing address. It is the app itself, so a visitor gets the same top menu
+// (logo, search, language switch, links) as on every page, with "not found" under it. The plain page inside it is English;
+// on a Spanish address a small script swaps in the Spanish one, kept as the script's own text (so there is only ever one h1).
+const notFoundPage = language => frame(language, {
+  path: '',
+  twin: publicPath('/', language === 'en' ? 'es' : 'en'),
+  main: `<h1>${esc(t('notFound.heading', {}, language))}</h1>
+<p>${esc(t('notFound.body', {}, language))}</p>
+<p><a href="${SITE_URL}${publicPath('/', language)}">${esc(t('notFound.homeLink', {}, language))}</a></p>`,
+});
+const asScript = value => JSON.stringify(value).replace(/</g, '\\u003c');
+const spanishSwap = `<script>
 if (/^\\/es(\\/|$)/.test(location.pathname)) {
   document.documentElement.lang = 'es';
-  document.title = ${JSON.stringify(t('notFound.title', {}, 'es')).replace(/</g, '\\u003c')};
-  document.querySelector('main[lang="en"]').hidden = true;
-  document.querySelector('main[lang="es"]').hidden = false;
+  document.title = ${asScript(t('notFound.title', {}, 'es'))};
+  document.getElementById('root').innerHTML = ${asScript(notFoundPage('es'))};
 }
-</script>
-</body>
-</html>
-`);
+</script>`;
+const notFoundHtml = pristineTemplate(template)
+  .replace(/\s*<link rel="(?:canonical|alternate)"[^>]*>/g, '').replace(/\s*<meta name="(?:robots|description)"[^>]*>/g, '')
+  .replace(/<title>[^<]*<\/title>/, () => `<title>${esc(t('notFound.title', {}, 'en'))}</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <script>document.documentElement.classList.add('js')</script>`)
+  .replace('<div id="root"></div>', () => `<div id="root">${notFoundPage('en')}</div>
+${spanishSwap}`);
+writeFileSync(dist + '404.html', notFoundHtml);
 console.log(`Wrote ${count.list} list pages, ${count.info} information and directory pages, ${count.club} club pages, ${count.player} player pages, and 404.html`);

@@ -1,4 +1,3 @@
-import { ClubCrest } from '../ClubCrest';
 import { PhoneLabel } from '../PhoneLabel';
 import { EntityLink } from '../EntityLink';
 import { LeagueBadge } from '../LeagueBadge';
@@ -17,7 +16,7 @@ function LeaderCard({ category, leader, loading, lastFiveLabel, announce }: { ca
   return (
     <div
       // While the scores file is on its way the card holds the height a leader card has (a little under it, on a phone and on a wide screen).
-      className={`flex flex-col rounded-xl border border-[#2a2c33] border-t-4 bg-[#16181d] p-4 ${!leader && loading ? 'min-h-[360px] xl:min-h-[540px]' : ''}`}
+      className={`flex flex-col t5-card border-t-4 p-4 ${!leader && loading ? 'min-h-[360px] xl:min-h-[540px]' : ''}`}
       style={{ borderTopColor: category.colour }}
     >
       <div className="mb-3 flex items-center justify-between gap-2">
@@ -36,13 +35,12 @@ function LeaderCard({ category, leader, loading, lastFiveLabel, announce }: { ca
       ) : (
         <>
           <div className="flex min-h-[2.75rem] items-center gap-2.5">
-            <ClubCrest club={leader.club} addressName={leader.clubAddressName} size={36} />
             <div className="min-w-0">
-              <p className="truncate font-semibold text-white">
+              <p className="break-words font-semibold text-white">
                 <EntityLink kind={category.id === 'clubs' ? 'club' : 'player'} addressName={leader.addressName} role={category.id}>{leader.name}</EntityLink>
               </p>
               {leader.club !== leader.name && (
-                <p className="truncate text-xs text-gray-300"><EntityLink kind="club" addressName={leader.clubAddressName}>{leader.club}</EntityLink></p>
+                <p className="break-words text-xs text-gray-300"><EntityLink kind="club" addressName={leader.clubAddressName}>{leader.club}</EntityLink></p>
               )}
               {leader.badge && <div className="mt-1"><StreakBadge badge={leader.badge} colour={category.colour} /></div>}
             </div>
@@ -58,7 +56,7 @@ function LeaderCard({ category, leader, loading, lastFiveLabel, announce }: { ca
             </div>
           </div>
 
-          <dl className="space-y-1.5 border-t border-gray-800 pt-3">
+          <dl className="space-y-1.5 border-t border-[#2a2e35] pt-3">
             {columns.map((column, i) => (
               <div key={column.key} className="flex items-baseline justify-between gap-2 text-sm">
                 <dt className="text-gray-300"><PhoneLabel full={column.label} short={column.short} /></dt>
@@ -68,7 +66,7 @@ function LeaderCard({ category, leader, loading, lastFiveLabel, announce }: { ca
           </dl>
 
           {category.id === 'clubs' && (leader.form || leader.championsLeague) && (
-            <div className="mt-3 border-t border-[#2a2a2a] pt-3">
+            <div className="mt-3 border-t border-[#2a2e35] pt-3">
               <ClubExtras entry={leader} lastFiveLabel={lastFiveLabel} />
             </div>
           )}
