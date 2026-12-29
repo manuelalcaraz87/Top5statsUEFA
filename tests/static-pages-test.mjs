@@ -8,7 +8,8 @@ import { buildPages } from '../src/app/data/staticPages.mjs';
 import { TOP_LIST, TOP_N, topListView } from '../src/app/data/listSize.mjs';
 import { TOP_CLUBS } from '../src/app/data/clubTable.mjs';
 import { STAGE_CATEGORIES } from '../src/app/data/podium.mjs';
-import { cardStatKeys } from '../src/app/data/statsV31.mjs';
+import { formatFixed } from '../src/app/text/format.mjs';
+import { cardStatKeys, formatStatValue } from '../src/app/data/statsV31.mjs';
 import { chosenView, defaultRole, noEntryReason, pageSearch, rolesOf, seasonStats, viewsOf, matchesOfView, VIEWS } from '../src/app/data/playerPage.mjs';
 import { indexingFromSetting, pristineTemplate, renderPage, robotsContent, robotsTxt, sitemapFiles, sitemapPages } from '../src/app/data/seoFiles.mjs';
 import { deriveHowItWorks, weightsFor } from '../src/app/data/howItWorks.mjs';
@@ -70,6 +71,7 @@ for (const language of LANGUAGES) {
     const scoreAt = id === 'clubs' ? 2 : 3;
     check(`${tag}: the top five in the file's order, with the file's rank, name, club and score`, rows.length === five.length && five.every((e, i) => rows[i][0] === String(e.rank) && rows[i][1] === e.name && (id === 'clubs' || rows[i][2] === e.club) && rows[i][scoreAt].startsWith(fmt(e.score))), JSON.stringify(rows[0]));
     check(`${tag}: each row has a cell for every season stat of the cards`, rows.every((r, i) => r.length === scoreAt + 1 + cardStatKeys(FILE_CATEGORY[id], five[i].stats).length));
+    check(`${tag}: all five entries' season totals are the file's`, rows.length === five.length && rows.every((r, i) => same(r.slice(scoreAt + 1), cardStatKeys(FILE_CATEGORY[id], five[i].stats).map(k => formatStatValue(k, five[i].stats[k], t(`statsV31.${id}.${k}`, {}, language), (v, d) => formatFixed(language, v, d))))), JSON.stringify(rows[0]));
     check(`${tag}: what the leader's score is made of`, (section.match(/<th scope="row">[^<]*<\/th><td>/g) ?? []).length >= five[0].ingredients.length);
     const inner = disclosureOf(section, 'top-list');
     if (id === 'clubs') check(`${tag}: no closed table, as in the app`, inner === null);

@@ -322,6 +322,8 @@ for (const language of ['en', 'es']) {
       for (const tabId of ['strikers', 'creators', 'defenders', 'goalkeepers', 'clubs']) {
         await page.eval(`document.querySelector('[data-category-key="${tabId}"]').click()`); await page.settle(500);
         const where = `${path} at ${width} px, ${tabId}`;
+        const shape = await page.eval(`({ rows: document.querySelectorAll('[data-home-list-row]').length, inStage: !!document.querySelector('[data-stage] [data-home-actions]'), these: !!document.querySelector('[data-compare-these]'), page: !!document.querySelector('[data-category-page]') })`);
+        check(shape.rows === (width < 768 ? 0 : 5) && shape.inStage === (width < 768) && shape.these && shape.page, `${where}: ${width < 768 ? 'no list of cards, the controls under the five rows' : 'the list of five and its controls'} (${JSON.stringify(shape)})`);
         if (tabId === 'clubs') { check(await state(page) === null, `${where}: no top 20 table for clubs`); continue; }
         const want = expectedRows(language, '', tabId);
         const s = await state(page);

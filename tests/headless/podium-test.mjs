@@ -1,7 +1,8 @@
 // The home page's podium, side panel and top-five list (/ and /es/), against the scores file of the built site: block
 // heights follow the scores on the fixed scale, the order, the chosen state, the panel's content, both languages, all five
 // categories, at 320, 390, 768, 1024, 1280 and 1440 px; from 1024 px, the panel no taller than the stage and under 40 px
-// of empty room above the tallest block; keyboard, tap areas, reduced motion, and the no-data state.
+// of empty room above the tallest block; from 768 px, the marked lines cross no writing; on a phone, no list of cards but
+// its controls under the five rows, and every row's season totals in its panel; keyboard, tap areas, reduced motion, and the no-data state.
 //   node tests/headless/podium-test.mjs [--dist <folder>]     (needs Chrome and a built site with data)
 import { fileURLToPath } from 'node:url';
 import { launch, openPage } from './cdp.mjs';
@@ -55,8 +56,25 @@ const read = page => page.eval(`(() => {
     rows: [...document.querySelectorAll('[data-home-list-row]')].map(r => ({ text: r.innerText, compare: r.querySelector('[data-compare-button]')?.getAttribute('href') ?? null })),
     top: [...document.querySelectorAll('details[data-disclosure="top-list"]')].map(d => ({ open: d.open, rows: d.querySelectorAll('tbody tr').length })),
     these: document.querySelector('[data-compare-these]')?.textContent.trim() ?? null,
+    actionsBelow: (() => { const a = document.querySelector('[data-home-actions]'), s = document.querySelector('[data-podium="stack"]'); return a && s ? box(a).y - s.getBoundingClientRect().bottom : null; })(),
+    inStage: !!document.querySelector('[data-stage] [data-home-actions]'),
+    // Writing that a piece of a marked line runs through.
+    segments: document.querySelectorAll('[data-line-segment]').length,
+    crossed: (() => {
+      const words = [];
+      const walker = document.createTreeWalker(document.querySelector('[data-stage]'), NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!n.textContent.trim() || n.parentElement.closest('.sr-only, [data-podium-line]')) continue;
+        const range = document.createRange(); range.selectNodeContents(n);
+        for (const r of range.getClientRects()) words.push({ text: n.textContent.trim(), r });
+      }
+      return [...document.querySelectorAll('[data-line-segment]')].flatMap(s => {
+        const l = s.getBoundingClientRect();
+        return words.filter(w => w.r.left < l.right - 0.5 && w.r.right > l.left + 0.5 && w.r.top < l.bottom && w.r.bottom > l.top).map(w => w.text);
+      });
+    })(),
     scrollsSideways: document.documentElement.scrollWidth > window.innerWidth,
-    small: [...document.querySelectorAll('[data-stage-row] button, [data-stage-row] a, [data-home-list] > div a, [data-home-list] summary, [data-home-list-row] a')]
+    small: [...document.querySelectorAll('[data-stage-row] button, [data-stage-row] a, [data-home-actions] a, [data-home-actions] summary, [data-home-list-row] a')]
       .map(e => ({ e, r: e.getBoundingClientRect() })).filter(x => x.r.width > 0 && (x.r.height < 43.5 || x.r.width < 43.5))
       // The info and "few matches" buttons are drawn small; their tap area is made with margins or a pseudo-element.
       .filter(x => !x.e.closest('[data-few-matches]') && !x.e.hasAttribute('aria-expanded'))
@@ -107,7 +125,12 @@ for (const language of ['en', 'es']) {
         for (const line of got.lines) check(Math.abs(floor - blockHeight(line.value) - line.y) < 2, `${tag}: the ${line.value} line is where a block of ${line.value} ends`, `${floor - line.y} for ${blockHeight(line.value)}`);
         same(got.lines.map(l => l.value).sort(), [50, 90], `${tag}: the two marked lines`);
       }
-      same(got.rows.length, 5, `${tag}: five rows in the list`);
+      same(got.rows.length, phone ? 0 : 5, `${tag}: ${phone ? 'no separate list on a phone' : 'five rows in the list'}`);
+      if (phone) check(got.inStage && got.actionsBelow >= 0 && got.actionsBelow < 24, `${tag}: the list's controls sit directly under the five rows`, String(got.actionsBelow));
+      else {
+        check(got.segments > 0, `${tag}: the marked lines are drawn`);
+        same(got.crossed, [], `${tag}: no line crosses any writing`);
+      }
       got.rows.forEach((row, i) => {
         const e = five[i];
         check(row.text.includes(e.name) && row.text.includes(num(e.score)), `${tag}: list row ${i + 1}`, row.text);
@@ -143,7 +166,7 @@ for (const language of ['en', 'es']) {
       check(!got.scrollsSideways, `${tag}: the page does not scroll sideways`);
       if (phone) same(got.small, [], `${tag}: tap areas of 44 px`);
 
-      for (const rank of [1, 3, 5]) {
+      for (const rank of phone ? [1, 2, 3, 4, 5] : [1, 3, 5]) {
         await click(page, `[data-podium-block][data-rank="${rank}"]`);
         await page.settle(150);
         got = await read(page);
@@ -161,6 +184,8 @@ for (const language of ['en', 'es']) {
         check(got.panel.links.some(h => h?.includes(`${e.addressName}/`)), `${me}: link to the page`, got.panel.links.join(' '));
         check(got.panel.links.some(h => h?.includes(e.addressName) && h.includes('?')), `${me}: Compare`, got.panel.links.join(' '));
         check(got.panel.text.includes(t('whyPanel.howLink', {}, language)), `${me}: how the score works`);
+        if (e.championsLeague) check(!got.panel.text.includes(t('whyPanel.adjustment', {}, language)), `${me}: the Champions League adjustment is said once`);
+        if (!phone) same(got.crossed, [], `${me}: no line crosses any writing`);
       }
     }
     check(page.consoleErrors.filter(x => !/Football Data|VITE_API|matches|standings|strength/i.test(x)).length === 0, `${where}: no console errors`, page.consoleErrors.join(' | ').slice(0, 300));
@@ -208,8 +233,9 @@ for (const width of [390, 1280]) {
   await page.send('Network.setBlockedURLs', { urls: ['*data/scores.json*'] });
   await page.goto(site.url + '/');
   await page.waitFor(`document.querySelector('[data-stage]')?.innerText.includes(${JSON.stringify(t('common.noCurrentData', {}, 'en'))})`, 'the no-data state', 150000);
-  const h = await page.eval(`[document.querySelector('.t5-stage-empty').getBoundingClientRect().height, document.querySelector('.t5-list-room').getBoundingClientRect().height]`);
-  check(h[0] >= (width < 768 ? 1180 : 420) && h[1] >= (width < 768 ? 1180 : 440), `no data ${width}: the room is held`, h.join(' '));
+  const h = await page.eval(`[document.querySelector('.t5-stage-empty').getBoundingClientRect().height, document.querySelector('.t5-list-room')?.getBoundingClientRect().height ?? 0]`);
+  // A phone has no list of its own: the stage holds the room of the five rows, the open panel and the controls.
+  check(width < 768 ? h[0] >= 1440 && h[1] === 0 : h[0] >= 420 && h[1] >= 440, `no data ${width}: the room is held`, h.join(' '));
   same(await page.eval(`document.querySelectorAll('[data-podium-block]').length`), 0, `no data ${width}: no blocks`);
   await page.close();
 }

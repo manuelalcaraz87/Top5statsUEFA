@@ -1,5 +1,6 @@
-// The top five as a list under the stage: each with its Top5 Score, its movement, the season stats the file gives and
-// Compare; then "Show top 20" (players) and "Compare the top 4".
+// From 768 px, the top five as a list under the stage: each with its Top5 Score, its movement, the season stats the file gives and
+// Compare; then the controls below. A phone shows only those controls, under its five stacked rows: each row's season
+// totals and Compare are in the panel it opens.
 import { Link } from 'react-router';
 import { addressPath, tabSlug } from '../../data/addresses.mjs';
 import { compareLink } from '../../data/compare.mjs';
@@ -17,7 +18,6 @@ export function HomeList({ category, data }: { category: Category; data: Categor
   const { entries, loading, fullEntries } = data;
   const club = category.id === 'clubs';
   const { columns, rows, v31 } = statColumns(category, entries);
-  const comparable = entries.filter(e => e.addressName).slice(0, 4);
   const title = t('categoryView.title', { category: category.label });
   return (
     <section className="t5-card t5-list mt-5" aria-label={title} data-home-list>
@@ -80,6 +80,17 @@ export function HomeList({ category, data }: { category: Category; data: Categor
         </div>
       )}
 
+      <HomeActions category={category} data={data} />
+    </section>
+  );
+}
+
+/** "Show top 20" (players), "Compare the top 4" and the way to the category's page. */
+export function HomeActions({ category, data }: { category: Category; data: CategoryData }) {
+  const { entries, fullEntries } = data;
+  const comparable = entries.filter(e => e.addressName).slice(0, 4);
+  return (
+    <div data-home-actions>
       {fullEntries && <TopList key={category.id} category={category} entries={fullEntries} compareView="overall" />}
       <div className="mt-3 flex flex-wrap gap-2.5">
         {comparable.length >= 2 && (
@@ -91,6 +102,6 @@ export function HomeList({ category, data }: { category: Category; data: Categor
           {t('homeStage.categoryPage', { category: category.label.toLowerCase() })}
         </Link>
       </div>
-    </section>
+    </div>
   );
 }

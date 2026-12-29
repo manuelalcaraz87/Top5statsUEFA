@@ -1,12 +1,13 @@
 // The home page's ranking (design-reference/home-and-leagues.html): the podium stage with its category buttons, the
-// panel of the chosen entry beside it (under the chosen entry on a phone) and the top-five list below.
+// panel of the chosen entry beside it and the top-five list below. On a phone the panel opens under the chosen entry and
+// the list's controls follow the five rows.
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { STAGE_CATEGORIES } from '../../data/podium.mjs';
 import { NoCurrentData } from '../NoCurrentData';
 import { LastUpdated } from '../top5/shared';
 import { withAlpha } from '../top5/categoryColours';
 import { CATEGORIES, homeClubsCategory, type CategoryData, type CategoryId } from '../top5/top5Data';
-import { HomeList } from './HomeList';
+import { HomeActions, HomeList } from './HomeList';
 import { HomePanel } from './HomePanel';
 import { PodiumBlocks, PodiumStack } from './Podium';
 import { useIsBeside, useIsPhone } from './useIsPhone';
@@ -67,7 +68,12 @@ export function HomeRanking({ data }: { data: Record<CategoryId, CategoryData> }
           <div className="t5-stage-floor">
             {entries.length === 0
               ? <div className="t5-stage-empty"><NoCurrentData loading={loading} announce /></div>
-              : phone ? <PodiumStack {...props} panel={panel} /> : <PodiumBlocks {...props} />}
+              : phone ? (
+                <>
+                  <PodiumStack {...props} panel={panel} />
+                  <div className="border-t border-[#2a2e35] px-3.5 pb-4 pt-1"><HomeActions category={category} data={data[id]} /></div>
+                </>
+              ) : <PodiumBlocks {...props} />}
           </div>
         </div>
         {!phone && (
@@ -76,7 +82,7 @@ export function HomeRanking({ data }: { data: Record<CategoryId, CategoryData> }
           </aside>
         )}
       </section>
-      <HomeList category={category} data={data[id]} />
+      {!phone && <HomeList category={category} data={data[id]} />}
     </div>
   );
 }

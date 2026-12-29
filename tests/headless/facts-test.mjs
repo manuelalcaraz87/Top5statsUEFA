@@ -7,6 +7,8 @@
 // and every list in one is compared entry by entry (rank, name, club, score, stats, opponents faced) with the plain page's list.
 // The home page shows one category at a time: its category buttons are pressed one after the other and, like the closed tables,
 // what they show counts as part of the page. Its stat cells are compared too.
+// The home page is read a second time on a phone (390 px), where there is no list of cards: each of the five rows is tapped
+// and its panel read, so every entry's season totals must still be there to see.
 import http from 'node:http';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
@@ -109,8 +111,8 @@ function factsOf(fullHtml) {
 
 // ── The app's text ──────────────────────────────────────────────────────────────────────────
 const chrome = await launch(9891);
-async function appText(path) {
-  const page = await openPage(chrome.port, { width: 1280, height: 900 });
+async function appText(path, width = 1280) {
+  const page = await openPage(chrome.port, { width, height: 900, mobile: width < 600 });
   try {
     await page.goto(base + path);
     await page.waitFor(`!document.querySelector('[data-static-page]') && !!document.querySelector('#root > *')`, 'the app to start');
@@ -125,6 +127,16 @@ async function appText(path) {
       if (key) {
         await page.eval(`document.querySelector('[data-category-key="${key}"]').click()`);
         await page.settle(300);
+      }
+      if (width < 768) {
+        const ranks = await page.eval(`[...document.querySelectorAll('[data-podium-block]')].map(b => b.dataset.rank)`);
+        for (const rank of ranks) {
+          // The row draws its rank as a figure; it is written here the way the list of a wider screen words it.
+          const row = await page.eval(`(() => { const b = document.querySelector('[data-podium-block][data-rank="${rank}"]'); b.click(); return b.querySelector('[data-podium-name]').textContent.trim(); })()`);
+          await page.settle(150);
+          const word = path.startsWith('/es') ? 'NÚMERO' : 'NUMBER';
+          text += `\n${word} ${rank}\n${row}\n` + await page.eval('document.body.innerText');
+        }
       }
       const read = await readShown(page);
       text += '\n' + read.text;
@@ -180,12 +192,13 @@ function judge(fact, text) {
 
 // ── Run ─────────────────────────────────────────────────────────────────────────────────────
 const queue = paths.filter(p => !process.env.ONLY || p.path.includes(process.env.ONLY)); // ONLY=<part of an address> runs just those pages
+for (const p of paths.filter(p => p.path === '/' || p.path === '/es/')) if (!process.env.ONLY || p.path.includes(process.env.ONLY)) queue.push({ ...p, width: 390 });
 const results = [];
 async function worker() {
   for (let item = queue.shift(); item; item = queue.shift()) {
     const file = join(root, item.path.slice(1), 'index.html');
     const facts = factsOf(readFileSync(file, 'utf8'));
-    const { text, lists } = await appText(item.path);
+    const { text, lists } = await appText(item.path, item.width);
     const bad = facts.filter(f => !judge(f, text));
     // The closed tables, entry by entry. (A club table's other columns hold live numbers in the app and the file's in the plain page: rank, name and score are compared.)
     const plainLists = listsOf(readFileSync(file, 'utf8'));
@@ -209,8 +222,8 @@ async function worker() {
       });
     }
     results.push({ ...item, total: facts.length, bad });
-    if (bad.length) console.log(`FAIL  ${item.path}: ${bad.length} of ${facts.length} facts are not in the app: ${bad.slice(0, 6).map(f => `${f.kind} "${f.label ? f.label + ': ' : ''}${f.value}"${f.name ? ` (${f.name})` : ''}`).join('; ')}`);
-    else console.log(`pass  ${item.path} (${facts.length} facts)`);
+    if (bad.length) console.log(`FAIL  ${item.path}${item.width ? ' on a phone' : ''}: ${bad.length} of ${facts.length} facts are not in the app: ${bad.slice(0, 6).map(f => `${f.kind} "${f.label ? f.label + ': ' : ''}${f.value}"${f.name ? ` (${f.name})` : ''}`).join('; ')}`);
+    else console.log(`pass  ${item.path}${item.width ? ' on a phone' : ''} (${facts.length} facts)`);
   }
 }
 await Promise.all([worker(), worker(), worker(), worker()]);

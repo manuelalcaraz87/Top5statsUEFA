@@ -67,9 +67,9 @@ export function HomePanel({ category, entries, index, compact }: { category: Cat
       {ingredients.length === 0
         ? <p className="text-sm text-[#94a3b8]">{t('common.noCurrentData')}</p>
         : <div className="t5-why"><IngredientBars ingredients={ingredients} list={list} colour={category.colour} max={max} values={values} /></div>}
-      {/* The compact panel says the adjustment once, in the club's Champions League line above. */}
-      {adjusted && !(compact && entry.championsLeague) && (
-        <p className={`flex items-baseline justify-between gap-3 text-sm ${compact ? 'mt-2' : 'mt-3'}`}>
+      {/* A club with a Champions League record already shows the adjustment in that line above. */}
+      {adjusted && !entry.championsLeague && (
+        <p className={`flex items-baseline justify-between gap-3 text-sm text-[#c3cedb] ${compact ? 'mt-2' : 'mt-3'}`}>
           <span>{t('whyPanel.adjustment')}</span>
           <b className="tabular-nums">{signed(entry.clAdjustment as number)}</b>
         </p>

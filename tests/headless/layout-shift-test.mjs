@@ -107,7 +107,11 @@ const runs = rowStates
       label: '', scenario: opt('scenario', 'normal'), init, watch: watchMs,
       pages: quick ? ['strikers', 'player', 'la-liga-clubs'] : opt('pages', Object.keys(PAGES).join(',')).split(','), total: 0.05, late: 0.02,
     }];
-if (!rowStates && runs[0].pages.includes('home')) runs.push({ label: 'home: no scores file', scenario: 'normal', init: NO_SCORES, watch: 9000, pages: ['home'], total: 0.05, late: 0.02 });
+if (!rowStates && runs[0].pages.includes('home')) {
+  // The home page also on the narrowest phone, where its stacked podium is tallest.
+  runs.push({ label: 'home: narrow phone', scenario: 'normal', init, watch: watchMs, pages: ['home'], widths: [320], total: 0.05, late: 0.02 });
+  runs.push({ label: 'home: no scores file', scenario: 'normal', init: NO_SCORES, watch: 9000, pages: ['home'], widths: [320, ...runWidths], total: 0.05, late: 0.02 });
+}
 
 const site = await serveSite(dist);
 const chrome = await launch(9883);
@@ -124,7 +128,7 @@ for (const run of runs) {
     const path = (language === 'es' ? twinPath(pathname, 'en', 'es') : pathname) + (search ? '?' + search : '');
     // One at a time: a tab that is not in front is not painted, and an unpainted page records no shifts.
     const row = [];
-    for (const width of runWidths) {
+    for (const width of run.widths ?? runWidths) {
       const r = await measurePage(chrome, site.url + path, { width, language: language === 'es' ? 'es-ES' : 'en-US', network, watchMs: run.watch, init: run.init });
       row.push({ name, language, path, width, scenario: run.scenario, ...r });
     }

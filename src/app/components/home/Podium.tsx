@@ -1,7 +1,7 @@
 // The podium: five blocks whose height is the Top5 Score on one fixed scale (data/podium.mjs), with the lines at 50 and 90.
 // Rank 1 is in the middle. On a phone the same five entries are stacked in rank order, each with a bar on the same scale
 // drawn sideways, because five full names do not fit side by side at 320 px; the panel opens under the chosen one.
-import type { KeyboardEvent, ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { barPercent, blockHeight, PODIUM_ORDER } from '../../data/podium.mjs';
 import { formatScore } from '../top5/charts';
 import { useRankMove } from '../top5/shared';
@@ -42,10 +42,60 @@ function useBlocks({ category, entries }: PodiumProps) {
   });
 }
 
+/** A piece of a marked line, in pixels from its left end. */
+type Segment = [from: number, to: number];
+
+/** The pieces of the lines at 50 and 90 that cross nothing written: a line stops at any column whose words are at its height. */
+function useLineSegments(row: React.RefObject<HTMLOListElement | null>, entries: Top5Entry[]) {
+  const [segments, setSegments] = useState<Record<number, Segment[]>>({});
+  useLayoutEffect(() => {
+    const list = row.current;
+    if (!list) return;
+    const measure = () => {
+      const line = list.parentElement?.querySelector<HTMLElement>('[data-podium-line]');
+      if (!line) return;
+      const left = line.getBoundingClientRect().left;
+      const width = line.clientWidth;
+      // Heights are read from the layout, and a block's from its score, so a growing block does not move the answer.
+      const columns = [...list.children].map(li => {
+        const block = li.querySelector<HTMLElement>('[data-podium-height]')!;
+        const top = li.querySelector<HTMLElement>('.t5-plinth-top')!;
+        const words = li.firstElementChild!.getBoundingClientRect().height - block.getBoundingClientRect().height - top.offsetHeight;
+        const from = parseFloat(block.style.height) + top.offsetHeight;
+        const box = li.getBoundingClientRect();
+        return { x0: box.left - left, x1: box.right - left, from, to: from + words };
+      });
+      const next: Record<number, Segment[]> = {};
+      for (const value of [50, 90]) {
+        const at = blockHeight(value);
+        const pieces: Segment[] = [];
+        let start = 0;
+        for (const column of columns) {
+          if (at < column.from - 2 || at > column.to + 4) continue;
+          if (column.x0 > start) pieces.push([start, column.x0]);
+          start = column.x1;
+        }
+        if (width > start) pieces.push([start, width]);
+        next[value] = pieces;
+      }
+      setSegments(next);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    for (const li of list.children) observer.observe(li);
+    document.fonts?.ready.then(measure);
+    return () => observer.disconnect();
+  }, [row, entries]);
+  return segments;
+}
+
 /** From 768 px: the five blocks side by side. */
 export function PodiumBlocks(props: PodiumProps) {
   const blocks = useBlocks(props);
   const order = PODIUM_ORDER.map(rank => blocks[rank - 1]).filter(Boolean);
+  const row = useRef<HTMLOListElement>(null);
+  const segments = useLineSegments(row, props.entries);
   return (
     <div className="t5-podium" data-podium="blocks">
       <svg aria-hidden="true" viewBox="0 0 800 130" preserveAspectRatio="none" className="t5-pitch">
@@ -55,13 +105,14 @@ export function PodiumBlocks(props: PodiumProps) {
       </svg>
       {[90, 50].map(value => (
         <div key={value} className="t5-podium-line" data-podium-line={value} style={{ bottom: `calc(var(--floor) + ${blockHeight(value)}px)` }}>
+          {segments[value]?.map(([from, to]) => <i key={from} data-line-segment style={{ left: from, width: to - from }} />)}
           <span>
             <b className="text-display">{value}</b>
             {t(value === 90 ? 'homeStage.scaleBest' : 'homeStage.scaleTypical')}
           </span>
         </div>
       ))}
-      <ol className="t5-podium-row" aria-label={t('homeStage.podium', { category: props.category.label.toLowerCase() })} onKeyDown={onArrows}>
+      <ol ref={row} className="t5-podium-row" aria-label={t('homeStage.podium', { category: props.category.label.toLowerCase() })} onKeyDown={onArrows}>
         {order.map(b => {
           const on = b.index === props.chosen;
           return (
@@ -106,6 +157,7 @@ export function PodiumStack({ panel, ...props }: PodiumProps & { panel: ReactNod
                   <span className="t5-stack-name" data-podium-name>{b.entry.name}</span>
                   {b.club && <span className="t5-stack-club" data-podium-club>{b.club}</span>}
                   <span className="t5-stack-club" data-podium-move>{b.move?.text}</span>
+                  {b.entry.fewMatches && <span className="t5-stack-club">{t('fewMatches.mark')}</span>}
                 </span>
                 <span className="t5-stack-score text-display" style={b.rank === 1 ? { color: GOLD } : undefined}>{b.score}</span>
                 <span className="t5-stack-track" aria-hidden="true">
