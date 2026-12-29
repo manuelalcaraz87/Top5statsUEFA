@@ -4,6 +4,7 @@
 @layer components {
   .t5-stage { display: flex; flex-direction: column; flex: 999 1 600px; min-width: 0; overflow: hidden; background: radial-gradient(420px 380px at 50% 40%, var(--glow, transparent), transparent 72%), #111316; }
   .t5-side { flex: 1 1 330px; min-width: 0; padding: 24px; }
+  @media (min-width: 1024px) { .t5-stage { flex-basis: 560px; } .t5-side { flex-basis: 360px; padding: 16px 18px 12px; } }
   .t5-stage-floor { margin-top: auto; }
   /* Room held before the data arrives, and kept when there is none: what the podium (or, on a phone, the five stacked
      entries with the first one's panel) takes, so nothing below moves. */
@@ -11,12 +12,18 @@
   @media (max-width: 767.98px) { .t5-stage-empty { align-items: flex-start; padding-top: 40px; min-height: 1180px; } }
   .t5-list-room { min-height: 440px; }
   @media (max-width: 767.98px) { .t5-list-room { min-height: 1180px; } }
-  /* Under the stage (a tablet) the panel holds its own room; beside it, stage and panel hold one height between them. */
-  @media (min-width: 768px) { .t5-side { min-height: 760px; } }
-  @media (min-width: 1024px) { .t5-stage, .t5-side { min-height: 840px; } }
+  /* Under the stage (a tablet) the panel holds its own room. Beside it, the panel is packed to fit the stage, and the
+     stage is only as tall as its own header and blocks, so there is no empty field above the tallest one. */
+  @media (min-width: 768px) and (max-width: 1023.98px) { .t5-side { min-height: 760px; } }
+  @media (min-width: 1024px) { .t5-stage-empty { min-height: 420px; } }
 
   /* The blocks. --floor is the room under the blocks (the near side of the pitch). */
   .t5-podium { --floor: 40px; position: relative; height: 480px; }
+  /* Beside the panel the podium is as tall as its tallest column (never lower than the 90 line with its label). */
+  @media (min-width: 1024px) {
+    .t5-podium { --floor: 64px; display: flex; flex-direction: column; justify-content: flex-end; height: auto; min-height: calc(var(--floor) + 262px); margin-top: 12px; }
+    .t5-podium .t5-podium-row { position: relative; left: auto; right: auto; bottom: auto; margin: 0 clamp(8px, 2%, 24px) var(--floor) 78px; }
+  }
   .t5-pitch { position: absolute; left: 0; bottom: 0; width: 100%; height: 114px; }
   .t5-podium-line { position: absolute; left: 14px; right: 14px; border-top: 1px dashed #505966; }
   .t5-podium-line > span { position: absolute; left: 0; bottom: 3px; width: 58px; font-size: 11px; line-height: 1.25; color: #c3cedb; }
@@ -82,3 +89,15 @@
     .t5-list-row .t5-list-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   }
 }
+
+/* The compact panel's "Why this score" rows: the weight and the bar share a line. Outside the layers, because these
+   override utility classes of the shared bars component. */
+.t5-why > ul > li { margin-block: 0 !important; }
+.t5-why > ul { display: flex; flex-direction: column; gap: 8px; }
+.t5-panel-compact .t5-why > ul > li { display: grid; grid-template-columns: auto minmax(60px, 1fr) auto; column-gap: 8px; align-items: center; }
+.t5-panel-compact .t5-why > ul { gap: 5px; }
+.t5-panel-compact .t5-why li > div:first-child, .t5-panel-compact .t5-why li > div:first-child > span:first-child { display: contents; }
+.t5-panel-compact .t5-why li > div:first-child > span:first-child > span:first-child { grid-area: 1 / 1 / 2 / 3; }
+.t5-panel-compact .t5-why li > div:first-child > span:first-child > span:last-child { grid-area: 2 / 1; }
+.t5-panel-compact .t5-why li > div:first-child > span:last-child { grid-area: 1 / 3; align-self: start; }
+.t5-panel-compact .t5-why li > [role='meter'] { grid-area: 2 / 2 / 3 / 4; height: 6px; }

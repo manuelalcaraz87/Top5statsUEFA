@@ -1,5 +1,7 @@
 // The panel of the chosen podium entry: why the score is what it is (each part on 0 to 100, 50 typical), the season
 // totals, and the ways on. Every number is the entry's own, from the scores file.
+// Beside the stage (`compact`) it must be no taller than the stage, so it is packed tighter and leaves the season totals
+// to the list underneath, which shows the same ones.
 import { Link } from 'react-router';
 import { compareLink } from '../../data/compare.mjs';
 import { listFromEntryKey } from '../../services/scoresService';
@@ -16,7 +18,7 @@ import { StreakBadge } from '../top5/StreakBadge';
 import { statColumns, type Category, type Top5Entry } from '../top5/top5Data';
 import { t } from '../../text/text.mjs';
 
-export function HomePanel({ category, entries, index }: { category: Category; entries: Top5Entry[]; index: number }) {
+export function HomePanel({ category, entries, index, compact }: { category: Category; entries: Top5Entry[]; index: number; compact: boolean }) {
   const entry = entries[index];
   const rank = entry.fileRank ?? index + 1;
   const club = category.id === 'clubs';
@@ -28,7 +30,7 @@ export function HomePanel({ category, entries, index }: { category: Category; en
   const adjusted = typeof entry.clAdjustment === 'number';
   const kind = club ? 'club' : 'player';
   return (
-    <div data-home-panel data-rank={rank} className="t5-panel" aria-label={t('homeStage.panelLabel', { name: entry.name })} role="group">
+    <div data-home-panel data-rank={rank} className={compact ? 't5-panel t5-panel-compact' : 't5-panel'} aria-label={t('homeStage.panelLabel', { name: entry.name })} role="group">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="break-words text-2xl font-semibold leading-tight text-[#f1f5f9]" data-panel-name>{entry.name}</h2>
@@ -50,42 +52,47 @@ export function HomePanel({ category, entries, index }: { category: Category; en
         </div>
       </div>
 
-      <div className="t5-well mt-3 px-3.5 py-2.5">
+      <div className={`t5-well px-3.5 ${compact ? 'mt-2 py-1.5' : 'mt-3 py-2.5'}`}>
         <div className="flex flex-wrap items-center justify-between gap-x-3">
           <p className="text-[13px] text-[#a9b5c6]">{t('common.opponentsFaced')}<OpponentsInfo /></p>
           <OpponentsMeter level={entry.opponentsFaced} colour={category.colour} />
         </div>
-        {club && <div className="mt-2 empty:hidden"><ClubExtras entry={entry} lastFiveLabel={t('clubExtras.lastFiveLeague')} /></div>}
+        {club && <div className={`empty:hidden ${compact ? 'mt-1' : 'mt-2'}`}><ClubExtras entry={entry} lastFiveLabel={t('clubExtras.lastFiveLeague')} /></div>}
       </div>
 
-      <div className="mb-2 mt-4 flex justify-between gap-3 text-[13px] text-[#a9b5c6]">
+      <div className={`flex justify-between gap-3 text-[13px] text-[#a9b5c6] ${compact ? 'mb-1 mt-2.5' : 'mb-2 mt-4'}`}>
         <h3>{t('homeStage.why')}</h3>
         <span>{t('homeStage.typical')}</span>
       </div>
       {ingredients.length === 0
         ? <p className="text-sm text-[#94a3b8]">{t('common.noCurrentData')}</p>
-        : <div className="[&>ul]:space-y-2"><IngredientBars ingredients={ingredients} list={list} colour={category.colour} max={max} values={values} /></div>}
-      {adjusted && (
-        <p className="mt-3 flex items-baseline justify-between gap-3 text-sm">
+        : <div className="t5-why"><IngredientBars ingredients={ingredients} list={list} colour={category.colour} max={max} values={values} /></div>}
+      {/* The compact panel says the adjustment once, in the club's Champions League line above. */}
+      {adjusted && !(compact && entry.championsLeague) && (
+        <p className={`flex items-baseline justify-between gap-3 text-sm ${compact ? 'mt-2' : 'mt-3'}`}>
           <span>{t('whyPanel.adjustment')}</span>
           <b className="tabular-nums">{signed(entry.clAdjustment as number)}</b>
         </p>
       )}
 
-      <h3 className="mt-4 border-t border-[#2a2e35] pt-3 text-[13px] text-[#a9b5c6]">{t(club ? 'homeStage.totalsClubs' : 'homeStage.totals')}</h3>
-      <dl className="mt-2 grid grid-cols-3 gap-x-3 gap-y-2">
-        {columns.map((column, i) => (
-          <div key={column.key} className="flex min-w-0 flex-col" data-panel-stat={column.key}>
-            <dt className="grow text-[11px] leading-tight text-[#94a3b8]">{column.label}</dt>
-            <dd className="text-display text-lg text-[#f1f5f9]">{formatCell(category.id, column, rows[index][i], v31)}</dd>
-          </div>
-        ))}
-      </dl>
+      {!compact && (
+        <>
+        <h3 className="mt-4 border-t border-[#2a2e35] pt-3 text-[13px] text-[#a9b5c6]">{t(club ? 'homeStage.totalsClubs' : 'homeStage.totals')}</h3>
+          <dl className="mt-2 grid grid-cols-3 gap-x-3 gap-y-2">
+            {columns.map((column, i) => (
+              <div key={column.key} className="flex min-w-0 flex-col" data-panel-stat={column.key}>
+                <dt className="grow text-[11px] leading-tight text-[#94a3b8]">{column.label}</dt>
+                <dd className="text-display text-lg text-[#f1f5f9]">{formatCell(category.id, column, rows[index][i], v31)}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
       {club
-        ? <p className="mt-3 text-xs text-[#a9b5c6]">{t('homeStage.perMatch')}</p>
+        ? <p className={`text-xs text-[#a9b5c6] ${compact ? 'mt-2' : 'mt-3'}`}>{t('homeStage.perMatch')}</p>
         : v31 && <PerNinetyNote />}
 
-      <div className="mt-4 flex gap-2.5">
+      <div className={`flex gap-2.5 ${compact ? 'mt-2.5' : 'mt-4'}`}>
         {entry.addressName && (
           <>
             <EntityLink kind={kind} addressName={entry.addressName} role={category.id} className="t5-btn-primary !inline-flex flex-[2_1_0] hover:no-underline">
@@ -102,7 +109,7 @@ export function HomePanel({ category, entries, index }: { category: Category; en
           </>
         )}
       </div>
-      <p className="mt-2 text-center text-sm text-[#c3cedb]"><HowItWorksLink /></p>
+      <p className={`text-center text-sm text-[#c3cedb] ${compact ? 'mt-1' : 'mt-2'}`}><HowItWorksLink /></p>
     </div>
   );
 }

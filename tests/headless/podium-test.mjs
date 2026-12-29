@@ -1,6 +1,7 @@
 // The home page's podium, side panel and top-five list (/ and /es/), against the scores file of the built site: block
 // heights follow the scores on the fixed scale, the order, the chosen state, the panel's content, both languages, all five
-// categories, at 320, 390, 768 and 1280 px; keyboard, tap areas, reduced motion, and the no-data state.
+// categories, at 320, 390, 768, 1024, 1280 and 1440 px; from 1024 px, the panel no taller than the stage and under 40 px
+// of empty room above the tallest block; keyboard, tap areas, reduced motion, and the no-data state.
 //   node tests/headless/podium-test.mjs [--dist <folder>]     (needs Chrome and a built site with data)
 import { fileURLToPath } from 'node:url';
 import { launch, openPage } from './cdp.mjs';
@@ -66,8 +67,9 @@ const read = page => page.eval(`(() => {
 for (const language of ['en', 'es']) {
   const home = language === 'es' ? '/es/' : '/';
   const num = (n) => formatOneDecimal(language, n);
-  for (const width of [320, 390, 768, 1280]) {
+  for (const width of [320, 390, 768, 1024, 1280, 1440]) {
     const phone = width < 768;
+    const beside = width >= 1024; // the panel stands next to the stage
     const page = await openPage(chrome.port, { width, mobile: phone, language: language === 'es' ? 'es-MX' : 'en-US' });
     await page.goto(site.url + home);
     await page.waitFor(`!!document.querySelector('[data-home-panel]')`, 'the panel');
@@ -117,6 +119,27 @@ for (const language of ['en', 'es']) {
       });
       same(got.top, id === 'clubs' ? [] : [{ open: false, rows: Math.min(20, all.length) }], `${tag}: the closed top 20`);
       same(got.these, t('compare.these', { number: 4 }, language), `${tag}: Compare the top 4`);
+      if (beside) {
+        // Every one of the five panels, not only the first: none may be taller than the stage or open a gap over the blocks.
+        for (const rank of [1, 2, 3, 4, 5]) {
+          await click(page, `[data-podium-block][data-rank="${rank}"]`);
+          await page.settle(150);
+          const fit = await page.eval(`(() => {
+            const stage = document.querySelector('[data-stage]').getBoundingClientRect();
+            const side = document.querySelector('.t5-side'), box = side.getBoundingClientRect(), css = getComputedStyle(side);
+            const panel = document.querySelector('[data-home-panel]').getBoundingClientRect().height
+              + ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'].reduce((sum, k) => sum + parseFloat(css[k]), 0);
+            const buttons = Math.max(...[...document.querySelectorAll('[data-category-key]')].map(b => b.getBoundingClientRect().bottom));
+            const tallest = Math.min(...[...document.querySelectorAll('[data-podium-block]')].map(b => b.getBoundingClientRect().top));
+            return { beside: Math.abs(box.top - stage.top) < 1 && box.left >= stage.right, panel, stage: stage.height, gap: tallest - buttons };
+          })()`);
+          check(fit.beside, `${tag} #${rank}: the panel is beside the stage`);
+          check(fit.panel <= fit.stage + 0.5, `${tag} #${rank}: the panel is no taller than the stage`, `${Math.round(fit.panel)} against ${Math.round(fit.stage)}`);
+          check(fit.gap >= 0 && fit.gap < 40, `${tag} #${rank}: under 40 px empty above the tallest block`, String(Math.round(fit.gap)));
+        }
+        await click(page, '[data-podium-block][data-rank="1"]');
+        await page.settle(150);
+      }
       check(!got.scrollsSideways, `${tag}: the page does not scroll sideways`);
       if (phone) same(got.small, [], `${tag}: tap areas of 44 px`);
 
@@ -131,7 +154,8 @@ for (const language of ['en', 'es']) {
         same(got.panel.underChosen, phone, `${me}: ${phone ? 'opens under the chosen entry' : 'sits beside the stage'}`);
         const max = e.ingredientMax;
         same(got.panel.bars, e.ingredients.map(i => num(i.score <= 50 ? i.score : 50 + ((i.score - 50) * 50) / (max - 50))), `${me}: why this score, 0 to 100`);
-        same(got.panel.stats, cardStatKeys(category, e.stats).map(key => [key, formatStatValue(key, e.stats[key], t(`statsV31.${id}.${key}`, {}, language), (n, d) => formatFixed(language, n, d))]), `${me}: season totals`);
+        // Beside the stage the totals are left to the list underneath (checked row by row above).
+        same(got.panel.stats, beside ? [] : cardStatKeys(category, e.stats).map(key => [key, formatStatValue(key, e.stats[key], t(`statsV31.${id}.${key}`, {}, language), (n, d) => formatFixed(language, n, d))]), `${me}: season totals`);
         check(got.panel.text.includes(t(id === 'clubs' ? 'homeStage.perMatch' : 'whyPanel.per90', {}, language)), `${me}: the per-90 line`);
         same(got.panel.few, e.fewMatches === true, `${me}: the few-matches mark`);
         check(got.panel.links.some(h => h?.includes(`${e.addressName}/`)), `${me}: link to the page`, got.panel.links.join(' '));
@@ -185,7 +209,7 @@ for (const width of [390, 1280]) {
   await page.goto(site.url + '/');
   await page.waitFor(`document.querySelector('[data-stage]')?.innerText.includes(${JSON.stringify(t('common.noCurrentData', {}, 'en'))})`, 'the no-data state', 150000);
   const h = await page.eval(`[document.querySelector('.t5-stage-empty').getBoundingClientRect().height, document.querySelector('.t5-list-room').getBoundingClientRect().height]`);
-  check(h[0] >= (width < 768 ? 1180 : 480) && h[1] >= (width < 768 ? 1180 : 440), `no data ${width}: the room is held`, h.join(' '));
+  check(h[0] >= (width < 768 ? 1180 : 420) && h[1] >= (width < 768 ? 1180 : 440), `no data ${width}: the room is held`, h.join(' '));
   same(await page.eval(`document.querySelectorAll('[data-podium-block]').length`), 0, `no data ${width}: no blocks`);
   await page.close();
 }

@@ -9,13 +9,14 @@ import { CATEGORIES, homeClubsCategory, type CategoryData, type CategoryId } fro
 import { HomeList } from './HomeList';
 import { HomePanel } from './HomePanel';
 import { PodiumBlocks, PodiumStack } from './Podium';
-import { useIsPhone } from './useIsPhone';
+import { useIsBeside, useIsPhone } from './useIsPhone';
 import { t } from '../../text/text.mjs';
 
 export function HomeRanking({ data }: { data: Record<CategoryId, CategoryData> }) {
   const [id, setId] = useState<CategoryId>(STAGE_CATEGORIES[0]);
   const [chosen, setChosen] = useState(0);
   const phone = useIsPhone();
+  const beside = useIsBeside();
   const category = id === 'clubs' ? homeClubsCategory() : CATEGORIES[id];
   const { entries, loading, lastUpdated } = data[id];
   const index = chosen < entries.length ? chosen : 0;
@@ -35,7 +36,7 @@ export function HomeRanking({ data }: { data: Record<CategoryId, CategoryData> }
   }, [chosen]);
 
   const panel = entries.length > 0
-    ? <HomePanel key={`${id}-${index}`} category={category} entries={entries} index={index} />
+    ? <HomePanel key={`${id}-${index}`} category={category} entries={entries} index={index} compact={beside} />
     : null;
   const props = { category, entries, chosen: index, onChoose: choose };
 
