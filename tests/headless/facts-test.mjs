@@ -5,6 +5,10 @@
 // SAMPLE=<number> changes the number of player pages per language (default 24).
 // A closed disclosure ("Show top 20", "Show all clubs") counts as part of the page: the app's closed tables are opened before its text is read,
 // and every list in one is compared entry by entry (rank, name, club, score, stats, opponents faced) with the plain page's list.
+// The home page shows one category at a time: its category buttons are pressed one after the other and, like the closed tables,
+// what they show counts as part of the page. Its stat cells are compared too.
+// The home page is read a second time on a phone (390 px), where there is no list of cards: each of the five rows is tapped
+// and its panel read, so every entry's season totals must still be there to see.
 import http from 'node:http';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
@@ -80,6 +84,8 @@ function factsOf(fullHtml) {
     if (m[2]) add('rank', m[2], { name: plain(m[3]) });
     if (m[4] && !/^[\d.,]+$/.test(m[4])) add('name', plain(m[4]));
   }
+  // The home page's top fives: the season stats of every row.
+  if (fullHtml.includes('data-disclosure="top-list"') && html.includes('class="sp-num"')) for (const m of main.matchAll(/<td class="sp-num">([^<]*)<\/td>/g)) add('cell', plain(m[1]));
   // The stat tiles: label and value together, as the app lists them.
   for (const m of main.matchAll(/<div><dt>([^<]*)<\/dt><dd>([^<]*)<\/dd><\/div>/g)) add('stat', plain(m[2]), { label: plain(m[1]) });
   // "No. 3 striker in Europe. Top5 Score: 91.8."
@@ -105,8 +111,8 @@ function factsOf(fullHtml) {
 
 // ── The app's text ──────────────────────────────────────────────────────────────────────────
 const chrome = await launch(9891);
-async function appText(path) {
-  const page = await openPage(chrome.port, { width: 1280, height: 900 });
+async function appText(path, width = 1280) {
+  const page = await openPage(chrome.port, { width, height: 900, mobile: width < 600 });
   try {
     await page.goto(base + path);
     await page.waitFor(`!document.querySelector('[data-static-page]') && !!document.querySelector('#root > *')`, 'the app to start');
@@ -114,6 +120,33 @@ async function appText(path) {
     await page.waitFor(`!/Loading…|Cargando…/.test((document.querySelector('main') ?? document.body).innerText)`, 'the page data').catch(() => {});
     await page.settle(1500);
     // Closed disclosures: read the lists in them from the page as it stands, then open them so the page's text includes them.
+    const keys = await page.eval(`[...document.querySelectorAll('[data-category-key]')].map(b => b.dataset.categoryKey)`);
+    let text = '';
+    const lists = [];
+    for (const key of keys.length ? keys : [null]) {
+      if (key) {
+        await page.eval(`document.querySelector('[data-category-key="${key}"]').click()`);
+        await page.settle(300);
+      }
+      if (width < 768) {
+        const ranks = await page.eval(`[...document.querySelectorAll('[data-podium-block]')].map(b => b.dataset.rank)`);
+        for (const rank of ranks) {
+          // The row draws its rank as a figure; it is written here the way the list of a wider screen words it.
+          const row = await page.eval(`(() => { const b = document.querySelector('[data-podium-block][data-rank="${rank}"]'); b.click(); return b.querySelector('[data-podium-name]').textContent.trim(); })()`);
+          await page.settle(150);
+          const word = path.startsWith('/es') ? 'NÚMERO' : 'NUMBER';
+          text += `\n${word} ${rank}\n${row}\n` + await page.eval('document.body.innerText');
+        }
+      }
+      const read = await readShown(page);
+      text += '\n' + read.text;
+      lists.push(...read.lists);
+    }
+    return { text, lists };
+  } finally { await page.close(); }
+}
+/** The text and the closed tables of what the page shows now. */
+async function readShown(page) {
     const lists = await page.eval(`[...document.querySelectorAll('details[data-disclosure]')].map(d => {
       const isClubs = d.dataset.disclosure === 'clubs-table';
       return {
@@ -128,8 +161,10 @@ async function appText(path) {
     })`);
     await page.eval(`document.querySelectorAll('details:not([open])').forEach(d => d.setAttribute('open', ''))`);
     await page.settle(300);
-    return { text: await page.eval('document.body.innerText'), lists };
-  } finally { await page.close(); }
+    const text = await page.eval('document.body.innerText');
+    // Closed again, so the next category starts as the page does.
+    await page.eval(`document.querySelectorAll('details[open]').forEach(d => d.removeAttribute('open'))`);
+    return { text, lists };
 }
 const tokenIn = (text, token) => new RegExp(`(^|[^\\p{L}\\p{N}.,])${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{N}])`, 'u').test(text);
 
@@ -138,15 +173,18 @@ function judge(fact, text) {
     case 'name': return text.includes(fact.value);
     case 'heading': return text.toLocaleLowerCase().includes(fact.value.toLocaleLowerCase());
     case 'score': return tokenIn(text, fact.value);
+    case 'cell': return tokenIn(text, fact.value);
     case 'stat': { const rx = new RegExp(`${fact.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\n\\s*${fact.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`, 'u'); return rx.test(text); }
     case 'rankline': return text.includes(fact.value);
     case 'rankphrase': return text.includes(fact.value);
     case 'rank': {
       // The app marks each card "NUMBER 3" and then the name; the nearest marker before the name must be the same number.
-      const at = text.indexOf(`\n${fact.name}\n`);
-      if (at < 0) return false;
-      const marker = [...text.slice(0, at).matchAll(/NUMBER (\d+)|NÚMERO (\d+)/gi)].pop();
-      return !!marker && (marker[1] ?? marker[2]) === fact.value;
+      // A name can appear more than once (on the home page: the podium, the panel, the list); one place must carry its number.
+      for (let at = text.indexOf(`\n${fact.name}\n`); at >= 0; at = text.indexOf(`\n${fact.name}\n`, at + 1)) {
+        const marker = [...text.slice(0, at).matchAll(/NUMBER (\d+)|NÚMERO (\d+)/gi)].pop();
+        if (marker && (marker[1] ?? marker[2]) === fact.value) return true;
+      }
+      return false;
     }
     default: return false;
   }
@@ -154,18 +192,20 @@ function judge(fact, text) {
 
 // ── Run ─────────────────────────────────────────────────────────────────────────────────────
 const queue = paths.filter(p => !process.env.ONLY || p.path.includes(process.env.ONLY)); // ONLY=<part of an address> runs just those pages
+for (const p of paths.filter(p => p.path === '/' || p.path === '/es/')) if (!process.env.ONLY || p.path.includes(process.env.ONLY)) queue.push({ ...p, width: 390 });
 const results = [];
 async function worker() {
   for (let item = queue.shift(); item; item = queue.shift()) {
     const file = join(root, item.path.slice(1), 'index.html');
     const facts = factsOf(readFileSync(file, 'utf8'));
-    const { text, lists } = await appText(item.path);
+    const { text, lists } = await appText(item.path, item.width);
     const bad = facts.filter(f => !judge(f, text));
     // The closed tables, entry by entry. (A club table's other columns hold live numbers in the app and the file's in the plain page: rank, name and score are compared.)
     const plainLists = listsOf(readFileSync(file, 'utf8'));
     if (plainLists.length !== lists.length) bad.push({ kind: 'lists', value: `${plainLists.length} closed tables in the plain page, ${lists.length} in the app` });
-    for (const want of plainLists) {
-      const got = lists.find(l => l.name === want.name);
+    for (const [nth, want] of plainLists.entries()) {
+      // The home page has one closed table per category, in the same order in the plain page and the app.
+      const got = lists[nth]?.name === want.name ? lists[nth] : lists.find(l => l.name === want.name);
       if (!got) { bad.push({ kind: 'list', value: want.name }); continue; }
       facts.push({ kind: 'list' });
       if (got.open || got.expanded !== 'false') bad.push({ kind: 'list', value: `${want.name}: the app's disclosure is not a closed one at first` });
@@ -182,8 +222,8 @@ async function worker() {
       });
     }
     results.push({ ...item, total: facts.length, bad });
-    if (bad.length) console.log(`FAIL  ${item.path}: ${bad.length} of ${facts.length} facts are not in the app: ${bad.slice(0, 6).map(f => `${f.kind} "${f.label ? f.label + ': ' : ''}${f.value}"${f.name ? ` (${f.name})` : ''}`).join('; ')}`);
-    else console.log(`pass  ${item.path} (${facts.length} facts)`);
+    if (bad.length) console.log(`FAIL  ${item.path}${item.width ? ' on a phone' : ''}: ${bad.length} of ${facts.length} facts are not in the app: ${bad.slice(0, 6).map(f => `${f.kind} "${f.label ? f.label + ': ' : ''}${f.value}"${f.name ? ` (${f.name})` : ''}`).join('; ')}`);
+    else console.log(`pass  ${item.path}${item.width ? ' on a phone' : ''} (${facts.length} facts)`);
   }
 }
 await Promise.all([worker(), worker(), worker(), worker()]);

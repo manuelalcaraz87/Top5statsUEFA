@@ -17,6 +17,7 @@ import { compareHref, deriveCompareTop } from './compare.mjs';
 import { clubsAlphabetical, playersByClub } from './directory.mjs';
 import { TOP_LIST, TOP_N, topListView } from './listSize.mjs';
 import { TOP_CLUBS, clubsView } from './clubTable.mjs';
+import { STAGE_CATEGORIES } from './podium.mjs';
 
 // How many entries a list page holds is what the app shows when the page is first opened: TOP_N (src/app/data/listSize.mjs, the
 // number top5Data.ts reads), and TOP_CLUBS (clubTable.mjs) for the clubs of a competition.
@@ -242,6 +243,44 @@ function clubsTableHtml(ctx, language, rows, caption) {
   return `<div class="sp-scroll"><table class="sp-table"><caption>${esc(caption)}</caption><thead><tr>${head.map(h => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody></table></div>`;
 }
 
+/**
+ * The home page as the app shows it: for each category of the stage its top five with the season stats of the cards, what
+ * the leader's score is made of, the closed top 20 (players) and the way to the category's page.
+ */
+function homeSections(ctx, language) {
+  const v31 = isV31(ctx.scores);
+  return STAGE_CATEGORIES.map(tabId => {
+    const rows = fileOrderList(ctx, tabId, 'overall', TOP_N);
+    if (rows.length === 0) return '';
+    const isClub = tabId === 'clubs';
+    const label = text(language, `categories.${tabId}.label`);
+    const title = text(language, 'categoryView.title', { category: label });
+    // A competition's clubs and the home page's clubs label the older five numbers differently.
+    const { labels, cells } = !v31 && isClub
+      ? { labels: CLUB_STAT_KEYS.map(k => text(language, `stats.clubsHome.${k}`)), cells: statTable(ctx, language, tabId, rows).cells }
+      : statTable(ctx, language, tabId, rows);
+    const head = [text(language, 'static.table.rank'), text(language, isClub ? 'static.table.club' : 'static.table.player'), ...(isClub ? [] : [text(language, 'static.table.club')]), text(language, 'common.topScore'), ...labels];
+    const body = rows.map((e, i) => {
+      const page = e.addressName ? link(publicPath(entityPath(isClub ? 'club' : 'player', e.addressName, language), language), e.name) : esc(e.name);
+      const clubAddress = isClub ? null : ctx.clubByName.get(e.club);
+      const club = isClub ? '' : `<td>${clubAddress ? link(publicPath(entityPath('club', clubAddress, language), language), e.club) : esc(e.club)}</td>`;
+      const few = e.fewMatches === true ? ` <span class="sp-few">${esc(text(language, 'fewMatches.mark'))}</span>` : '';
+      return `<tr>${rankCell(e.rank)}<th scope="row">${page}</th>${club}<td class="sp-score">${score(language, e.score)}${few}</td>${cells[i].map(c => `<td class="sp-num">${esc(c)}</td>`).join('')}</tr>`;
+    });
+    const table = `<div class="sp-scroll"><table class="sp-table"><caption>${esc(title)}</caption><thead><tr>${head.map(h => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody></table></div>`;
+    const note = text(language, isClub ? 'homeStage.listNoteClubs' : 'homeStage.listNote');
+    const why = ingredientTable(language, rows[0].ingredients, 'overall', `${text(language, 'homeStage.why')}: ${rows[0].name}`);
+    let closed = '';
+    if (!isClub) {
+      const all = fileOrderList(ctx, tabId, 'overall', TOP_LIST);
+      const view = topListView(all.length, false);
+      if (view.button) closed = closedDisclosure(text(language, view.labelKey, { count: view.labelCount }), 'top-list', topListTable(ctx, language, tabId, all, text(language, 'topList.caption', { category: label, count: all.length })));
+    }
+    const more = link(publicPath(addressPath('', tabSlug(tabId, language)), language), text(language, 'homeStage.categoryPage', { category: lower(language, label) }));
+    return `<section><h2>${esc(title)}</h2><p>${esc(note)}</p>${table}${why}${closed}<p>${more}</p></section>`;
+  }).join('\n');
+}
+
 function listLinks(language, league, tabId) {
   const leagueSlug = league?.slug ?? '';
   const tabs = TAB_IDS.filter(id => id !== tabId).map(id => link(publicPath(addressPath(leagueSlug, tabSlug(id, language)), language), text(language, `tabs.${id}`)));
@@ -268,7 +307,7 @@ function listPage(ctx, language, league, tabId) {
     // The headings are the app's own: its home page's heading, or the competition's name.
     h1 = league ? name : text(language, 'topTab.bestInEurope');
     intro = league ? text(language, 'static.intro.league', { league: name }) : text(language, 'static.intro.home');
-    content = CATEGORY_TABS.map(id => {
+    content = !league ? homeSections(ctx, language) : CATEGORY_TABS.map(id => {
       const rows = listOf(ctx, id, view).slice(0, 1); // one leader per category, as the app's leader cards
       if (rows.length === 0) return '';
       const label = text(language, `categories.${id}.label`);

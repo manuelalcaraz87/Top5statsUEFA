@@ -233,6 +233,24 @@ export function HowCalculatedText({ id, inCompetition, list, ingredients, rules 
 
 /** The league / competition table (Clubs tab on a league page): a compact table with a small score chip. */
 /**
+ * An entry's change of rank as the marker writes it (text) and says it (sentence); null when there is none to show:
+ * no change information, the rank did not move, or the number shown is not the file's own rank.
+ */
+export function useRankMove() {
+  const { scores } = useScores();
+  return (entry: Top5Entry, category: Category, rank: number): { text: string; sentence: string } | null => {
+    const list = listFromEntryKey(entry.key);
+    if (!scores || !list) return null;
+    const fileEntry = findFileEntry(scores, FILE_CATEGORY[category.id], list, entry.name, entry.club);
+    if (!fileEntry || fileEntry.rank !== rank) return null;
+    const move = rankMove(fileEntry, entry.club);
+    if (!move) return null;
+    const text = move.places === null ? t('rankMarker.new') : move.places > 0 ? t('rankMarker.up', { places: move.places }) : t('rankMarker.down', { places: Math.abs(move.places) });
+    return { text, sentence: move.sentence };
+  };
+}
+
+/**
  * A small marker beside a rank: "▲7" (moved up 7 places), "▼2" or "New", with
  * the explanation on hover and keyboard focus and as the screen-reader label.
  * It sits under the rank without taking any width, and uses the site's plain
@@ -240,14 +258,9 @@ export function HowCalculatedText({ id, inCompetition, list, ingredients, rules 
  * rank did not move, or when the number shown is not the file's own rank.
  */
 export function RankMarker({ entry, category, rank }: { entry: Top5Entry; category: Category; rank: number }) {
-  const { scores } = useScores();
-  const list = listFromEntryKey(entry.key);
-  if (!scores || !list) return null;
-  const fileEntry = findFileEntry(scores, FILE_CATEGORY[category.id], list, entry.name, entry.club);
-  if (!fileEntry || fileEntry.rank !== rank) return null;
-  const move = rankMove(fileEntry, entry.club);
+  const move = useRankMove()(entry, category, rank);
   if (!move) return null;
-  const text = move.places === null ? t('rankMarker.new') : move.places > 0 ? t('rankMarker.up', { places: move.places }) : t('rankMarker.down', { places: Math.abs(move.places) });
+  const { text } = move;
   return (
     <span
       role="img"

@@ -1,4 +1,4 @@
-// "Show top 20": the closed table under the five cards of every player list, and the closed "Show all clubs" table, in a real browser.
+// "Show top 20": the closed table under the five cards of every player list (and under the home page's list), and the closed "Show all clubs" table, in a real browser.
 //   node tests/headless/top-list-test.mjs          (needs Chrome and a site built for the stand-in's address, like layout-shift-test.mjs:
 //   VITE_API_PROXY_URL=http://127.0.0.1:4599 pnpm build, then the data in dist/data and node scripts/make-pages.mjs)
 // Checks, in both languages: the button's states and words for lists of 5, 12 and 20 entries (the scores file is cut to those sizes for the
@@ -311,6 +311,37 @@ for (const language of ['en', 'es']) {
         }
       } finally { await page.close(); }
     }
+  }
+}
+
+// ── 5. The home page: the list under the podium carries the same closed top 20 for each player category ────────
+for (const language of ['en', 'es']) {
+  const path = publicPath(addressPath('', ''), language);
+  for (const width of [390, 1280]) {
+    await open(path, width, async page => {
+      for (const tabId of ['strikers', 'creators', 'defenders', 'goalkeepers', 'clubs']) {
+        await page.eval(`document.querySelector('[data-category-key="${tabId}"]').click()`); await page.settle(500);
+        const where = `${path} at ${width} px, ${tabId}`;
+        const shape = await page.eval(`({ rows: document.querySelectorAll('[data-home-list-row]').length, inStage: !!document.querySelector('[data-stage] [data-home-actions]'), these: !!document.querySelector('[data-compare-these]'), page: !!document.querySelector('[data-category-page]') })`);
+        check(shape.rows === (width < 768 ? 0 : 5) && shape.inStage === (width < 768) && shape.these && shape.page, `${where}: ${width < 768 ? 'no list of cards, the controls under the five rows' : 'the list of five and its controls'} (${JSON.stringify(shape)})`);
+        if (tabId === 'clubs') { check(await state(page) === null, `${where}: no top 20 table for clubs`); continue; }
+        const want = expectedRows(language, '', tabId);
+        const s = await state(page);
+        const words = t('topList.showMore', { count: want.rows.length }, language);
+        check(s && s.label === words && s.expanded === 'false' && !s.open && !s.shown && s.rows === want.rows.length, `${where}: closed, "${words}", all ${want.rows.length} rows in the page (${s?.rows})`);
+        const { bad } = await rowsEqual(page, language, '', tabId);
+        check(bad.length === 0, `${where}: the rows equal the file${bad.length ? ': ' + bad.slice(0, 4).join('; ') : ''}`);
+        await page.eval(`${BUTTON}.scrollIntoView({ block: 'center' })`); await page.settle(200);
+        const top0 = await page.eval(`${BUTTON}.getBoundingClientRect().top`);
+        await page.eval(`${BUTTON}.click()`); await page.settle(300);
+        const o = await state(page);
+        const top1 = await page.eval(`${BUTTON}.getBoundingClientRect().top`);
+        check(o.open && o.shown && o.expanded === 'true' && Math.abs(top1 - top0) <= 1, `${where}: opens, and the button stays put`);
+        const docW = await page.eval('document.documentElement.scrollWidth');
+        check(docW === width, `${where}: the page is ${width} px wide with the table open (${docW})`);
+        await page.eval(`${BUTTON}.click()`); await page.settle(300);
+      }
+    });
   }
 }
 

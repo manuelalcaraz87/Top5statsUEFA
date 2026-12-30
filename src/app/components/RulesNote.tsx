@@ -4,7 +4,7 @@
 // choice is remembered for that day (a new day set later shows it again).
 import { useState } from 'react';
 import { noteDayFor, noteIsDue } from '../data/rulesNote.mjs';
-import { useRulesVersion, type RulesVersion } from '../services/scoresService';
+import { useRulesVersion, useScores, type RulesVersion } from '../services/scoresService';
 import { formatDate } from '../text/format.mjs';
 import { pageLanguage, t } from '../text/text.mjs';
 
@@ -22,11 +22,13 @@ function rememberDismissal(day: string): void {
 /**
  * On the pages that read scores.json anyway: the rules come from that file. While the file is still on its way the strip's own
  * room is held (empty, same colours and height), when the note is due today and has not been closed, so the page below does not
- * jump down when the note arrives. If the file turns out to need no note, the room is given back.
+ * jump down when the note arrives. If the file turns out to need no note, the room is given back; if the file cannot be
+ * had at all, the room is kept, so the page does not jump up at the end of the wait.
  */
 export function RulesNote() {
   const { rules, ready } = useRulesVersion();
-  return ready ? <RulesNoteView rules={rules} /> : <RulesNoteRoom />;
+  const { scores } = useScores();
+  return ready && scores ? <RulesNoteView rules={rules} /> : <RulesNoteRoom />;
 }
 
 function RulesNoteRoom() {

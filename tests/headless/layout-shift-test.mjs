@@ -91,7 +91,11 @@ const rowStates = flag('row-states');
 const languages = quick ? ['en'] : opt('languages', 'en,es').split(',');
 const runWidths = quick ? [390, 1280] : widths;
 
-// What to run. Normally one run of the pages asked for. With --row-states, the two awkward states of the match row, each on the home
+// The home page's ranking with no scores file: the podium, the panel and the list keep their room and say "No current data".
+const NO_SCORES = `const real = window.fetch.bind(window); window.fetch = (url, options) => (String(url.url ?? url).includes('data/scores.json') ? Promise.resolve(new Response('', { status: 404 })) : real(url, options));
+window.__top5Test = { dataTimeoutMs: 1500 };`;
+
+// What to run. Normally one run of the pages asked for (and, with the home page among them, that page again with no scores file). With --row-states, the two awkward states of the match row, each on the home
 // page and a league page at every width: "no matches in any competition" (the stand-in answers with no matches) and "no data" (every
 // request fails; the 2 minutes of retries are cut to a few seconds through the test setting above). These must stay under 0.01.
 const runs = rowStates
@@ -103,6 +107,11 @@ const runs = rowStates
       label: '', scenario: opt('scenario', 'normal'), init, watch: watchMs,
       pages: quick ? ['strikers', 'player', 'la-liga-clubs'] : opt('pages', Object.keys(PAGES).join(',')).split(','), total: 0.05, late: 0.02,
     }];
+if (!rowStates && runs[0].pages.includes('home')) {
+  // The home page also on the narrowest phone, where its stacked podium is tallest.
+  runs.push({ label: 'home: narrow phone', scenario: 'normal', init, watch: watchMs, pages: ['home'], widths: [320], total: 0.05, late: 0.02 });
+  runs.push({ label: 'home: no scores file', scenario: 'normal', init: NO_SCORES, watch: 9000, pages: ['home'], widths: [320, ...runWidths], total: 0.05, late: 0.02 });
+}
 
 const site = await serveSite(dist);
 const chrome = await launch(9883);
@@ -119,7 +128,7 @@ for (const run of runs) {
     const path = (language === 'es' ? twinPath(pathname, 'en', 'es') : pathname) + (search ? '?' + search : '');
     // One at a time: a tab that is not in front is not painted, and an unpainted page records no shifts.
     const row = [];
-    for (const width of runWidths) {
+    for (const width of run.widths ?? runWidths) {
       const r = await measurePage(chrome, site.url + path, { width, language: language === 'es' ? 'es-ES' : 'en-US', network, watchMs: run.watch, init: run.init });
       row.push({ name, language, path, width, scenario: run.scenario, ...r });
     }

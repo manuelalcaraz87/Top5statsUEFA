@@ -124,7 +124,7 @@ export default function App() {
       <>
       <RulesNote />
       {/* The matches, with the page's ranking inside: above it on a wide screen, below it on a phone. */}
-      <MatchesSection onlyLeagueId={activeView === 'league' ? selectedLeague.id : undefined}>
+      <MatchesSection onlyLeagueId={activeView === 'league' ? selectedLeague.id : undefined} phoneBelow={activeView === 'home' && address.tab.id === 'top5' ? 768 : undefined}>
         {activeView === 'home' ? (
           /* Main Stats (social feed hidden pending redesign) */
           <div className="t5-wrap py-6">
