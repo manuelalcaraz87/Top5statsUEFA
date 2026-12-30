@@ -103,6 +103,7 @@ export function CompareDuel({ chosen, category, view, noun, v31 }: { chosen: Cho
           </div>
         )}
         {v31 && category !== 'clubs' && axes.length > 0 && <PerNinetyNote />}
+        {axes.length > 0 && <p className="mt-3 text-xs text-gray-400" data-tougher-note>{t(category === 'clubs' ? 'comparePage.duel.tougherClubs' : 'whyPanel.tougher')}</p>}
         <p className="mt-3 text-xs text-gray-400">{axes.length >= 3 ? t('whyPanel.radarNote', { role: noun }) : t('whyPanel.note', { noun })}</p>
       </section>
 
@@ -121,7 +122,7 @@ export function CompareDuel({ chosen, category, view, noun, v31 }: { chosen: Cho
           <ul>
             {stats.map(row => {
               const shown = texts(row);
-              const lead = duelLead(row.values, shown, row.fewerIsBetter);
+              const lead = row.marked ? duelLead(row.values, shown, row.fewerIsBetter) : 'none';
               return (
                 // The label is read first; on a wide screen it is drawn between the two figures.
                 <li key={row.id} className="grid grid-cols-2 items-center gap-x-3 gap-y-0.5 border-t border-[#2a2e35] py-2 text-base sm:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_minmax(0,1fr)]" data-row={row.id} data-lead={lead}>

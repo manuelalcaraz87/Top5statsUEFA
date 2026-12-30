@@ -21,6 +21,16 @@ const CATEGORIES = ['clubs', 'strikers', 'creators', 'defenders', 'goalkeepers']
 // An ingredient score as the site shows it (0 to 100; see displayIngredientScore).
 const display = (score, max) => (typeof max !== 'number' || max <= 50 || score <= 50 ? score : 50 + ((score - 50) * 50) / (max - 50));
 
+// Which season numbers are marked, and which way, written out here rather than taken from the code under test.
+// Minutes and matches played say how much someone played, not how well: they are never marked.
+const DIRECTION = {
+  clubs: { pointsPerGame: 'more', goalDifferencePerGame: 'more', xgDiffPerGame: 'more', sotDiffPerGame: 'more', lastFivePoints: 'more', matchesPlayed: null },
+  strikers: { goals: 'more', assists: 'more', shotsOnTarget: 'more', shots: 'more', keyPasses: 'more', minutesPlayed: null },
+  creators: { assists: 'more', keyPasses: 'more', successfulDribbles: 'more', passAccuracyPct: 'more', minutesPlayed: null },
+  defenders: { tacklesInterceptions: 'more', duelsWonPct: 'more', goalsConcededOnPitchPer90: 'less', blocks: 'more', foulsCards: 'less', minutesPlayed: null },
+  goalkeepers: { saves: 'more', savePct: 'more', goalsConceded: 'less', cleanSheets: 'more', matchesPlayed: null, minutesPlayed: null },
+};
+
 /** What the page should show for two names: one entry per row id. */
 function expected(category, names, language) {
   const columns = names.map(n => columnOf((category === 'clubs' ? data.readClub : data.readPlayer)(n), category, 'overall'));
@@ -38,7 +48,10 @@ function expected(category, names, language) {
     rows: Object.fromEntries(rows.filter(r => r.section !== 'value').map(r => {
       const texts = r.values.map(v => text(r, v));
       const note = r.section === 'score' && value[r.key] ? value[r.key].values.map(v => text(value[r.key], v)) : null;
-      return [r.id, { texts, lead: duelLead(r.values, texts, r.fewerIsBetter), note }];
+      // An ingredient score is "more is better"; a season number follows the list above.
+      const direction = r.section === 'score' ? 'more' : DIRECTION[category][r.key];
+      if (direction === undefined) throw new Error(`${category}: the season number ${r.key} is not in the test's list`);
+      return [r.id, { texts, lead: direction === null ? 'none' : duelLead(r.values, texts, direction === 'less'), note, unmarked: direction === null }];
     })),
   };
 }
@@ -79,6 +92,7 @@ for (const { category, names } of pairs) {
           }])),
           scores: [...document.querySelectorAll('[data-column]')].map(c => c.querySelector('[data-score] [aria-hidden]')?.textContent),
           table: !!document.querySelector('[data-compare-table]'),
+          tougher: [...document.querySelectorAll('[data-compare-duel] [data-tougher-note]')].map(n => n.textContent),
           h1: document.querySelectorAll('h1').length,
           cut, width: Math.max(document.documentElement.scrollWidth, innerWidth),
         };
@@ -87,6 +101,8 @@ for (const { category, names } of pairs) {
       if (got.h1 !== 1) fail(`${where}: ${got.h1} h1 headings`);
       if (got.width !== width) fail(`${where}: the page is ${got.width} px wide`);
       if (got.cut) fail(`${where}: ${got.cut} texts are cut`);
+      const tougher = tryText(category === 'clubs' ? 'comparePage.duel.tougherClubs' : 'whyPanel.tougher', {}, language);
+      if (JSON.stringify(got.tougher) !== JSON.stringify([tougher])) fail(`${where}: the line under the bars is ${JSON.stringify(got.tougher)}`);
       const scores = want.columns.map(c => formatFixed('en', c.score, 1));
       if (JSON.stringify(got.scores) !== JSON.stringify(scores)) fail(`${where}: scores ${got.scores} instead of ${scores}`);
       const ids = Object.keys(want.rows);
@@ -102,6 +118,7 @@ for (const { category, names } of pairs) {
         const tieWord = tryText('comparePage.duel.tie', {}, language), bestWord = tryText('comparePage.table.best', {}, language);
         if (w.lead === 'tie' && !g.words.every(x => x.includes('=') && x.includes(tieWord))) fail(`${where} ${id}: a tie is not marked as one on both sides`);
         if ((w.lead === 'a' || w.lead === 'b') && !g.words[w.lead === 'a' ? 0 : 1].includes(`(${bestWord})`)) fail(`${where} ${id}: the leader is not said in words`);
+        if (w.unmarked && g.words.some(x => /[✓=]/.test(x) || x.includes(tieWord) || x.includes(`(${bestWord})`))) fail(`${where} ${id}: how much someone played is marked`);
         if (w.note && JSON.stringify(g.note) !== JSON.stringify(w.note)) fail(`${where} ${id}: per-90 values ${g.note}, the data says ${w.note}`);
       }
       if (failures === before) console.log(`pass  ${where} (${ids.length} rows)`);

@@ -9,7 +9,7 @@ import {
 import { cardStatKeys } from '../../data/statsV31.mjs';
 import { statLabel, statValueText } from '../../services/statText';
 import { loadClub, loadClubMatches, loadClubsIndex, loadSquadTotals, useLoaded, type ClubView } from '../../services/playerData';
-import { badgeText, isV31, leagueIdForCompetition, rulesVersionOfPageFile, type ScoreList } from '../../services/scoresService';
+import { badgeText, isV31, leagueIdForCompetition, rulesVersionOfPageFile, type ScoreEntry, type ScoreList } from '../../services/scoresService';
 import { formatOneDecimal } from '../../text/format.mjs';
 import { PhoneLabel } from '../PhoneLabel';
 import { pageLanguage, t, tryText } from '../../text/text.mjs';
@@ -22,7 +22,7 @@ import { FewMatchesMark } from '../top5/FewMatchesMark';
 import { ScoreRing, formatScore } from '../top5/charts';
 import { HowCalculatedText } from '../top5/shared';
 import { RulesNoteView } from '../RulesNote';
-import { CATEGORIES } from '../top5/top5Data';
+import { CATEGORIES, championsLeagueRecord } from '../top5/top5Data';
 import { MatchesTable } from './MatchesTable';
 import { CARD, LastMatch, Opponents, StatTiles, WhyThisScore, clubRankText, rankLines, rankText, viewName } from './PageParts';
 import { Hero, HeroName, HeroScore, Onward } from './Hero';
@@ -91,6 +91,7 @@ export function ClubPage({ addressName }: { addressName: string }) {
   const ranks = rankLines(rankIn, views.find(v => v !== 'overall' && v !== 'champions-league'), view, clubRankText);
   const totals = totalsFile.state === 'ready' && totalsFile.data.rulesVersion === (club.rulesVersion ?? null) ? totalsFile.data.views[view] ?? {} : {};
   const viewCode = leagueCodeOfView(view);
+  const championsLeague = championsLeagueRecord(club.views['champions-league'] as unknown as ScoreEntry | undefined);
 
   return (
     <>
@@ -110,11 +111,11 @@ export function ClubPage({ addressName }: { addressName: string }) {
       </nav>
 
       <Hero>
-        <HeroName tag={cat.leaderLabel} colour={colour} name={club.name} ranks={ranks} meta={homeLeague ? <LeagueBadge league={homeLeague} size={26} /> : undefined}>
-          {entry.form.length > 0 && (
+        <HeroName tag={cat.leaderLabel} colour={colour} name={club.name} ranks={ranks} meta={homeLeague ? <LeagueBadge league={homeLeague} size={26} /> : undefined} foot={<Opponents entry={entry} colour={colour} />}>
+          {(entry.form.length > 0 || championsLeague) && (
             <div className="mt-3">
               <ClubExtras
-                entry={{ form: entry.form, championsLeague: null, clAdjustment: null }}
+                entry={{ form: entry.form, championsLeague, clAdjustment: championsLeague && view === 'overall' ? adjustment ?? null : null }}
                 lastFiveLabel={inChampionsLeague ? t('clubPage.lastFiveChampions') : t('clubPage.lastFive')}
               />
             </div>
@@ -137,13 +138,13 @@ export function ClubPage({ addressName }: { addressName: string }) {
               {entry.fewMatches && <FewMatchesMark subject="club" />}
             </div>
           )}
-          {typeof adjustment === 'number' && adjustment !== 0 && (
+          {/* With a Champions League record the line in the name card already says the adjustment, as on the home page. */}
+          {!championsLeague && typeof adjustment === 'number' && adjustment !== 0 && (
             <p className="mt-2 text-sm text-gray-300">
               {t('clubPage.includes', { value: `${adjustment > 0 ? '+' : '−'}${formatOneDecimal(lang, Math.abs(adjustment))}` })}
             </p>
           )}
           <LastMatch entry={{ score: entry.score, rank: entry.rank, change: entry.change }} club={club.name} matches={allMatches} />
-          <Opponents entry={entry} colour={colour} />
           <p className="mt-4">
             <Link
               to={compareLink({ category: 'clubs', view, names: [addressName] })}

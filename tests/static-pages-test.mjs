@@ -205,6 +205,32 @@ for (const language of LANGUAGES) {
   }
 }
 
+// ── The club page's Champions League line, and the note on tougher opponents ──────────────────────
+for (const language of LANGUAGES) {
+  const list = data.scores.categories.club;
+  const wrong = [];
+  let withRecord = 0;
+  for (const { addressName } of data.clubsIndex.clubs) {
+    const file = data.readClub(addressName);
+    if (!file) continue;
+    const html = mainOf(pageFile(publicPath(entityPath('club', addressName, language), language)));
+    const got = /<p class="sp-cl">([^<]*)<\/p>/.exec(html)?.[1];
+    // Expected from the scores file, which is where the home page's panel reads it.
+    const cl = list['champions-league'].find(e => e.name === file.name);
+    const adj = list.overall.find(e => e.name === file.name)?.championsLeagueAdjustment;
+    let want;
+    if (cl?.stats?.wonDrawnLost) {
+      withRecord++;
+      const tail = typeof adj === 'number' ? ` ${t(adj >= 0 ? 'clubExtras.scoreUp' : 'clubExtras.scoreDown', { value: formatFixed(language, Math.abs(adj), 1) }, language)}` : '';
+      want = `${t('clubExtras.championsLeague', {}, language)} ${t('clubExtras.record', { record: cl.stats.wonDrawnLost, points: cl.stats.points }, language)}${tail}`;
+    }
+    if ((got === undefined ? undefined : decode(got)) !== want) wrong.push(`${addressName}: "${got}" instead of "${want}"`);
+  }
+  check(`${language}: the Champions League record line of each of the ${withRecord} clubs that has one, and of no other`, withRecord > 0 && wrong.length === 0, wrong.slice(0, 3).join('; '));
+  const player = mainOf(pageFile(publicPath(entityPath('player', data.playersIndex.players.find(p => p.currentlyRanked).addressName, language), language)));
+  check(`${language}: a player page says that tougher opponents and leagues count for more`, player.includes(t('whyPanel.tougher', {}, language)));
+}
+
 // ── How it works, compare, directories ──────────────────────────────────────────────────────────
 for (const language of LANGUAGES) {
   const how = mainOf(pageFile(publicPath(infoPath('howItWorks', language), language)));

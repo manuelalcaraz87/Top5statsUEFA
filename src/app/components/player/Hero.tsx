@@ -17,11 +17,15 @@ export function Hero({ children }: { children: ReactNode }) {
 }
 
 /** The name card: the category tag and where he plays, the name, the ranks, then the page's switches. */
-export function HeroName({ tag, colour, meta, name, ranks, children }: {
+export function HeroName({ tag, colour, meta, name, ranks, children, foot }: {
   tag: string; colour: string; meta?: ReactNode; name: string; ranks: string[]; children?: ReactNode;
+  /** Sits at the bottom of the card, so that the two cards of a wide screen end together. */
+  foot?: ReactNode;
 }) {
   return (
-    <div className={`${PANEL} t5-glow lg:flex-[3_1_0]`} style={{ '--glow': withAlpha(colour, 0.24) } as CSSProperties}>
+    <div className={`${PANEL} t5-glow flex flex-col lg:flex-[3_1_0]`} style={{ '--glow': withAlpha(colour, 0.24) } as CSSProperties}>
+      {/* One block, so that the switches inside keep their own width. */}
+      <div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px]">
         <span className="text-display rounded-lg px-3 py-1 text-base uppercase text-[#0d0d0d]" style={{ backgroundColor: colour }}>{tag}</span>
         {meta}
@@ -29,6 +33,8 @@ export function HeroName({ tag, colour, meta, name, ranks, children }: {
       <h1 className="text-display mt-3.5 break-words text-[clamp(40px,6.4vw,84px)] uppercase leading-[0.98] text-white">{name}</h1>
       {ranks.length > 0 && <p className="mt-2.5 text-[17px] text-[#c3cedb]" data-ranks>{ranks.join(' · ')}</p>}
       {children}
+      </div>
+      {foot && <div className="lg:mt-auto">{foot}</div>}
     </div>
   );
 }

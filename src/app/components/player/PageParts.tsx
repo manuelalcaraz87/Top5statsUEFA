@@ -72,11 +72,13 @@ export function StatTiles({ keys, label, short, stats, tabId, note }: { keys: st
 }
 
 /** "Why this score": the ingredient bars, then (clubs) the Champions League adjustment. */
-export function WhyThisScore({ ingredients, list, colour, noun, adjustment, v31 }: {
+export function WhyThisScore({ ingredients, list, colour, noun, adjustment, v31, tougher }: {
   ingredients: Ingredient[];
   list: ScoreList;
   colour: string;
   noun: string;
+  /** A player's page: say that tougher opponents and leagues count for more. */
+  tougher?: boolean;
   /** Champions League points added or taken away; leave out for a page that has none. */
   adjustment?: number | null;
   /** Rules v3.1 only: the entry's stats block, its scale and its category, for the real values and the scale. */
@@ -105,6 +107,7 @@ export function WhyThisScore({ ingredients, list, colour, noun, adjustment, v31 
       <p className="mt-3 text-xs text-gray-400">
         {t(hasAdjustment ? 'whyPanel.noteWithAdjustment' : 'whyPanel.note', { noun })}
       </p>
+      {tougher && <p className="mt-2 text-xs text-gray-400" data-tougher-note>{t('whyPanel.tougher')}</p>}
       <p className="mt-3 text-sm text-gray-300"><HowItWorksLink /></p>
     </section>
   );

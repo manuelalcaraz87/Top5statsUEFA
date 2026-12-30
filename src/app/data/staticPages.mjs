@@ -424,7 +424,7 @@ function playerPage(ctx, language, entry) {
     parts.push(`<section><h2>${esc(text(language, 'static.player.statsHeading', { name: file.name }))}</h2>${statsList(language, tabId, keys, stats, isV31(file))}</section>`);
   }
   if (source) {
-    parts.push(`<section><h2>${esc(text(language, 'static.player.ingredientsHeading', { name: file.name }))}</h2><p>${esc(text(language, 'static.player.ingredientsNote'))}</p>${ingredientTable(language, source.ingredients, view, text(language, 'static.player.ingredientsHeading', { name: file.name }))}</section>`);
+    parts.push(`<section><h2>${esc(text(language, 'static.player.ingredientsHeading', { name: file.name }))}</h2><p>${esc(text(language, 'static.player.ingredientsNote'))}</p><p class="sp-tougher">${esc(text(language, 'whyPanel.tougher'))}</p>${ingredientTable(language, source.ingredients, view, text(language, 'static.player.ingredientsHeading', { name: file.name }))}</section>`);
   }
   // The other roles and competitions: only the links the app shows, with no numbers.
   const search = (v, r) => pageSearch(v, r, role);
@@ -452,6 +452,16 @@ function playerPage(ctx, language, entry) {
 
 // ── Club pages ───────────────────────────────────────────────────────────────────────────────
 
+/** The club hero's Champions League line, in the words of the home page's panel; nothing for a club without a record. */
+function championsLeagueLine(language, file, view) {
+  const stats = file.views['champions-league']?.stats;
+  const record = stats?.wonDrawnLost, points = Number(stats?.points ?? NaN);
+  if (!record || Number.isNaN(points)) return ''; // as championsLeagueRecord() of the app
+  const adj = view === 'overall' ? file.views.overall?.championsLeagueAdjustment : null;
+  const tail = typeof adj === 'number' ? ` ${text(language, adj >= 0 ? 'clubExtras.scoreUp' : 'clubExtras.scoreDown', { value: formatOneDecimal(language, Math.abs(adj)) })}` : '';
+  return `<p class="sp-cl">${esc(`${text(language, 'clubExtras.championsLeague')} ${text(language, 'clubExtras.record', { record: String(record), points })}${tail}`)}</p>`;
+}
+
 function clubPage(ctx, language, entry) {
   const file = ctx.readClub(entry.addressName);
   if (!file) return fallbackPage(language, 'club', entry);
@@ -467,6 +477,7 @@ function clubPage(ctx, language, entry) {
   const inLeague = domestic ? ` · ${squadRankLine(language, file.views[domestic].rank, domestic)}` : '';
   parts.push(`<p class="sp-rankline">${esc(clubRankSentence(language, e.rank, view) + inLeague)}. ${esc(text(language, 'static.player.scoreIs', { score: score(language, e.score) }))}</p>`);
   parts.push(badgeLine(language, e, view));
+  parts.push(championsLeagueLine(language, file, view));
   parts.push(`<section><h2>${esc(text(language, 'static.player.statsHeading', { name: file.name }))}</h2>${statsList(language, 'clubs', v31 ? cardStatKeys('club', e.stats) : CLUB_STAT_KEYS, e.stats, v31, view === 'overall' ? 'clubsHome' : 'clubs')}</section>`);
   parts.push(`<section><h2>${esc(text(language, 'static.player.ingredientsHeading', { name: file.name }))}</h2><p>${esc(text(language, 'static.player.ingredientsNote'))}</p>${ingredientTable(language, e.ingredients, view, text(language, 'static.player.ingredientsHeading', { name: file.name }))}</section>`);
 

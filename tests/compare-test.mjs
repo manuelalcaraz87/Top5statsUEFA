@@ -142,7 +142,7 @@ check('per-90 values come from the stats block and ingredient scores use the dis
 check('an ingredient whose real value has no number in the block has no per-90 row, but keeps its score row', !row('value:shotsOn90') && Boolean(row('score:shotsOn90')));
 const gk = (conceded, minutes) => ({ ...columnOf(keeper, 'goalkeepers', 'overall'), state: 'ranked', stats: { goalsConceded: conceded, saves: 40, minutesPlayed: minutes, goalsConcededPer90: conceded / 10 }, ingredients: [ing('keeperConceded90', 50), ing('saves90', 50)], ingredientMax: undefined });
 const gkRows = compareRows('goalkeepers', [gk(12, 900), gk(8, 900), gk(8, 450)], { v31: true });
-check('fewer is better: goals conceded marks the lowest and a tie marks both; saves and minutes mark the highest', same(gkRows.find(r => r.key === 'goalsConceded').best, [false, true, true]) && same(gkRows.find(r => r.key === 'minutesPlayed').best, [true, true, false]));
+check('fewer is better: goals conceded marks the lowest and a tie marks both; minutes mark nothing', same(gkRows.find(r => r.key === 'goalsConceded').best, [false, true, true]) && same(gkRows.find(r => r.key === 'minutesPlayed').best, [false, false, false]));
 check('the per-90 goals conceded row also marks the lowest, while its ingredient score row marks the highest', same(gkRows.find(r => r.id === 'value:keeperConceded90').best, [false, true, true]) && gkRows.find(r => r.id === 'score:keeperConceded90').fewerIsBetter === false);
 check('the spider axes are the ingredients every name shares, in the first one\'s order', same(sharedIngredients([cA, cB, cNone]).map(i => i.key), ['strikerGoals90', 'assists90', 'shotsOn90']) &&
   same(sharedIngredients([cA, { ...cB, ingredients: cB.ingredients.slice(0, 2) }]).map(i => i.key), ['strikerGoals90', 'assists90']) && sharedIngredients([cNone]).length === 0);
@@ -189,6 +189,15 @@ check('fallback: a broken row is left out, the others kept', (() => {
   const ok = cases.every(([values, texts, fewer, want]) => duelLead(values, texts, fewer) === want);
   console.log(`${ok ? 'pass' : 'FAIL'}  head to head: more leads, fewer leads where fewer is better, equal figures tie, nothing is marked without two numbers`);
   if (!ok) failures++;
+}
+
+// Minutes and matches played are never marked, neither side by side nor in the table of three or four names.
+{
+  const column = (name, stats) => ({ state: 'ranked', addressName: name, name, stats, ingredients: [] });
+  const keys = { goalkeeper: ['saves', 'goalsConceded', 'matchesPlayed', 'minutesPlayed'] };
+  const rows = compareRows('goalkeepers', [column('a', { saves: 9, goalsConceded: 4, matchesPlayed: 8, minutesPlayed: 700 }), column('b', { saves: 3, goalsConceded: 2, matchesPlayed: 5, minutesPlayed: 400 })], { v31: true });
+  const got = keys.goalkeeper.map(k => { const r = rows.find(x => x.key === k); return [r.marked, r.best.join()].join(' '); });
+  check('minutes and matches are not marked; saves (more) and goals conceded (fewer) are', same(got, ['true true,false', 'true false,true', 'false false,false', 'false false,false']), JSON.stringify(got));
 }
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }

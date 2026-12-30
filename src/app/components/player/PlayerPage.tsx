@@ -159,6 +159,7 @@ export function PlayerPage({ addressName }: { addressName: string }) {
             <Link to={entityPath('club', player.club.addressName)} className="t5-name font-semibold text-white underline-offset-2 hover:underline">{player.club.name}</Link>
             {leagueCode && <LeagueBadge league={leagueCode} size={26} />}
           </>}
+          foot={source && <Opponents entry={source} colour={colour} />}
         >
           {roles.length > 1 && (
             <div role="group" aria-label={t('playerPage.roles.label')} className="t5-seg mt-4">
@@ -192,7 +193,6 @@ export function PlayerPage({ addressName }: { addressName: string }) {
             </div>
           )}
           {rankedNow && <LastMatch entry={rankedNow} club={player.club.name} matches={allMatches} />}
-          {source && <Opponents entry={source} colour={colour} />}
           <p className="mt-4">
             <Link
               to={compareLink({ category: tabId, view, names: [addressName] })}
@@ -232,7 +232,7 @@ export function PlayerPage({ addressName }: { addressName: string }) {
 
       {/* Why this score + This season */}
       <div className={`mb-4 grid grid-cols-1 gap-4 ${source ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]' : ''}`}>
-        {source && <WhyThisScore ingredients={source.ingredients} list={view as ScoreList} colour={colour} noun={cat.noun} v31={v31 ? { tabId, stats: source.stats, ingredientMax: source.ingredientMax } : undefined} />}
+        {source && <WhyThisScore ingredients={source.ingredients} list={view as ScoreList} colour={colour} noun={cat.noun} tougher v31={v31 ? { tabId, stats: source.stats, ingredientMax: source.ingredientMax } : undefined} />}
         <div className="min-w-0">
           {matchesFile.state === 'error'
             ? <p className={`${CARD} text-sm text-gray-300`}>{t('playerPage.matchesError')}</p>

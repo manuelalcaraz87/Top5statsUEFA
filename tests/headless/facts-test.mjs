@@ -104,6 +104,8 @@ function factsOf(fullHtml) {
       for (const n of piece.replace(/\(.*?\)/g, '').replace(/(?:No\.|N\.º)\s*\d+/g, '').match(/\d+[.,]\d+/g) ?? []) add('score', n);
     }
   }
+  // The club's Champions League line, and the player page's note on tougher opponents.
+  for (const m of main.matchAll(/<p class="sp-(cl|tougher)">([\s\S]*?)<\/p>/g)) add(m[1] === 'cl' ? 'championsLeague' : 'tougher', plain(m[2]));
   // The club's own sentence in a competition's name etc. needs no check; names of clubs in squad headings do not exist.
   for (const m of main.matchAll(/<p class="sp-lead">([\s\S]*?)<\/p>/g)) for (const a of m[1].matchAll(/<a [^>]*>([^<]*)<\/a>/g)) add('name', plain(a[1]));
   return facts;
@@ -176,6 +178,7 @@ function judge(fact, text) {
     case 'cell': return tokenIn(text, fact.value);
     case 'stat': { const rx = new RegExp(`${fact.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\n\\s*${fact.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`, 'u'); return rx.test(text); }
     case 'rankline': return text.includes(fact.value);
+    case 'championsLeague': case 'tougher': return text.includes(fact.value);
     case 'rankphrase': return text.includes(fact.value);
     case 'rank': {
       // The app marks each card "NUMBER 3" and then the name; the nearest marker before the name must be the same number.
@@ -221,7 +224,7 @@ async function worker() {
         if (!same || !links) bad.push({ kind: 'list row', value: `${want.name} row ${i + 1}: app ${JSON.stringify(g.cells)}${g.few ? ' (few matches)' : ''}, plain page ${JSON.stringify(cells)}${w.few ? ' (few matches)' : ''}` });
       });
     }
-    results.push({ ...item, total: facts.length, bad });
+    results.push({ ...item, total: facts.length, bad, kinds: facts.map(f => f.kind) });
     if (bad.length) console.log(`FAIL  ${item.path}${item.width ? ' on a phone' : ''}: ${bad.length} of ${facts.length} facts are not in the app: ${bad.slice(0, 6).map(f => `${f.kind} "${f.label ? f.label + ': ' : ''}${f.value}"${f.name ? ` (${f.name})` : ''}`).join('; ')}`);
     else console.log(`pass  ${item.path}${item.width ? ' on a phone' : ''} (${facts.length} facts)`);
   }
@@ -234,5 +237,6 @@ const total = results.reduce((n, r) => n + r.total, 0);
 const bad = results.reduce((n, r) => n + r.bad.length, 0);
 console.log(`\n${results.length} pages compared (${results.filter(r => r.path.startsWith('/es')).length} Spanish); ${total} facts; ${bad} do not appear in the app.`);
 if (results.length < 80 && !process.env.ONLY) { console.log('FAIL  fewer than 80 pages were compared'); process.exit(1); }
+for (const kind of ['championsLeague', 'tougher']) if (!process.env.ONLY && !results.some(r => r.kinds.includes(kind))) { console.log(`FAIL  no page had a "${kind}" line to compare`); process.exit(1); }
 if (bad) process.exit(1);
 console.log('The plain pages state what the app states.');

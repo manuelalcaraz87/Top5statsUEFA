@@ -501,6 +501,7 @@
     "note": "Each bar runs from 0 to 100. The grey mark is 50, last season's typical {noun} on that measure.",
     "radarLegend": "Dashed ring = typical 50",
     "per90": "Scores are calculated per 90 minutes.",
+    "tougher": "Actions against tougher opponents and in tougher leagues count for more, so a lower rate per 90 can earn a higher score.",
     "valueOfScore": "{value} · {weight} of score",
     "radarDescription": "Spider graph of the top five, with {name} chosen. Each axis runs from 0 to 100: {values}.",
     "radarValue": "{name}, {weight} of the score: {score}",
@@ -881,7 +882,7 @@
     "theseLabel": "Compare the top {number} of this list"
   },
   "comparePage": {
-    "duel": {"tie": "tied", "marked": "The better number in each row is marked. An equals sign means a tie."},
+    "duel": {"tougherClubs": "Results against tougher opponents count for more, so a lower number per game can earn a higher score.", "tie": "tied", "marked": "The better number in each row is marked. An equals sign means a tie."},
     "heading": "Compare players and clubs",
     "intro": "Choose two to four names and see them side by side, with the same numbers as their own pages.",
     "categoryLabel": "What to compare",

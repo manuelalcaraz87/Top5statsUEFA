@@ -505,6 +505,7 @@
     "note": "Cada barra va de 0 a 100. La marca gris es 50, el {noun} típico de la temporada pasada en ese rubro.",
     "radarLegend": "Anillo punteado = lo típico, 50",
     "per90": "Las calificaciones se calculan cada 90 minutos.",
+    "tougher": "Las acciones contra rivales más duros y en ligas más fuertes valen más, así que una cifra más baja cada 90 minutos puede dar una calificación más alta.",
     "valueOfScore": "{value} · {weight} de la calificación",
     "radarDescription": "Gráfica de araña de los cinco mejores. Selección actual: {name}. Cada eje va de 0 a 100: {values}.",
     "radarValue": "{name}, {weight} de la calificación: {score}",
@@ -900,7 +901,7 @@
     "theseLabel": "Comparar los primeros {number} de esta lista"
   },
   "comparePage": {
-    "duel": {"tie": "empate", "marked": "En cada fila se marca la mejor cifra. El signo igual significa empate."},
+    "duel": {"tougherClubs": "Los resultados contra rivales más duros valen más, así que una cifra más baja por partido puede dar una calificación más alta.", "tie": "empate", "marked": "En cada fila se marca la mejor cifra. El signo igual significa empate."},
     "heading": "Comparar jugadores y clubes",
     "intro": "Elige de dos a cuatro nombres y míralos lado a lado, con las mismas cifras que en sus páginas.",
     "categoryLabel": "Qué quieres comparar",
