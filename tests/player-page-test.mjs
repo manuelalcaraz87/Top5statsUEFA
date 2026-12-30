@@ -131,5 +131,18 @@ check('card click: middle-click does not choose', !clickChoosesCard(el([]), { bu
 check('card click: the info button does not choose', !clickChoosesCard(el(['[data-keep-choice]']), { button: 0 }));
 check('card click: Ctrl-click elsewhere on the card still chooses', clickChoosesCard(el([]), { button: 0, ctrlKey: true }));
 
+// The rank line of the redesigned page: Europe first, then the league, and the Champions League when it is the one shown.
+{
+  const { rankViewsOf } = await import('../src/app/data/playerPage.mjs');
+  const ranks = { overall: 1, spain: 2, 'champions-league': 7 };
+  const of = v => ranks[v];
+  const line = (league, view) => rankViewsOf(of, league, view).map(x => `${x.view}:${x.rank}`).join();
+  const ok = line('spain', 'overall') === 'overall:1,spain:2' && line('spain', 'spain') === 'overall:1,spain:2'
+    && line('spain', 'champions-league') === 'overall:1,spain:2,champions-league:7' && line(undefined, 'overall') === 'overall:1'
+    && rankViewsOf(() => undefined, 'spain', 'overall').length === 0;
+  console.log(`${ok ? 'pass' : 'FAIL'}  rank line: in Europe, in the league, and in the Champions League when it is shown`);
+  if (!ok) failures++;
+}
+
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log('\nAll player page checks pass.');

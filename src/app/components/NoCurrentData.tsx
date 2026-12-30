@@ -1,5 +1,8 @@
 // Honest empty state: shown wherever real data is missing (see CLAUDE.md
 // "Hard rules"). While a request is still in flight it says "Loading…".
+import { useEffect } from 'react';
+import type { PageInfo } from '../data/addresses.mjs';
+import { setPageHead } from '../data/pageHead';
 import { t } from '../text/text.mjs';
 
 export function NoCurrentData({ title, loading = false, compact = false, announce = false }: {
@@ -28,5 +31,27 @@ export function PageLoading() {
     <div aria-busy="true" className="t5-wrap min-h-[100svh] py-4 sm:py-6">
       <NoCurrentData loading announce />
     </div>
+  );
+}
+
+/** Sets the head (title, canonical link, language links) for a page that is loaded from data. */
+export function usePageHead(info: PageInfo | null) {
+  useEffect(() => {
+    if (info) setPageHead(info);
+  }, [info?.title, info?.canonical]);
+}
+
+export function LoadError({ onRetry }: { onRetry: () => void }) {
+  // The room of a screen, as the loading box holds, so the footer does not jump into view when the error replaces it.
+  return (
+    <main className="t5-wrap min-h-[100svh] py-10">
+      <div role="alert" className="t5-card p-5">
+        <h1 className="text-display t5-title text-white">{t('playerPage.loadError.heading')}</h1>
+        <p className="mt-2 text-sm text-gray-300">{t('playerPage.loadError.body')}</p>
+        <button type="button" onClick={onRetry} className="t5-btn mt-4">
+          {t('playerPage.loadError.retry')}
+        </button>
+      </div>
+    </main>
   );
 }

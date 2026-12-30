@@ -10,7 +10,8 @@ import { formatDate, formatOneDecimal } from '../../text/format.mjs';
 import { pageLanguage, t, tryText } from '../../text/text.mjs';
 import { NoCurrentData } from '../NoCurrentData';
 import { SpiderGraph, SpokeNumber } from '../top5/SpiderGraph';
-import { ScoreRing } from '../top5/charts';
+import { ScoreRing, formatScore } from '../top5/charts';
+import { FewMatchesMark } from '../top5/FewMatchesMark';
 import { CARD } from '../player/PageParts';
 import { LineSample, Marker, seriesStyle } from './series';
 
@@ -32,8 +33,10 @@ function pageLink(category: CompareCategory, view: string, c: Chosen) {
 
 export function CompareHeader({ chosen, category, view }: { chosen: Chosen[]; category: CompareCategory; view: string }) {
   const lang = pageLanguage();
+  // Two names stand head to head, each with its score drawn large.
+  const duel = chosen.length === 2;
   return (
-    <ul aria-label={t('comparePage.header.label')} className="mb-4 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
+    <ul aria-label={t('comparePage.header.label')} className={`mb-4 grid grid-cols-1 gap-3 ${duel ? 'sm:grid-cols-2' : 'min-[420px]:grid-cols-2 lg:grid-cols-4'}`}>
       {chosen.map(c => {
         const { column } = c;
         const style = seriesStyle(c.index);
@@ -56,7 +59,18 @@ export function CompareHeader({ chosen, category, view }: { chosen: Chosen[]; ca
                     </p>
                   )}
               </div>
-              {column.state !== 'none' && (
+              {column.state !== 'none' && duel && (
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <p className="text-xs text-[#a9b5c6]">{column.state === 'notRanked' ? t('playerPage.lastTopScore') : t('common.topScore')}</p>
+                  {/* Gold is the Top5 Score's colour; a score that is no longer current is grey. */}
+                  <p className="text-display text-[clamp(44px,6vw,72px)] leading-none" style={{ color: column.state === 'notRanked' ? '#c3cedb' : '#f4c95d' }} data-score>
+                    <span aria-hidden="true">{formatScore(column.score)}</span>
+                    <span className="sr-only">{t('scores.outOf100', { score: formatScore(column.score) })}</span>
+                  </p>
+                  {column.fewMatches && <FewMatchesMark subject={category === 'clubs' ? 'club' : 'player'} />}
+                </div>
+              )}
+              {column.state !== 'none' && !duel && (
                 <ScoreRing
                   score={column.score}
                   colour={style.colour}
@@ -177,7 +191,7 @@ export function CompareSpider({ chosen, category, view, noun }: { chosen: Chosen
 
 // ── The table ───────────────────────────────────────────────────────────────
 
-function rowLabel(row: CompareRow, category: CompareCategory, view: string, chosen: Chosen[], v31: boolean): string {
+export function rowLabel(row: CompareRow, category: CompareCategory, view: string, chosen: Chosen[], v31: boolean): string {
   if (row.section === 'card') {
     if (v31) return statLabel(category, row.key);
     const group = category === 'clubs' ? (view === 'overall' ? 'clubsHome' : 'clubs') : category;
@@ -188,7 +202,7 @@ function rowLabel(row: CompareRow, category: CompareCategory, view: string, chos
   return row.section === 'score' ? t('comparePage.table.scoreRow', { name }) : name;
 }
 
-function cellText(row: CompareRow, value: number | string | null, category: CompareCategory, v31: boolean): string {
+export function cellText(row: CompareRow, value: number | string | null, category: CompareCategory, v31: boolean): string {
   if (value === null || value === undefined) return DASH;
   if (row.section === 'score') return formatOneDecimal(pageLanguage(), value as number);
   if (row.section === 'value') return statValueText(category, whyStatKey(row.key) ?? row.key, value);

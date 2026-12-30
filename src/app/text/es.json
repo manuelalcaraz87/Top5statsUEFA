@@ -750,6 +750,8 @@
     }
   },
   "playerPage": {
+    "hero": {"scale": "lo típico: {typical} · el mejor de la temporada pasada: {best}"},
+    "totals": {"all": "Totales de la temporada en todos los torneos. La calificación usa cifras cada 90 minutos.", "view": "Totales de la temporada {inCompetition}. La calificación usa cifras cada 90 minutos."},
     "loadError": {
       "heading": "No pudimos cargar los datos más recientes.",
       "body": "Inténtalo de nuevo en un momento.",
@@ -898,6 +900,7 @@
     "theseLabel": "Comparar los primeros {number} de esta lista"
   },
   "comparePage": {
+    "duel": {"tie": "empate", "marked": "En cada fila se marca la mejor cifra. El signo igual significa empate."},
     "heading": "Comparar jugadores y clubes",
     "intro": "Elige de dos a cuatro nombres y míralos lado a lado, con las mismas cifras que en sus páginas.",
     "categoryLabel": "Qué quieres comparar",

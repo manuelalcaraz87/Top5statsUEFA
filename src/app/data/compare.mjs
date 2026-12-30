@@ -234,6 +234,17 @@ export function markBest(values, fewerIsBetter = false) {
 }
 
 /**
+ * Which of two names leads a row of the head-to-head view: 'a', 'b', 'tie' (the two figures read the same) or 'none'
+ * (one has no number to compare). `texts` are the figures as shown.
+ */
+export function duelLead(values, texts, fewerIsBetter = false) {
+  const [a, b] = values;
+  if (typeof a !== 'number' || typeof b !== 'number') return 'none';
+  if (texts[0] === texts[1]) return 'tie';
+  return (fewerIsBetter ? a < b : a > b) ? 'a' : 'b';
+}
+
+/**
  * The rows of the comparison table, one value per column, in this order: the card stats in the file's order, then
  * for each ingredient its real per-90 (per-game) value, then each ingredient's score. A row is
  * { id, section: 'card' | 'value' | 'score', key, fewerIsBetter, values, best }.

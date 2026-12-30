@@ -746,6 +746,8 @@
     }
   },
   "playerPage": {
+    "hero": {"scale": "typical {typical} · best last season {best}"},
+    "totals": {"all": "Season totals in all competitions. The score uses per-90 rates.", "view": "Season totals {inCompetition}. The score uses per-90 rates."},
     "loadError": {
       "heading": "We could not load the latest data.",
       "body": "Try again in a moment.",
@@ -879,6 +881,7 @@
     "theseLabel": "Compare the top {number} of this list"
   },
   "comparePage": {
+    "duel": {"tie": "tied", "marked": "The better number in each row is marked. An equals sign means a tie."},
     "heading": "Compare players and clubs",
     "intro": "Choose two to four names and see them side by side, with the same numbers as their own pages.",
     "categoryLabel": "What to compare",

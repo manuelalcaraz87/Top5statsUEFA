@@ -179,5 +179,17 @@ check('fallback: a broken row is left out, the others kept', (() => {
   return d.players.length === 1 && d.players[0].club === 'X' && d.clubs.length === 1;
 })());
 
+// The head-to-head view's leader in a row.
+{
+  const { duelLead } = await import('../src/app/data/compare.mjs');
+  const cases = [
+    [[3, 2], ['3', '2'], false, 'a'], [[2, 3], ['2', '3'], false, 'b'], [[2, 3], ['2', '3'], true, 'a'], [[3, 3], ['3', '3'], false, 'tie'],
+    [[75.62, 75.58], ['75.6', '75.6'], false, 'tie'], [[null, 3], ['–', '3'], false, 'none'], [['10-2-1', '9-3-1'], ['10-2-1', '9-3-1'], false, 'none'],
+  ];
+  const ok = cases.every(([values, texts, fewer, want]) => duelLead(values, texts, fewer) === want);
+  console.log(`${ok ? 'pass' : 'FAIL'}  head to head: more leads, fewer leads where fewer is better, equal figures tie, nothing is marked without two numbers`);
+  if (!ok) failures++;
+}
+
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log('\nAll compare page checks pass.');

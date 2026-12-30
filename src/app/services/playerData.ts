@@ -1,6 +1,7 @@
 // Loads the files behind the player and club pages from /data/: the two
 // indexes, a player's page file and his match list. These are the site's own
 // published files; nothing here asks a football data provider for anything.
+import { squadTotalsFile, type SquadTotalsFile } from '../data/squad.mjs';
 import { useEffect, useState } from 'react';
 import type { Ingredient, ScoreBadge, ScoreChange } from './scoresService';
 import type { Category, ClubMatchRow, MatchRow } from '../data/playerPage.mjs';
@@ -153,6 +154,13 @@ export const loadPlayerMatches = (addressName: string) => getJson<PlayerMatchesF
 
 export const loadClub = (addressName: string) => getJson<ClubFile>(`clubs/${encodeURIComponent(addressName)}.json`);
 export const loadClubMatches = (addressName: string) => getJson<ClubMatchesFile>(`club-matches/${encodeURIComponent(addressName)}.json`);
+
+/** The squad list's season totals, written by the build (scripts/make-pages.mjs). */
+export const loadSquadTotals = (addressName: string): Promise<SquadTotalsFile> => fetch(`/${squadTotalsFile(encodeURIComponent(addressName))}`, { cache: 'no-cache', signal: AbortSignal.timeout(timeoutMs()) })
+  .then(res => {
+    if (!res.ok) throw Object.assign(new Error(`squad totals: ${res.status}`), { status: res.status });
+    return res.json();
+  });
 
 export type Loaded<T> =
   | { state: 'loading' }

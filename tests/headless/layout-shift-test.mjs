@@ -59,7 +59,9 @@ const PAGES = {
   'ucl-goalkeepers': '/champions-league/goalkeepers/',
   player: '/players/raphinha-1496/',
   club: '/clubs/barcelona/',
+  goalkeeper: '/players/joan-garcia-182718/',
   compare: '/compare/?t=strikers&c=overall&p=raphinha-1496,lamine-yamal-386828',
+  'compare-four': '/compare/?t=clubs&c=overall&p=barcelona,arsenal,bayern-munich,paris-saint-germain',
   'how-it-works': '/how-it-works/',
 };
 
@@ -111,6 +113,17 @@ if (!rowStates && runs[0].pages.includes('home')) {
   // The home page also on the narrowest phone, where its stacked podium is tallest.
   runs.push({ label: 'home: narrow phone', scenario: 'normal', init, watch: watchMs, pages: ['home'], widths: [320], total: 0.05, late: 0.02 });
   runs.push({ label: 'home: no scores file', scenario: 'normal', init: NO_SCORES, watch: 9000, pages: ['home'], widths: [320, ...runWidths], total: 0.05, late: 0.02 });
+}
+
+// The player, club and compare pages when something is missing: their files fail (the load-error state), or only the smaller
+// files do (no match list, no squad totals).
+const failing = pattern => `const real = window.fetch.bind(window); window.fetch = (url, options) => (${pattern}.test(String(url.url ?? url)) ? Promise.resolve(new Response('', { status: 500 })) : real(url, options));`;
+if (!rowStates) {
+  const wanted = runs[0].pages.filter(n => ['player', 'goalkeeper', 'club', 'compare', 'compare-four'].includes(n));
+  if (wanted.length) {
+    runs.push({ label: 'page files fail', scenario: 'normal', init: failing('/\\/data\\/(players|clubs)\\//'), watch: 7000, pages: wanted, widths: [320, ...runWidths], total: 0.05, late: 0.02 });
+    runs.push({ label: 'match lists and squad totals missing', scenario: 'normal', init: failing('/(player-matches|club-matches|squad-totals)\\//'), watch: 7000, pages: wanted, widths: [320, ...runWidths], total: 0.05, late: 0.02 });
+  }
 }
 
 const site = await serveSite(dist);

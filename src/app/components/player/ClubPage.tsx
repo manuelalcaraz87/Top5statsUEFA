@@ -1,31 +1,31 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { compareLink } from '../../data/compare.mjs';
-import { addressPath, entityPageInfo, entityPath, LEAGUE_ADDRESSES } from '../../data/addresses.mjs';
+import { addressPath, entityPageInfo, entityPath, infoPath, LEAGUE_ADDRESSES, tabSlug } from '../../data/addresses.mjs';
 import {
-  STAT_KEYS, TAB_OF_CATEGORY, VIEWS, chosenView, matchesOfView, roleLinkSearch, viewSlug,
+  STAT_KEYS, TAB_OF_CATEGORY, VIEWS, chosenView, leagueCodeOfView, matchesOfView, roleLinkSearch, viewSlug,
   type Category as RoleCategory,
 } from '../../data/playerPage.mjs';
 import { cardStatKeys } from '../../data/statsV31.mjs';
 import { statLabel, statValueText } from '../../services/statText';
-import { loadClub, loadClubMatches, loadClubsIndex, useLoaded, type ClubView } from '../../services/playerData';
+import { loadClub, loadClubMatches, loadClubsIndex, loadSquadTotals, useLoaded, type ClubView } from '../../services/playerData';
 import { badgeText, isV31, leagueIdForCompetition, rulesVersionOfPageFile, type ScoreList } from '../../services/scoresService';
 import { formatOneDecimal } from '../../text/format.mjs';
 import { PhoneLabel } from '../PhoneLabel';
 import { pageLanguage, t, tryText } from '../../text/text.mjs';
 import { LeagueBadge } from '../LeagueBadge';
-import { NoCurrentData, PageLoading } from '../NoCurrentData';
+import { LoadError, NoCurrentData, PageLoading, usePageHead } from '../NoCurrentData';
 import { NotFound } from '../NotFound';
 import { ClubExtras } from '../top5/ClubExtras';
 import { StreakBadge } from '../top5/StreakBadge';
-import { withAlpha } from '../top5/categoryColours';
+import { FewMatchesMark } from '../top5/FewMatchesMark';
 import { ScoreRing, formatScore } from '../top5/charts';
 import { HowCalculatedText } from '../top5/shared';
 import { RulesNoteView } from '../RulesNote';
 import { CATEGORIES } from '../top5/top5Data';
 import { MatchesTable } from './MatchesTable';
-import { CARD, LastMatch, StatTiles, WhyThisScore, clubRankText, rankText, viewName } from './PageParts';
-import { LoadError, usePageHead } from './PlayerPage';
+import { CARD, LastMatch, Opponents, StatTiles, WhyThisScore, clubRankText, rankLines, rankText, viewName } from './PageParts';
+import { Hero, HeroName, HeroScore, Onward } from './Hero';
 import { SeasonChart } from './SeasonChart';
 import { SquadSection } from './SquadSection';
 
@@ -33,7 +33,6 @@ import { SquadSection } from './SquadSection';
 // files under /data/ (the index, this club's page file and its match list); it
 // never asks a football data provider for anything.
 
-const GOLD = '#f4c95d';
 const ROLES: RoleCategory[] = ['striker', 'creator', 'defender', 'goalkeeper'];
 const CLUB_STAT_KEYS = ['points', 'wonDrawnLost', 'goalsScored', 'goalsConceded', 'cleanSheets'];
 
@@ -43,6 +42,7 @@ export function ClubPage({ addressName }: { addressName: string }) {
   const index = useLoaded('clubs-index', loadClubsIndex, attempt);
   const file = useLoaded(`club:${addressName}`, () => loadClub(addressName), attempt);
   const matchesFile = useLoaded(`club-matches:${addressName}`, () => loadClubMatches(addressName), attempt);
+  const totalsFile = useLoaded(`squad-totals:${addressName}`, () => loadSquadTotals(addressName), attempt);
 
   const club = file.state === 'ready' ? file.data : null;
   usePageHead(club ? entityPageInfo('club', addressName, club.name) : null);
@@ -56,7 +56,8 @@ export function ClubPage({ addressName }: { addressName: string }) {
   // A page file that is missing for a name the index lists is a data fault, not a page that does not exist: only a name the index
   // does not list is "not found". If the index itself could not be read, a missing file is a failed load too.
   if (file.state === 'error' || (file.state === 'notFound' && index.state !== 'loading')) return <LoadError onRetry={() => setAttempt(a => a + 1)} />;
-  if (!club || index.state === 'loading') {
+  // The squad's totals are waited for too, so the list does not grow under the reader. Without the file it shows none.
+  if (!club || index.state === 'loading' || totalsFile.state === 'loading') {
     return <PageLoading />;
   }
 
@@ -86,6 +87,10 @@ export function ClubPage({ addressName }: { addressName: string }) {
   const adjustment = entry.championsLeagueAdjustment;
   const labelGroup = view === 'overall' ? 'clubsHome' : 'clubs';
   const v31 = isV31(rulesVersionOfPageFile(club));
+  const rankIn = (v: string) => club.views[v]?.rank;
+  const ranks = rankLines(rankIn, views.find(v => v !== 'overall' && v !== 'champions-league'), view, clubRankText);
+  const totals = totalsFile.state === 'ready' && totalsFile.data.rulesVersion === (club.rulesVersion ?? null) ? totalsFile.data.views[view] ?? {} : {};
+  const viewCode = leagueCodeOfView(view);
 
   return (
     <>
@@ -104,79 +109,64 @@ export function ClubPage({ addressName }: { addressName: string }) {
         </ol>
       </nav>
 
-      {/* Header */}
-      <header className={`${CARD} mb-4`}>
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className="rounded-md px-2 py-0.5 text-xs font-bold text-[#111111]" style={{ backgroundColor: colour }}>{cat.leaderLabel}</span>
-              {homeLeague && <LeagueBadge league={homeLeague} size={26} />}
+      <Hero>
+        <HeroName tag={cat.leaderLabel} colour={colour} name={club.name} ranks={ranks} meta={homeLeague ? <LeagueBadge league={homeLeague} size={26} /> : undefined}>
+          {entry.form.length > 0 && (
+            <div className="mt-3">
+              <ClubExtras
+                entry={{ form: entry.form, championsLeague: null, clAdjustment: null }}
+                lastFiveLabel={inChampionsLeague ? t('clubPage.lastFiveChampions') : t('clubPage.lastFive')}
+              />
+            </div>
+          )}
+          {views.length > 1 && (
+            <div role="group" aria-label={t('playerPage.competitions.label')} className="mt-4 flex flex-wrap gap-2">
+              {views.map(v => (
+                <button key={v} type="button" aria-pressed={v === view} onClick={() => chooseView(v)} className="t5-pill">
+                  {viewName(v)}
+                  <span className="tabular-nums opacity-80">{formatScore(club.views[v].score)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </HeroName>
+        <HeroScore score={entry.score}>
+          {(badge || entry.fewMatches) && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
               <StreakBadge badge={badge} colour={colour} />
+              {entry.fewMatches && <FewMatchesMark subject="club" />}
             </div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-display t5-title min-w-0 break-words text-white">{club.name}</h1>
-            </div>
-            <p className="mt-3">
-              <Link
-                to={compareLink({ category: 'clubs', view, names: [addressName] })}
-                aria-label={t('compare.buttonLabel', { name: club.name })}
-                data-compare-button
-                className="t5-btn-primary"
-              >
-                {t('compare.button')}
-              </Link>
+          )}
+          {typeof adjustment === 'number' && adjustment !== 0 && (
+            <p className="mt-2 text-sm text-gray-300">
+              {t('clubPage.includes', { value: `${adjustment > 0 ? '+' : '−'}${formatOneDecimal(lang, Math.abs(adjustment))}` })}
             </p>
-            {entry.form.length > 0 && (
-              <div className="mt-3">
-                <ClubExtras
-                  entry={{ form: entry.form, championsLeague: null, clAdjustment: null }}
-                  lastFiveLabel={inChampionsLeague ? t('clubPage.lastFiveChampions') : t('clubPage.lastFive')}
-                />
-              </div>
-            )}
-            {views.length > 1 && (
-              <div role="group" aria-label={t('playerPage.competitions.label')} className="mt-4 flex flex-wrap gap-2">
-                {views.map(v => {
-                  const on = v === view;
-                  return (
-                    <button
-                      key={v}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => chooseView(v)}
-                      className="t5-pill"
-                    >
-                      {viewName(v)}
-                      <span className="tabular-nums opacity-80">{formatScore(club.views[v].score)}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-          <div className="flex items-center gap-4 sm:flex-col sm:items-center sm:gap-2">
-            <ScoreRing score={entry.score} colour={entry.rank === 1 ? GOLD : colour} gold={entry.rank === 1} size={96} fewMatches={entry.fewMatches ? 'club' : undefined} />
-            <div className="min-w-0 text-sm sm:text-center">
-              <p className="font-semibold text-white">{clubRankText(entry.rank, view)}</p>
-              {typeof adjustment === 'number' && adjustment !== 0 && (
-                <p className="mt-1 text-gray-300">
-                  {t('clubPage.includes', { value: `${adjustment > 0 ? '+' : '−'}${formatOneDecimal(lang, Math.abs(adjustment))}` })}
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-      </header>
+          )}
+          <LastMatch entry={{ score: entry.score, rank: entry.rank, change: entry.change }} club={club.name} matches={allMatches} />
+          <Opponents entry={entry} colour={colour} />
+          <p className="mt-4">
+            <Link
+              to={compareLink({ category: 'clubs', view, names: [addressName] })}
+              aria-label={t('compare.buttonLabel', { name: club.name })}
+              data-compare-button
+              className="t5-btn-primary w-full"
+            >
+              {t('compare.button')}
+            </Link>
+          </p>
+        </HeroScore>
+      </Hero>
 
-      <LastMatch entry={{ score: entry.score, rank: entry.rank, change: entry.change }} club={club.name} matches={allMatches} />
-
-      {/* Season stats */}
-      {v31
-        ? <StatTiles keys={cardStatKeys('club', entry.stats)} label={key => statLabel('clubs', key)} short={key => statLabel('clubs', key, true)} stats={entry.stats} tabId="clubs" />
-        : <StatTiles keys={CLUB_STAT_KEYS} label={key => t(`stats.${labelGroup}.${key}`)} short={key => (labelGroup === 'clubs' ? tryText(`statsShort.clubs.${key}`) : null)} stats={entry.stats} />}
-
-      {/* This season + Why this score */}
-      <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+      {/* Why this score + This season */}
+      <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+        <WhyThisScore
+          ingredients={entry.ingredients}
+          list={view as ScoreList}
+          colour={colour}
+          noun={cat.noun}
+          adjustment={view === 'overall' ? adjustment : undefined}
+          v31={v31 ? { tabId: 'clubs', stats: entry.stats, ingredientMax: entry.ingredientMax } : undefined}
+        />
         <div className="min-w-0">
           {matchesFile.state === 'error'
             ? <p className={`${CARD} text-sm text-gray-300`}>{t('clubPage.matchesError')}</p>
@@ -193,15 +183,19 @@ export function ClubPage({ addressName }: { addressName: string }) {
               />
             )}
         </div>
-        <WhyThisScore
-          ingredients={entry.ingredients}
-          list={view as ScoreList}
-          colour={colour}
-          noun={cat.noun}
-          opponents={entry}
-          adjustment={view === 'overall' ? adjustment : undefined}
-          v31={v31 ? { tabId: 'clubs', stats: entry.stats, ingredientMax: entry.ingredientMax } : undefined}
-        />
+      </div>
+
+      {/* Season stats */}
+      {v31
+        ? <StatTiles keys={cardStatKeys('club', entry.stats)} label={key => statLabel('clubs', key)} short={key => statLabel('clubs', key, true)} stats={entry.stats} tabId="clubs" />
+        : <StatTiles keys={CLUB_STAT_KEYS} label={key => t(`stats.${labelGroup}.${key}`)} short={key => (labelGroup === 'clubs' ? tryText(`statsShort.clubs.${key}`) : null)} stats={entry.stats} />}
+
+      <div className="mb-4">
+        {matchesFile.state === 'loading'
+          ? <NoCurrentData loading />
+          : matchesFile.state === 'ready'
+            ? <MatchesTable category="club" matches={tableMatches} clubAddresses={clubAddresses} />
+            : <p className={`${CARD} text-sm text-gray-300`}>{t('clubPage.matchesError')}</p>}
       </div>
 
       {/* The club's best in each role */}
@@ -255,15 +249,12 @@ export function ClubPage({ addressName }: { addressName: string }) {
         </ul>
       </section>
 
-      <SquadSection entry={entry} view={view} />
+      <SquadSection entry={entry} view={view} totals={totals} v31={v31} />
 
-      <div className="mb-4">
-        {matchesFile.state === 'loading'
-          ? <NoCurrentData loading />
-          : matchesFile.state === 'ready'
-            ? <MatchesTable category="club" matches={tableMatches} clubAddresses={clubAddresses} />
-            : <p className={`${CARD} text-sm text-gray-300`}>{t('clubPage.matchesError')}</p>}
-      </div>
+      <Onward links={[
+        { to: addressPath(viewCode ? LEAGUE_ADDRESSES.find(l => l.code === viewCode)!.slug : '', tabSlug('clubs', lang)), label: `${cat.label} ${viewCode ? t(`in.${viewCode}`) : t('in.europe')}` },
+        { to: infoPath('howItWorks'), label: t('whyPanel.howLink') },
+      ]} />
 
       <HowCalculatedText rules={rulesVersionOfPageFile(club)} id="clubs" inCompetition={view !== 'overall'} list={view as ScoreList} ingredients={entry.ingredients.length ? entry.ingredients : null} />
     </main>

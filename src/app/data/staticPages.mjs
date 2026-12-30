@@ -11,7 +11,7 @@ import {
 } from './addresses.mjs';
 import { ROLE_ORDER, TAB_OF_CATEGORY, VIEWS, chosenView, defaultRole, leagueCodeOfView, matchesOfView, noEntryReason, pageSearch, rolesOf, seasonStats, viewsOf } from './playerPage.mjs';
 import { CATEGORY_OF_TAB_ID, cardStatKeys, formatStatValue } from './statsV31.mjs';
-import { squadGroups, squadRow } from './squad.mjs';
+import { squadGroups, squadRow, squadTotalsOf } from './squad.mjs';
 import { PAGE_CATEGORIES, deriveHowItWorks, weightsFor } from './howItWorks.mjs';
 import { compareHref, deriveCompareTop } from './compare.mjs';
 import { clubsAlphabetical, playersByClub } from './directory.mjs';
@@ -79,6 +79,25 @@ function clubRankSentence(language, rank, view) {
 }
 
 /** Rules v3.1 and newer: the stats block of v3.1. */
+/** The streak badge of an entry, as the app words it, or nothing. */
+function badgeLine(language, entry, view) {
+  const badge = entry?.badges?.[0];
+  if (!badge) return '';
+  const code = leagueCodeOfView(view);
+  const label = tryText(`badges.${badge.key}.label`, {
+    count: typeof badge.count === 'number' ? badge.count : undefined, opponent: badge.opponent,
+    competition: code ? leagueName(language, code) : undefined, inCompetition: code ? text(language, `in.${code}`) : undefined,
+  }, language) ?? badge.label;
+  return `<p class="sp-badge">${esc(label)}</p>`;
+}
+
+/** The season totals of one squad row, in the player's own stat labels: "Goals 29, Assists 5". */
+function squadTotalsLine(language, totals, tabId, v31) {
+  return Object.entries(totals).map(([key, value]) => (v31
+    ? `${tryText(`statsV31.${tabId}.${key}`, {}, language) ?? key} ${formatStatValue(key, value, tryText(`statsV31.${tabId}.${key}`, {}, language) ?? key, (n, digits) => formatFixed(language, n, digits), n => formatGrouped(language, n))}`
+    : `${tryText(`stats.${tabId}.${key}`, {}, language) ?? key} ${value ?? '–'}`)).join(', ');
+}
+
 function isV31(file) {
   const match = /^(\d+)\.(\d+)/.exec(String(file?.rulesVersion ?? ''));
   return !!match && (Number(match[1]) > 3 || (Number(match[1]) === 3 && Number(match[2]) >= 1));
@@ -388,7 +407,11 @@ function playerPage(ctx, language, entry) {
   const parts = [`<h1>${esc(file.name)}</h1>`];
   parts.push(`<p class="sp-lead">${rich(language, 'static.player.summary', { name: file.name, role: noun }, { club: link(clubHref, club.name) })}</p>`);
   if (e && e.ranked) {
-    parts.push(`<p class="sp-rankline">${esc(rankSentence(language, e.rank, noun, view))}. ${esc(text(language, 'static.player.scoreIs', { score: score(language, e.score) }))}</p>`);
+    // As the app: in Europe, then in his league when he is ranked there.
+    const domestic = view === 'overall' ? views.find(v => v !== 'overall' && v !== 'champions-league' && file.views[v]?.[role]?.ranked) : undefined;
+    const inLeague = domestic ? ` · ${squadRankLine(language, file.views[domestic][role].rank, domestic)}` : '';
+    parts.push(`<p class="sp-rankline">${esc(rankSentence(language, e.rank, noun, view) + inLeague)}. ${esc(text(language, 'static.player.scoreIs', { score: score(language, e.score) }))}</p>`);
+    parts.push(badgeLine(language, e, view));
   } else if (e) {
     parts.push(`<p class="sp-note"><strong>${esc(text(language, 'playerPage.notRanked.heading'))}.</strong> ${esc(text(language, 'playerPage.notRanked.body', { date: formatDate(language, `${e.lastRanked.date}T12:00:00Z`, true) }))} ${esc(text(language, 'playerPage.lastTopScore'))}: ${score(language, e.lastRanked.score)}.</p>`);
   } else {
@@ -410,7 +433,10 @@ function playerPage(ctx, language, entry) {
     ...views.filter(v => v !== view).map(v => link(here + search(v, role), viewName(language, v))),
   ];
   const compare = link(compareHref({ category: tabId, view, names: [entry.addressName] }, language), text(language, 'compare.buttonLabel', { name: file.name }));
-  parts.push(`<section class="sp-links"><h2>${esc(text(language, 'static.player.moreHeading'))}</h2><ul><li>${link(clubHref, text(language, 'static.player.clubLink', { club: club.name }))}</li>${others.map(l => `<li>${l}</li>`).join('')}<li>${compare}</li></ul></section>`);
+  const code = leagueCodeOfView(view);
+  const categoryList = link(publicPath(addressPath(code ? LEAGUE_ADDRESSES.find(l => l.code === code).slug : '', tabSlug(tabId, language)), language), `${text(language, `categories.${tabId}.label`)} ${text(language, `in.${code ?? 'europe'}`)}`);
+  const howLink = link(publicPath(infoPath('howItWorks', language), language), text(language, 'whyPanel.howLink'));
+  parts.push(`<section class="sp-links"><h2>${esc(text(language, 'static.player.moreHeading'))}</h2><ul><li>${link(clubHref, text(language, 'static.player.clubLink', { club: club.name }))}</li><li>${categoryList}</li><li>${howLink}</li>${others.map(l => `<li>${l}</li>`).join('')}<li>${compare}</li></ul></section>`);
 
   const crumbs = [{ name: SITE_NAME, path: publicPath('/', language) }];
   if (league) crumbs.push({ name: leagueName(language, league.code), path: publicPath(addressPath(league.slug), language) });
@@ -437,7 +463,10 @@ function clubPage(ctx, language, entry) {
   const crumbLeague = LEAGUE_ADDRESSES.find(l => l.code === (homeLeague || 'ucl'));
   const parts = [`<h1>${esc(file.name)}</h1>`];
   parts.push(`<p class="sp-lead">${esc(text(language, homeLeague ? 'static.club.summary' : 'static.club.summaryEurope', { name: file.name, league: homeLeague ? leagueName(language, homeLeague) : '' }))}</p>`);
-  parts.push(`<p class="sp-rankline">${esc(clubRankSentence(language, e.rank, view))}. ${esc(text(language, 'static.player.scoreIs', { score: score(language, e.score) }))}</p>`);
+  const domestic = view === 'overall' ? views.find(v => v !== 'overall' && v !== 'champions-league') : undefined;
+  const inLeague = domestic ? ` · ${squadRankLine(language, file.views[domestic].rank, domestic)}` : '';
+  parts.push(`<p class="sp-rankline">${esc(clubRankSentence(language, e.rank, view) + inLeague)}. ${esc(text(language, 'static.player.scoreIs', { score: score(language, e.score) }))}</p>`);
+  parts.push(badgeLine(language, e, view));
   parts.push(`<section><h2>${esc(text(language, 'static.player.statsHeading', { name: file.name }))}</h2>${statsList(language, 'clubs', v31 ? cardStatKeys('club', e.stats) : CLUB_STAT_KEYS, e.stats, v31, view === 'overall' ? 'clubsHome' : 'clubs')}</section>`);
   parts.push(`<section><h2>${esc(text(language, 'static.player.ingredientsHeading', { name: file.name }))}</h2><p>${esc(text(language, 'static.player.ingredientsNote'))}</p>${ingredientTable(language, e.ingredients, view, text(language, 'static.player.ingredientsHeading', { name: file.name }))}</section>`);
 
@@ -460,7 +489,9 @@ function clubPage(ctx, language, entry) {
         const state = row.state === 'ranked' ? `${text(language, 'clubPage.squad.score')} ${score(language, row.score)}${row.rank !== null ? `, ${squadRankLine(language, row.rank, view)}` : ''}`
           : row.state === 'unranked' ? `${text(language, 'clubPage.squad.notRanked')}; ${text(language, 'static.club.squadLast', { score: score(language, row.score) })}${row.lastRankedDate ? ` (${text(language, 'clubPage.squad.lastRanked', { date: formatDate(language, row.lastRankedDate, true) })})` : ''}`
             : text(language, 'clubPage.squad.notRanked');
-        return `<li>${link(href, p.name)} – ${esc(noun)}, ${esc(state)}</li>`;
+        const totals = row.state === 'ranked' ? squadTotalsOf(ctx.readPlayer(p.addressName), view, p.role) : null;
+        const tail = totals ? `; ${squadTotalsLine(language, totals, TAB_OF_CATEGORY[p.role], isV31(ctx.readPlayer(p.addressName)))}` : '';
+        return `<li>${link(href, p.name)} – ${esc(noun)}, ${esc(state + tail)}</li>`;
       });
       return `<h3>${esc(text(language, `categories.${TAB_OF_CATEGORY[g.role]}.label`))}</h3><ul>${items.join('')}</ul>`;
     });
@@ -468,7 +499,7 @@ function clubPage(ctx, language, entry) {
   }
   const compare = link(compareHref({ category: 'clubs', view: 'overall', names: [entry.addressName] }, language), text(language, 'compare.buttonLabel', { name: file.name }));
   const listLink = link(publicPath(addressPath(crumbLeague.slug, tabSlug('clubs', language)), language), `${text(language, 'categories.clubs.label')} ${text(language, `in.${crumbLeague.code}`)}`);
-  parts.push(`<section class="sp-links"><h2>${esc(text(language, 'static.player.moreHeading'))}</h2><ul><li>${listLink}</li>${views.filter(v => v !== view).map(v => `<li>${link(publicPath(entityPath('club', entry.addressName, language), language) + pageSearch(v, null, null), viewName(language, v))}</li>`).join('')}<li>${compare}</li></ul></section>`);
+  parts.push(`<section class="sp-links"><h2>${esc(text(language, 'static.player.moreHeading'))}</h2><ul><li>${listLink}</li>${views.filter(v => v !== view).map(v => `<li>${link(publicPath(entityPath('club', entry.addressName, language), language) + pageSearch(v, null, null), viewName(language, v))}</li>`).join('')}<li>${link(publicPath(infoPath('howItWorks', language), language), text(language, 'whyPanel.howLink'))}</li><li>${compare}</li></ul></section>`);
 
   const info = entityPageInfo('club', entry.addressName, file.name, language, { club: file.name });
   const path = publicPath(entityPath('club', entry.addressName, language), language);

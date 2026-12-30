@@ -378,5 +378,28 @@ for (const language of LANGUAGES) {
   console.log(off.slice(off.indexOf('<title>'), off.indexOf('</head>')).replace(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g, (m, j) => `<script type="application/ld+json">${j.length > 160 ? j.slice(0, 160) + '…' : j}</script>`));
 }
 
+// ── Redesign: the league rank, the squad totals, the ways on, and what each page asks for early ──────────────
+for (const language of LANGUAGES) {
+  const path = publicPath(entityPath('player', 'raphinha-1496', language), language);
+  if (byPath.has(path)) {
+    const html = pageFile(path);
+    const file = data.readPlayer('raphinha-1496');
+    const spain = file.views.spain?.striker;
+    if (spain?.ranked) check(`${path}: the rank line also gives the league rank`, new RegExp(`sp-rankline">[^<]* · [^<]*\\b${spain.rank}\\b[^<]*La Liga`).test(html));
+    check(`${path}: links on to the category list and How it works`, mainOf(html).includes(`href="${publicPath(addressPath('', tabSlug('strikers', language)), language)}"`) && mainOf(html).includes(`href="${publicPath(infoPath('howItWorks', language), language)}"`));
+    check(`${path}: asks early for the heading font and the player page's code, not the club's`, /rel="preload" as="font"[^>]*barlow-condensed-latin-700/.test(html) && /rel="modulepreload"[^>]*PlayerPage-/.test(html) && !/ClubPage-/.test(html));
+  }
+  const clubPath = publicPath(entityPath('club', 'barcelona', language), language);
+  if (byPath.has(clubPath)) {
+    const html = pageFile(clubPath);
+    const goals = data.readPlayer('raphinha-1496')?.views.overall?.striker?.stats?.goals;
+    const item = [...mainOf(html).matchAll(/<li>[\s\S]*?<\/li>/g)].map(m => strip(m[0])).find(x => x.startsWith('Raphinha – ') && x.includes(';'));
+    check(`${clubPath}: the squad list states each ranked player's season totals`, !!item && item.includes(` ${goals}`), item ?? 'no line with totals');
+    check(`${clubPath}: links on to How it works and asks early for the club page's code`, mainOf(html).includes(`href="${publicPath(infoPath('howItWorks', language), language)}"`) && /rel="modulepreload"[^>]*ClubPage-/.test(html));
+  }
+  const home = pageFile(publicPath('/', language));
+  check(`${publicPath('/', language)}: the home page asks early for no other page's code`, !/(PlayerPage|ClubPage|ComparePage)-/.test(home));
+}
+
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }
 console.log('\nThe static content, head tags, sitemap and switch are right.');

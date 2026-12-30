@@ -92,7 +92,7 @@ function factsOf(fullHtml) {
   for (const m of main.matchAll(/<p class="sp-rankline">([\s\S]*?)<\/p>/g)) {
     const [sentence, ...rest] = plain(m[1]).split(/\.\s+/);
     add('rankline', sentence);
-    for (const n of rest.join('. ').match(/\d+[.,]\d/g) ?? []) add('score', n);
+    for (const n of rest.join('. ').match(/\d+[.,]\d+/g) ?? []) add('score', n);
   }
   // The club page's best players and squad: "Name – role, Top5 Score 63.2, No. 3 in Europe".
   for (const m of main.matchAll(/<li>(<a [^>]*>[^<]*<\/a> –[\s\S]*?)<\/li>/g)) {
@@ -101,7 +101,7 @@ function factsOf(fullHtml) {
     add('name', name);
     for (const piece of rest.split(/,\s+|;\s+/)) {
       if (/(No\.|N\.º)\s*\d+/.test(piece)) add('rankphrase', piece.replace(/^.*?((?:No\.|N\.º)\s*\d+.*)$/, '$1').replace(/\s*\(.*$/, '').trim());
-      for (const n of piece.replace(/\(.*?\)/g, '').replace(/(?:No\.|N\.º)\s*\d+/g, '').match(/\d+[.,]\d/g) ?? []) add('score', n);
+      for (const n of piece.replace(/\(.*?\)/g, '').replace(/(?:No\.|N\.º)\s*\d+/g, '').match(/\d+[.,]\d+/g) ?? []) add('score', n);
     }
   }
   // The club's own sentence in a competition's name etc. needs no check; names of clubs in squad headings do not exist.

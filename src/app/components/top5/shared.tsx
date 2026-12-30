@@ -38,22 +38,23 @@ export function LastUpdated({ time }: { time: Date | null }) {
   const { scores, loading } = useScores(); // re-renders when a newer file arrives
   const through = matchesThroughOf(scores);
   const checked = time ? formatDateTime(pageLanguage(), time) : DASH;
-  if (loading) {
-    // The answer will be two lines of about this width. Until it is there, the same two lines are laid out but not drawn
-    // (with today's date as a stand-in that nobody can see), so the box has its final size and nothing below it moves.
-    const now = new Date();
-    return (
-      <p aria-hidden="true" className="invisible text-xs text-gray-300">
-        <span className="block">{t('scores.includesUpTo', { date: formatWeekdayDateTime(pageLanguage(), now) })}</span>
-        <span className="block">{t('scores.updatedHourly', { time: formatDateTime(pageLanguage(), now) })}</span>
-      </p>
-    );
-  }
+  // The answer will be two lines of about this width. The same two lines are laid out but not drawn (with today's date as
+  // a stand-in that nobody can see): while loading, and under the single line shown when there is no scores file, so the
+  // box keeps its size and nothing below it moves.
+  const now = new Date();
+  const room = (
+    <p aria-hidden="true" className="invisible text-xs text-gray-300 [grid-area:1/1]">
+      <span className="block">{t('scores.includesUpTo', { date: formatWeekdayDateTime(pageLanguage(), now) })}</span>
+      <span className="block">{t('scores.updatedHourly', { time: formatDateTime(pageLanguage(), now) })}</span>
+    </p>
+  );
+  if (loading) return <div className="grid">{room}</div>;
   if (!through) {
     return (
-      <p className="text-xs text-gray-300">
-        {t('scores.lastUpdated', { time: checked })}
-      </p>
+      <div className="grid">
+        {room}
+        <p className="text-xs text-gray-300 [grid-area:1/1]">{t('scores.lastUpdated', { time: checked })}</p>
+      </div>
     );
   }
   return (

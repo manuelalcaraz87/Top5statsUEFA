@@ -63,3 +63,5 @@ export function decodeCompareIndex(json: unknown): { players: DecodedPlayer[]; c
 export function playerFits(entry: DecodedPlayer, category: CompareCategory, view: string): boolean;
 export function clubFits(entry: DecodedClub, view: string): boolean;
 export function rolesInView(entry: DecodedPlayer, view: string): string[];
+export type DuelLead = 'a' | 'b' | 'tie' | 'none';
+export function duelLead(values: (number | string | null)[], texts: string[], fewerIsBetter?: boolean): DuelLead;

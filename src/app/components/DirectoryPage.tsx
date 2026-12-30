@@ -6,8 +6,7 @@ import { entityPath } from '../data/addresses.mjs';
 import { clubsAlphabetical, playersByClub } from '../data/directory.mjs';
 import { loadClubsIndex, loadPlayersIndex, useLoaded } from '../services/playerData';
 import { t } from '../text/text.mjs';
-import { NoCurrentData } from './NoCurrentData';
-import { LoadError } from './player/PlayerPage';
+import { NoCurrentData, LoadError } from './NoCurrentData';
 
 const LINK = 'inline-flex min-h-[44px] min-w-[44px] items-center text-gray-100 underline-offset-2 hover:underline sm:min-h-0 sm:min-w-0';
 

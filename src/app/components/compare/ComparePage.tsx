@@ -9,12 +9,12 @@ import { useCompareDerived } from '../../services/compareData';
 import { loadClub, loadClubsIndex, loadPlayer, loadPlayersIndex, useLoaded } from '../../services/playerData';
 import { isV31, rulesVersionOfPageFile } from '../../services/scoresService';
 import { t } from '../../text/text.mjs';
-import { NoCurrentData } from '../NoCurrentData';
+import { LoadError, NoCurrentData } from '../NoCurrentData';
 import { CARD, viewName } from '../player/PageParts';
-import { LoadError } from '../player/PlayerPage';
 import { withAlpha } from '../top5/categoryColours';
 import { CATEGORIES, type CategoryId } from '../top5/top5Data';
 import { CompareChart } from './CompareChart';
+import { CompareDuel } from './CompareDuel';
 import { CompareHeader, CompareSpider, CompareTable, CopyLink, Legend, type Chosen } from './CompareParts';
 import { CompareSearch, type SearchEntry } from './CompareSearch';
 import { LineSample, seriesStyle } from './series';
@@ -104,7 +104,8 @@ export function ComparePage() {
   const mixed = mixedRules(chosen.map(c => c.file));
   const v31 = chosen.length > 0 && chosen.every(c => isV31(rulesVersionOfPageFile(c.file)));
   const cat = CATEGORIES[category as CategoryId];
-  const full = valid.length >= MAX_NAMES;
+
+  const drawn = useRef(false); // set below; every hook comes before the early return
 
   if (indexState === 'error' || failed) return <LoadError onRetry={() => setAttempt(a => a + 1)} />;
 
@@ -116,7 +117,14 @@ export function ComparePage() {
     'data-choice': button,
   });
 
-  const showComparison = chosen.length >= MIN_NAMES && !mixed;
+  // On a first load nothing that depends on the names is drawn until every file has been read: drawn one file at a time,
+  // the page would be rebuilt under the reader (two names are even laid out differently from four). Once a comparison is
+  // up, it stays while another name's file is read.
+  if (chosen.length < MIN_NAMES) drawn.current = false;
+  const ready = !pending || drawn.current;
+  const listed = ready ? valid : [];
+  const showComparison = ready && chosen.length >= MIN_NAMES && !mixed;
+  if (showComparison) drawn.current = true;
   const withData = chosen.filter(c => c.column.state !== 'none');
 
   return (
@@ -154,15 +162,15 @@ export function ComparePage() {
             entries={searchable}
             verified={source === 'derived'}
             exclude={names}
-            full={full}
+            full={listed.length >= MAX_NAMES}
             inputRef={searchInput}
             onPick={(addressName, name) => { setMessage(t('comparePage.chips.added', { name })); go({ category, view, names: [...valid, addressName] }); }}
           />
         </div>
 
-        {valid.length > 0 && (
+        {listed.length > 0 && (
           <ul aria-label={t('comparePage.chips.label')} className="mt-3 flex flex-wrap gap-2">
-            {valid.map((addressName, i) => (
+            {listed.map((addressName, i) => (
               <li key={addressName} className="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-[22px] border-2 bg-[#0b0c0e] pl-4 text-sm font-semibold text-white" style={{ borderColor: seriesStyle(i).colour }}>
                 <LineSample style={seriesStyle(i)} width={26} />
                 {nameOf(addressName)}
@@ -179,7 +187,7 @@ export function ComparePage() {
           </ul>
         )}
         <p role="status" className="sr-only">{message}</p>
-        {valid.length > 0 && <div className="mt-3"><CopyLink /></div>}
+        {listed.length > 0 && <div className="mt-3"><CopyLink /></div>}
         {/* Fewer than two names (and, when the address names some, not while they are still being read): three one-tap starts from the list itself (the top two, three and four of this category in this competition). */}
         {valid.length < MIN_NAMES && topList.length >= MIN_NAMES && (settled || names.length === 0) && (
           <div className="mt-4" data-compare-suggestions>
@@ -203,7 +211,7 @@ export function ComparePage() {
       </section>
 
       {/* With no names yet, the box also holds the room the suggestions and the prompt will take, so the footer does not move. */}
-      {(indexState === 'loading' || (pending && valid.length === 0 && names.length > 0)) && <div className={names.length === 0 ? 'min-h-[104px]' : undefined}><NoCurrentData loading /></div>}
+      {(indexState === 'loading' || (!ready && names.length > 0)) && <div className={names.length === 0 ? 'min-h-[104px]' : undefined}><NoCurrentData loading /></div>}
 
       {settled && valid.length < MIN_NAMES && <p className="text-sm text-gray-300" data-compare-prompt>{t('comparePage.prompt')}</p>}
 
@@ -216,8 +224,12 @@ export function ComparePage() {
           <CompareHeader chosen={chosen} category={category} view={view} />
           {withData.length > 0 ? (
             <>
-              <CompareSpider chosen={chosen} category={category} view={view} noun={cat.noun} />
-              <CompareTable chosen={chosen} category={category} view={view} v31={v31} />
+              {chosen.length === 2
+                ? <CompareDuel chosen={chosen} category={category} view={view} noun={cat.noun} v31={v31} />
+                : <>
+                  <CompareSpider chosen={chosen} category={category} view={view} noun={cat.noun} />
+                  <CompareTable chosen={chosen} category={category} view={view} v31={v31} />
+                </>}
               <section className={`${CARD} mb-4 min-w-0`} aria-labelledby="compare-chart-heading">
                 <h2 id="compare-chart-heading" className="text-display mb-3 t5-h2 text-white">{t('comparePage.chart.heading')}</h2>
                 <Legend chosen={withData} />
