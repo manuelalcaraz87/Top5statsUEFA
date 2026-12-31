@@ -964,6 +964,8 @@
     "perMatch": "Club scores are calculated per match.",
     "totals": "Season totals",
     "totalsClubs": "Season figures",
+    "matchesPlayed": { "one": "{count} match", "other": "{count} matches" },
+    "clubFigure": "{label}: {value}",
     "listNote": "Season totals. The score uses per-90 rates.",
     "listNoteClubs": "Season figures. Club scores are calculated per match.",
     "openPlayer": "Open player page",

@@ -1,11 +1,14 @@
 // The panel of the chosen podium entry: why the score is what it is (each part on 0 to 100, 50 typical), the season
 // totals, and the ways on. Every number is the entry's own, from the scores file.
 // Beside the stage (`compact`) it must be no taller than the stage, so it is packed tighter and leaves the season totals
-// to the list underneath, which shows the same ones. A competition's clubs have no such list, so their panel keeps them.
+// to the list underneath, which shows the same ones. A competition's clubs have no such list, but their figures are the
+// values "Why this score" shows, so beside the stage only matches played is added (under the score), and a line for any
+// figure that has no "Why" line. The league's name is left to the rank sentence there, to keep the panel short.
 import { Link } from 'react-router';
 import { compareLink } from '../../data/compare.mjs';
 import { leagueIdForList, listFromEntryKey } from '../../services/scoresService';
 import { whyValues } from '../../services/statText';
+import { whyStatKey } from '../../data/statsV31.mjs';
 import { EntityLink } from '../EntityLink';
 import { HowItWorksLink } from '../HowItWorksLink';
 import { LeagueBadge } from '../LeagueBadge';
@@ -34,19 +37,30 @@ export function HomePanel({ category, entries, index, compact }: { category: Cat
   const { columns, rows, v31 } = statColumns(category, entries);
   const values = entry.statKeys ? whyValues(category.id, ingredients, list, entry.statBlock) : undefined;
   const max = entry.statKeys ? entry.ingredientMax : undefined;
-  // A competition's clubs have no list under the stage: the panel is where their season totals are.
-  const totals = !compact || (club && league !== null);
+  // A competition's clubs beside the stage: "Why this score" already shows their figures (an older file has none to show).
+  const clubLine = compact && club && league !== null && values !== undefined;
+  const totals = !compact || (club && league !== null && !clubLine);
+  const whyKeys = new Set(ingredients.map(item => whyStatKey(item.key)));
+  const clubFacts: string[] = [];
+  let played: number | null = null;
+  if (clubLine) columns.forEach((column, i) => {
+    const value = rows[index][i];
+    if (column.key === 'matchesPlayed') played = typeof value === 'number' ? value : null;
+    else if (!whyKeys.has(column.key)) clubFacts.push(t('homeStage.clubFigure', { label: column.label, value: formatCell(category.id, column, value, v31) }));
+  });
   const adjusted = typeof entry.clAdjustment === 'number';
   const kind = club ? 'club' : 'player';
   return (
-    <div data-home-panel data-rank={rank} className={compact ? 't5-panel t5-panel-compact' : 't5-panel'} aria-label={t('homeStage.panelLabel', { name: entry.name })} role="group">
+    <div data-home-panel data-rank={rank} className={clubLine ? 't5-panel t5-panel-compact t5-panel-clubs' : compact ? 't5-panel t5-panel-compact' : 't5-panel'} aria-label={t('homeStage.panelLabel', { name: entry.name })} role="group">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="break-words text-2xl font-semibold leading-tight text-[#f1f5f9]" data-panel-name>{entry.name}</h2>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-[#a9b5c6]">
-            {entry.club !== entry.name && <EntityLink kind="club" addressName={entry.clubAddressName} className="min-w-0 break-words">{entry.club}</EntityLink>}
-            <LeagueBadge league={entry.league} />
-          </p>
+          {!clubLine && (
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-[#a9b5c6]">
+              {entry.club !== entry.name && <EntityLink kind="club" addressName={entry.clubAddressName} className="min-w-0 break-words">{entry.club}</EntityLink>}
+              <LeagueBadge league={entry.league} />
+            </p>
+          )}
           <p className="text-sm text-[#a9b5c6]">
             {rankSentence}
           </p>
@@ -58,6 +72,7 @@ export function HomePanel({ category, entries, index, compact }: { category: Cat
         <div className="shrink-0 text-right">
           <div className="text-display text-[52px] leading-[0.9] text-[#f4c95d]" data-panel-score>{formatScore(entry.top5Score)}</div>
           <div className="mt-1 text-xs text-[#a9b5c6]">{t('common.topScore')}</div>
+          {played !== null && <div className="mt-1 text-xs text-[#c3cedb]" data-panel-played>{t('homeStage.matchesPlayed', { count: played })}</div>}
         </div>
       </div>
 
@@ -97,6 +112,7 @@ export function HomePanel({ category, entries, index, compact }: { category: Cat
           </dl>
         </>
       )}
+      {clubFacts.length > 0 && <p className="mt-2 text-[13px] text-[#c3cedb]" data-panel-club-line>{clubFacts.join(' · ')}</p>}
       {club
         ? <p className={`text-xs text-[#a9b5c6] ${compact ? 'mt-2' : 'mt-3'}`}>{t('homeStage.perMatch')}</p>
         : v31 && <PerNinetyNote />}

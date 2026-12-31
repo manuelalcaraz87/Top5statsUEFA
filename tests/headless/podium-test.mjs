@@ -83,6 +83,49 @@ const read = page => page.eval(`(() => {
   };
 })()`);
 
+// Beside the stage: every one of the five panels, not only the first, is no taller than the stage, and none opens a gap
+// of 40 px or more between the category buttons and the tallest block.
+async function fits(page, tag) {
+  const worst = { panel: 0, stage: 0, gap: 0 };
+  for (const rank of [1, 2, 3, 4, 5]) {
+    await click(page, `[data-podium-block][data-rank="${rank}"]`);
+    await page.settle(150);
+    const fit = await page.eval(`(() => {
+      const stage = document.querySelector('[data-stage]').getBoundingClientRect();
+      const side = document.querySelector('.t5-side'), box = side.getBoundingClientRect(), css = getComputedStyle(side);
+      const panel = document.querySelector('[data-home-panel]').getBoundingClientRect().height
+        + ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'].reduce((sum, k) => sum + parseFloat(css[k]), 0);
+      const buttons = Math.max(...[...document.querySelectorAll('[data-category-key]')].map(b => b.getBoundingClientRect().bottom));
+      const tallest = Math.min(...[...document.querySelectorAll('[data-podium-block]')].map(b => b.getBoundingClientRect().top));
+      return { beside: Math.abs(box.top - stage.top) < 1 && box.left >= stage.right, panel, stage: stage.height, gap: tallest - buttons };
+    })()`);
+    check(fit.beside, `${tag} #${rank}: the panel is beside the stage`);
+    check(fit.panel <= fit.stage + 0.5, `${tag} #${rank}: the panel is no taller than the stage`, `${Math.round(fit.panel)} against ${Math.round(fit.stage)}`);
+    check(fit.gap >= 0 && fit.gap < 40, `${tag} #${rank}: under 40 px empty above the tallest block`, String(Math.round(fit.gap)));
+    for (const k of Object.keys(worst)) worst[k] = Math.max(worst[k], Math.round(fit[k]));
+  }
+  await click(page, '[data-podium-block][data-rank="1"]');
+  await page.settle(150);
+  return worst;
+}
+
+// A competition's club in the panel: its score, Compare and every season figure. Beside the stage the figures are the
+// "Why this score" values plus one line; elsewhere they also have the "Season figures" box.
+async function clubPanel(page, tag, e, language, beside) {
+  const p = (await read(page)).panel;
+  const figure = key => formatStatValue(key, e.stats[key], t(`statsV31.clubs.${key}`, {}, language), (n, d) => formatFixed(language, n, d));
+  check(p.name === e.name && p.score === formatOneDecimal(language, e.score) && p.links.some(h => h.includes(e.addressName)), `${tag}: chosen, the panel has the club's score and Compare`, JSON.stringify([p.name, p.score]));
+  for (const key of cardStatKeys('club', e.stats)) if (key !== 'matchesPlayed') check(p.text.includes(figure(key)), `${tag}: ${key}`, figure(key));
+  const [line, played] = await page.eval(`['[data-panel-club-line]', '[data-panel-played]'].map(s => document.querySelector(s)?.textContent ?? null)`);
+  if (beside) {
+    same(p.stats, [], `${tag}: no season figures box`);
+    same(played, t('homeStage.matchesPlayed', { count: e.stats.matchesPlayed }, language), `${tag}: matches played, in one line`);
+  } else {
+    same(p.stats, cardStatKeys('club', e.stats).map(key => [key, figure(key)]), `${tag}: season figures`);
+    same([line, played], [null, null], `${tag}: no extra line`);
+  }
+}
+
 for (const language of ['en', 'es']) {
   const home = language === 'es' ? '/es/' : '/';
   const num = (n) => formatOneDecimal(language, n);
@@ -143,27 +186,7 @@ for (const language of ['en', 'es']) {
       });
       same(got.top, id === 'clubs' ? [] : [{ open: false, rows: Math.min(20, all.length) }], `${tag}: the closed top 20`);
       same(got.these, t('compare.these', { number: 4 }, language), `${tag}: Compare the top 4`);
-      if (beside) {
-        // Every one of the five panels, not only the first: none may be taller than the stage or open a gap over the blocks.
-        for (const rank of [1, 2, 3, 4, 5]) {
-          await click(page, `[data-podium-block][data-rank="${rank}"]`);
-          await page.settle(150);
-          const fit = await page.eval(`(() => {
-            const stage = document.querySelector('[data-stage]').getBoundingClientRect();
-            const side = document.querySelector('.t5-side'), box = side.getBoundingClientRect(), css = getComputedStyle(side);
-            const panel = document.querySelector('[data-home-panel]').getBoundingClientRect().height
-              + ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'].reduce((sum, k) => sum + parseFloat(css[k]), 0);
-            const buttons = Math.max(...[...document.querySelectorAll('[data-category-key]')].map(b => b.getBoundingClientRect().bottom));
-            const tallest = Math.min(...[...document.querySelectorAll('[data-podium-block]')].map(b => b.getBoundingClientRect().top));
-            return { beside: Math.abs(box.top - stage.top) < 1 && box.left >= stage.right, panel, stage: stage.height, gap: tallest - buttons };
-          })()`);
-          check(fit.beside, `${tag} #${rank}: the panel is beside the stage`);
-          check(fit.panel <= fit.stage + 0.5, `${tag} #${rank}: the panel is no taller than the stage`, `${Math.round(fit.panel)} against ${Math.round(fit.stage)}`);
-          check(fit.gap >= 0 && fit.gap < 40, `${tag} #${rank}: under 40 px empty above the tallest block`, String(Math.round(fit.gap)));
-        }
-        await click(page, '[data-podium-block][data-rank="1"]');
-        await page.settle(150);
-      }
+      if (beside) await fits(page, tag);
       check(!got.scrollsSideways, `${tag}: the page does not scroll sideways`);
       if (phone) same(got.small, [], `${tag}: tap areas of 44 px`);
 
@@ -244,8 +267,7 @@ for (const c of LEAGUE_PAGES) for (const language of ['en', 'es']) for (const wi
     for (const e of five) {
       await page.eval(`document.querySelector('[data-podium-block][data-rank="${e.rank}"]').click()`);
       await page.settle(150);
-      const p = (await read(page)).panel;
-      check(p.name === e.name && p.score === num(e.score) && p.stats.length === 6 && p.stats.every(([, v]) => v) && p.links.some(h => h.includes('=' + e.addressName) || h.includes(e.addressName)), `${tag} #${e.rank}: chosen, the panel has the club's score, six season figures and Compare`, JSON.stringify([p.name, p.score, p.stats]));
+      await clubPanel(page, `${tag} #${e.rank}`, e, language, width >= 1024);
     }
   }
   check(!got.scrollsSideways, `${tag}: the page does not scroll sideways`);
@@ -256,6 +278,24 @@ for (const c of LEAGUE_PAGES) for (const language of ['en', 'es']) for (const wi
   // No live server runs for this test, so requests to it fail; anything else is an error.
   const errors = page.consoleErrors.filter(x => !/Football Data|VITE_API|ERR_CONNECTION_REFUSED|matches|matchdays|standings|strength/i.test(x));
   check(errors.length === 0, `${tag}: no console errors`, errors.join(' | ').slice(0, 300));
+  await page.close();
+}
+
+// The six clubs pages beside the stage, in both languages: the home page's two rules.
+const CLUB_PAGES = [['la-liga', 'spain'], ['premier-league', 'england'], ['serie-a', 'italy'], ['bundesliga', 'germany'], ['ligue-1', 'france'], ['champions-league', 'champions-league']];
+for (const [slug, view] of CLUB_PAGES) for (const language of ['en', 'es']) for (const width of [1024, 1280, 1440]) {
+  const path = language === 'es' ? `/es/${slug}/clubes/` : `/${slug}/clubs/`;
+  const page = await openPage(chrome.port, { width, language: language === 'es' ? 'es-MX' : 'en-US' });
+  await page.goto(site.url + path);
+  await page.waitFor(`!!document.querySelector('[data-home-panel]')`, 'the panel');
+  await page.settle(900);
+  const worst = await fits(page, `${path} ${width}`);
+  console.log(`${path} ${width}: panel ${worst.panel}, stage ${worst.stage}, above the tallest block ${worst.gap}`);
+  for (const e of [...scores.categories.club[view]].sort((a, b) => a.rank - b.rank).slice(0, 5)) {
+    await click(page, `[data-podium-block][data-rank="${e.rank}"]`);
+    await page.settle(150);
+    await clubPanel(page, `${path} ${width} #${e.rank}`, e, language, true);
+  }
   await page.close();
 }
 

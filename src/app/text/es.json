@@ -983,6 +983,8 @@
     "perMatch": "Las calificaciones de los clubes se calculan por partido.",
     "totals": "Totales de la temporada",
     "totalsClubs": "Cifras de la temporada",
+    "matchesPlayed": { "one": "{count} partido", "other": "{count} partidos" },
+    "clubFigure": "{label}: {value}",
     "listNote": "Totales de la temporada. La calificación usa promedios por 90 minutos.",
     "listNoteClubs": "Cifras de la temporada. Las calificaciones de los clubes se calculan por partido.",
     "openPlayer": "Abrir la ficha del jugador",
