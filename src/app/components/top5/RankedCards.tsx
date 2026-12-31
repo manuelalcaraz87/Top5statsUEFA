@@ -38,7 +38,7 @@ function useFitsOnScreen() {
   return { ref, fits };
 }
 
-export const COMPARE_LINK = 't5-btn !px-3 !text-xs sm:!min-h-8';
+export const COMPARE_LINK = 't5-btn !px-3 !text-xs md:!min-h-8';
 
 /** `compareView` is the competition being listed ("overall" or a league's view); the Compare links open the compare page on it. */
 export function RankedCards({ category, entries, lastFiveLabel = t('clubExtras.lastFiveLeague'), compareView = 'overall' }: { category: Category; entries: Top5Entry[]; lastFiveLabel?: string; compareView?: string }) {

@@ -82,6 +82,7 @@ jobs:
           node tests/compare-test.mjs
           node tests/compare-files-test.mjs
           node tests/club-codes-test.mjs
+          node tests/movers-test.mjs
 
       - name: Preserve custom domain
         run: |

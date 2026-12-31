@@ -56,8 +56,6 @@
       "players": "The {count} best {category} {inCompetition}, ranked by Top5 Score, a number from 0 to 100. Open a name for stats and what the score is made of."
     },
     "list": {
-      "leaders": "Leading {category}",
-      "seeAll": "See the full list of {category}",
       "otherLists": "Other lists",
       "otherCompetitions": "Other competitions",
       "allEurope": "All of Europe"
@@ -395,7 +393,6 @@
     "saves": "Saves"
   },
   "topTab": {
-    "currentLeaders": "Current leaders",
     "bestInEurope": "The best in Europe right now",
     "leadersBlurb": "Leaders by Top5 Score across the five leagues and the Champions League."
   },
@@ -739,7 +736,9 @@
       "unscored": {
         "one": "{count} more has played this season but not enough to be scored.",
         "other": "{count} more have played this season but not enough to be scored."
-      }
+      },
+      "showAll": "Show all {count} players",
+      "showFirst": "Show the first {count} only"
     },
     "matches": {
       "competition": "Competition",
@@ -965,11 +964,41 @@
     "perMatch": "Club scores are calculated per match.",
     "totals": "Season totals",
     "totalsClubs": "Season figures",
+    "matchesPlayed": { "one": "{count} match", "other": "{count} matches" },
+    "clubFigure": "{label}: {value}",
     "listNote": "Season totals. The score uses per-90 rates.",
     "listNoteClubs": "Season figures. Club scores are calculated per match.",
     "openPlayer": "Open player page",
     "openClub": "Open club page",
     "categoryPage": "See the {category} page",
+    "categoryPages": "Category pages",
     "panelLabel": "About {name}"
+  },
+  "leaguePage": {
+    "title": {
+      "la-liga": "The best in La Liga right now",
+      "epl": "The best in the Premier League right now",
+      "serie-a": "The best in Serie A right now",
+      "bundesliga": "The best in the Bundesliga right now",
+      "ligue-1": "The best in Ligue 1 right now",
+      "ucl": "The best in the Champions League right now"
+    },
+    "fewMatches": "“Few matches” marks a club with fewer than 8 Champions League matches this season, and its players."
+  },
+  "race": {
+    "heading": "The season race",
+    "note": "Top5 Score over the season for the current top five {category}.",
+    "tableCaption": "Top5 Score by date for the current top five {category}",
+    "date": "Date",
+    "notRanked": "Not ranked",
+    "loadError": "The season lines could not be loaded."
+  },
+  "movers": {
+    "heading": "Movers",
+    "note": "Biggest moves in the top 20 after the latest round (matches {from} to {to}). Only those who played are shown.",
+    "noteDay": "Biggest moves in the top 20 after the latest round (matches of {date}). Only those who played are shown.",
+    "rises": "Up",
+    "falls": "Down",
+    "from": "from number {before} to number {rank}"
   }
 }

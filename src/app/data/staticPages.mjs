@@ -5,7 +5,7 @@
 // data, words from the wording file.
 
 import { t, tryText, hasText } from '../text/text.mjs';
-import { formatDate, formatFixed, formatGrouped, formatNumber, formatOneDecimal, formatWeightNumber } from '../text/format.mjs';
+import { formatDate, formatDayMonth, formatDayMonthUtc, formatFixed, formatGrouped, formatNumber, formatOneDecimal, formatWeightNumber } from '../text/format.mjs';
 import {
   INFO_PAGES, LANGUAGES, LEAGUE_ADDRESSES, SITE_URL, TAB_ADDRESSES, addressPath, entityPageInfo, entityPath, infoPageInfo, infoPath, pageInfo, publicPath, tabSlug,
 } from './addresses.mjs';
@@ -18,6 +18,8 @@ import { clubsAlphabetical, playersByClub } from './directory.mjs';
 import { TOP_LIST, TOP_N, topListView } from './listSize.mjs';
 import { TOP_CLUBS, clubsView } from './clubTable.mjs';
 import { STAGE_CATEGORIES } from './podium.mjs';
+import { RACE_TOP, raceHistory, raceRows } from './leagueExtras.mjs';
+import { deriveMovers, moversNote } from './movers.mjs';
 
 // How many entries a list page holds is what the app shows when the page is first opened: TOP_N (src/app/data/listSize.mjs, the
 // number top5Data.ts reads), and TOP_CLUBS (clubTable.mjs) for the clubs of a competition.
@@ -263,41 +265,89 @@ function clubsTableHtml(ctx, language, rows, caption) {
 }
 
 /**
- * The home page as the app shows it: for each category of the stage its top five with the season stats of the cards, what
- * the leader's score is made of, the closed top 20 (players) and the way to the category's page.
+ * One category of the stage as the app shows it: its top five with the season stats of the cards, what the leader's score
+ * is made of and the closed top 20 (players). On a competition's page the list also gives, for each of the five, the
+ * opponents faced, the streak badge and (clubs) the last five results, as the app's rows do.
  */
-function homeSections(ctx, language) {
+function stageSection(ctx, language, tabId, { league, view, page }) {
   const v31 = isV31(ctx.scores);
-  return STAGE_CATEGORIES.map(tabId => {
-    const rows = fileOrderList(ctx, tabId, 'overall', TOP_N);
-    if (rows.length === 0) return '';
-    const isClub = tabId === 'clubs';
-    const label = text(language, `categories.${tabId}.label`);
-    const title = text(language, 'categoryView.title', { category: label });
-    // A competition's clubs and the home page's clubs label the older five numbers differently.
-    const { labels, cells } = !v31 && isClub
-      ? { labels: CLUB_STAT_KEYS.map(k => text(language, `stats.clubsHome.${k}`)), cells: statTable(ctx, language, tabId, rows).cells }
-      : statTable(ctx, language, tabId, rows);
-    const head = [text(language, 'static.table.rank'), text(language, isClub ? 'static.table.club' : 'static.table.player'), ...(isClub ? [] : [text(language, 'static.table.club')]), text(language, 'common.topScore'), ...labels];
-    const body = rows.map((e, i) => {
-      const page = e.addressName ? link(publicPath(entityPath(isClub ? 'club' : 'player', e.addressName, language), language), e.name) : esc(e.name);
-      const clubAddress = isClub ? null : ctx.clubByName.get(e.club);
-      const club = isClub ? '' : `<td>${clubAddress ? link(publicPath(entityPath('club', clubAddress, language), language), e.club) : esc(e.club)}</td>`;
-      const few = e.fewMatches === true ? ` <span class="sp-few">${esc(text(language, 'fewMatches.mark'))}</span>` : '';
-      return `<tr>${rankCell(e.rank)}<th scope="row">${page}</th>${club}<td class="sp-score">${score(language, e.score)}${few}</td>${cells[i].map(c => `<td class="sp-num">${esc(c)}</td>`).join('')}</tr>`;
-    });
-    const table = `<div class="sp-scroll"><table class="sp-table"><caption>${esc(title)}</caption><thead><tr>${head.map(h => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody></table></div>`;
-    const note = text(language, isClub ? 'homeStage.listNoteClubs' : 'homeStage.listNote');
-    const why = ingredientTable(language, rows[0].ingredients, 'overall', `${text(language, 'homeStage.why')}: ${rows[0].name}`);
-    let closed = '';
-    if (!isClub) {
-      const all = fileOrderList(ctx, tabId, 'overall', TOP_LIST);
-      const view = topListView(all.length, false);
-      if (view.button) closed = closedDisclosure(text(language, view.labelKey, { count: view.labelCount }), 'top-list', topListTable(ctx, language, tabId, all, text(language, 'topList.caption', { category: label, count: all.length })));
-    }
-    const more = link(publicPath(addressPath('', tabSlug(tabId, language)), language), text(language, 'homeStage.categoryPage', { category: lower(language, label) }));
-    return `<section><h2>${esc(title)}</h2><p>${esc(note)}</p>${table}${why}${closed}<p>${more}</p></section>`;
-  }).join('\n');
+  const rows = fileOrderList(ctx, tabId, view, TOP_N);
+  if (rows.length === 0) return '';
+  const isClub = tabId === 'clubs';
+  const label = text(language, `categories.${tabId}.label`);
+  const title = text(language, 'categoryView.title', { category: label });
+  // A competition's clubs and the home page's clubs label the older five numbers differently.
+  const { labels, cells } = !v31 && isClub && !league
+    ? { labels: CLUB_STAT_KEYS.map(k => text(language, `stats.clubsHome.${k}`)), cells: statTable(ctx, language, tabId, rows).cells }
+    : statTable(ctx, language, tabId, rows);
+  const lastFive = league && isClub ? text(language, league.code === 'ucl' ? 'clubExtras.lastFiveChampions' : 'clubExtras.lastFiveLeague') : null;
+  const extra = league ? [text(language, 'common.opponentsFaced'), ...(lastFive ? [lastFive] : [])] : [];
+  const head = [text(language, 'static.table.rank'), text(language, isClub ? 'static.table.club' : 'static.table.player'), ...(isClub ? [] : [text(language, 'static.table.club')]), text(language, 'common.topScore'), ...labels, ...extra];
+  const body = rows.map((e, i) => {
+    const page = e.addressName ? link(publicPath(entityPath(isClub ? 'club' : 'player', e.addressName, language), language), e.name) : esc(e.name);
+    const clubAddress = isClub ? null : ctx.clubByName.get(e.club);
+    const club = isClub ? '' : `<td>${clubAddress ? link(publicPath(entityPath('club', clubAddress, language), language), e.club) : esc(e.club)}</td>`;
+    const few = e.fewMatches === true ? ` <span class="sp-few">${esc(text(language, 'fewMatches.mark'))}</span>` : '';
+    const badge = league ? badgeLine(language, e, view).replace(/^<p/, '<span').replace(/<\/p>$/, '</span>') : '';
+    const results = e.form?.map(r => (hasText(`form.${r}`, language) ? text(language, `form.${r}`) : r)).join(' ') ?? '–';
+    const more = league ? `<td>${esc(opponentsWord(language, e))}</td>${lastFive ? `<td>${esc(results)}</td>` : ''}` : '';
+    return `<tr>${rankCell(e.rank)}<th scope="row">${page}${badge ? ` ${badge}` : ''}</th>${club}<td class="sp-score">${score(language, e.score)}${few}</td>${cells[i].map(c => `<td class="sp-num">${esc(c)}</td>`).join('')}${more}</tr>`;
+  });
+  const table = `<div class="sp-scroll"><table class="sp-table"><caption>${esc(title)}</caption><thead><tr>${head.map(h => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody></table></div>`;
+  const note = text(language, isClub ? 'homeStage.listNoteClubs' : 'homeStage.listNote');
+  const why = ingredientTable(language, rows[0].ingredients, view, `${text(language, 'homeStage.why')}: ${rows[0].name}`);
+  let closed = '';
+  if (!isClub) {
+    const all = fileOrderList(ctx, tabId, view, TOP_LIST);
+    const shown = topListView(all.length, false);
+    if (shown.button) closed = closedDisclosure(text(language, shown.labelKey, { count: shown.labelCount }), 'top-list', topListTable(ctx, language, tabId, all, text(language, 'topList.caption', { category: label, count: all.length })));
+  }
+  const slug = league?.slug ?? '';
+  const more = page ? '' : `<p>${link(publicPath(addressPath(slug, tabSlug(tabId, language)), language), text(language, 'homeStage.categoryPage', { category: lower(language, label) }))}</p>`;
+  return `<section><h2>${esc(title)}</h2><p>${esc(note)}</p>${table}${why}${closed}${more}</section>`;
+}
+
+/** The home page as the app shows it: each category of the stage in turn. */
+const homeSections = (ctx, language) => STAGE_CATEGORIES.map(tabId => stageSection(ctx, language, tabId, { league: null, view: 'overall', page: false })).join('\n');
+
+// ── A competition's club table, season race and movers ─────────────────────────────────────────
+
+/** Every club of the competition: the first five by Top5 Score, then all of them in a closed table, as the app. */
+function clubTableSection(ctx, language, league, view) {
+  const all = fileOrderList(ctx, 'clubs', view, Infinity);
+  if (all.length === 0) return '';
+  const title = text(language, 'categoryView.leagueTable', { league: leagueName(language, league.code) });
+  const v = clubsView(all.length, false);
+  const rest = v.button ? closedDisclosure(text(language, v.labelKey, { count: all.length }), 'clubs-table', clubsTableHtml(ctx, language, all, title)) : '';
+  return `<section><h2>${esc(title)}</h2>${clubsTableHtml(ctx, language, all.slice(0, TOP_CLUBS), title)}${rest}</section>`;
+}
+
+/** The season race as its table: a row per day, a column for each of the current top five. */
+function raceSection(ctx, language, tabId, view) {
+  const category = CATEGORY_OF_TAB_ID[tabId];
+  const rows = listOf(ctx, tabId, view).slice(0, RACE_TOP);
+  if (rows.length === 0) return '';
+  const read = tabId === 'clubs' ? ctx.readClub : ctx.readPlayer;
+  const histories = rows.map(e => (e.addressName ? raceHistory(read(e.addressName), category, view) : []));
+  const noun = lower(language, text(language, `categories.${tabId}.label`));
+  const body = raceRows(histories).map(row => `<tr><th scope="row">${esc(formatDayMonthUtc(language, Date.parse(`${row.day}T00:00:00Z`)))}</th>${row.scores.map(v => `<td class="sp-num">${esc(v === null ? text(language, 'race.notRanked') : score(language, v))}</td>`).join('')}</tr>`);
+  const head = [text(language, 'race.date'), ...rows.map(e => e.name)].map(h => `<th scope="col">${esc(h)}</th>`).join('');
+  return `<section><h2>${esc(text(language, 'race.heading'))}</h2><p>${esc(text(language, 'race.note', { category: noun }))}</p><div class="sp-scroll"><table class="sp-table"><caption>${esc(text(language, 'race.tableCaption', { category: noun }))}</caption><thead><tr>${head}</tr></thead><tbody>${body.join('')}</tbody></table></div></section>`;
+}
+
+/** The movers, or nothing at all. */
+function moversSection(ctx, language, tabId, view) {
+  ctx.movers ??= deriveMovers(ctx);
+  const round = ctx.movers.views[view];
+  const movers = round?.categories[CATEGORY_OF_TAB_ID[tabId]];
+  if (!movers) return '';
+  const isClub = tabId === 'clubs';
+  const side = (rows, key) => (rows.length ? `<h3>${esc(text(language, key))}</h3><ul>${rows.map(entry => {
+    const name = link(publicPath(entityPath(isClub ? 'club' : 'player', entry.addressName, language), language), entry.name);
+    return `<li>${name}${isClub ? '' : ` (${esc(entry.club)})`}: ${esc(text(language, 'movers.from', { before: entry.before, rank: entry.rank }))}</li>`;
+  }).join('')}</ul>` : '');
+  const note = moversNote(language, round, (key, values) => text(language, key, values));
+  return `<section><h2>${esc(text(language, 'movers.heading'))}</h2><p>${esc(note)}</p>${side(movers.rises, 'movers.rises')}${side(movers.falls, 'movers.falls')}</section>`;
 }
 
 function listLinks(language, league, tabId) {
@@ -319,36 +369,40 @@ function listPage(ctx, language, league, tabId) {
   const path = addressPath(leagueSlug, tabSlug(tabId, language));
   const info = pageInfo(league, TAB_ADDRESSES.find(tab => tab.id === tabId), language);
   let h1;
-  let heading = null; // a competition's tab has the competition's name as h1 and the list's title as h2, as the app
   let intro;
   let content;
-  if (tabId === 'top5') {
-    // The headings are the app's own: its home page's heading, or the competition's name.
-    h1 = league ? name : text(language, 'topTab.bestInEurope');
-    intro = league ? text(language, 'static.intro.league', { league: name }) : text(language, 'static.intro.home');
-    content = !league ? homeSections(ctx, language) : CATEGORY_TABS.map(id => {
-      const rows = listOf(ctx, id, view).slice(0, 1); // one leader per category, as the app's leader cards
-      if (rows.length === 0) return '';
-      const label = text(language, `categories.${id}.label`);
-      const all = link(publicPath(addressPath(leagueSlug, tabSlug(id, language)), language), text(language, 'static.list.seeAll', { category: lower(language, label) }));
-      return `<section><h2>${esc(text(language, 'static.list.leaders', { category: label }))}</h2>${rankTable(ctx, language, id, rows, text(language, 'static.list.leaders', { category: label }), { withRank: false })}<p>${all}</p></section>`;
-    }).join('\n');
+  if (league) {
+    // A competition's pages: the same title card on each, then what the app shows under it on first load.
+    h1 = text(language, `leaguePage.title.${league.code}`);
+    const shown = tabId === 'top5' ? STAGE_CATEGORIES[0] : tabId;
+    const count = listOf(ctx, shown, view).slice(0, TOP_N).length;
+    intro = tabId === 'top5' ? text(language, 'static.intro.league', { league: name })
+      : tabId === 'clubs' ? text(language, 'static.intro.clubs', { count, inCompetition: where })
+        : text(language, 'static.intro.players', { count, category: lower(language, text(language, `categories.${tabId}.label`)), inCompetition: where });
+    const options = { league, view, page: tabId !== 'top5' };
+    const marked = league.code === 'ucl' && STAGE_CATEGORIES.some(id => fileOrderList(ctx, id, view, TOP_LIST).some(e => e.fewMatches === true));
+    content = [
+      marked ? `<p>${esc(text(language, 'leaguePage.fewMatches'))}</p>` : '',
+      tabId === 'top5' ? STAGE_CATEGORIES.map(id => stageSection(ctx, language, id, options)).join('\n') : stageSection(ctx, language, tabId, options),
+      tabId === 'top5' || tabId === 'clubs' ? clubTableSection(ctx, language, league, view) : '',
+      raceSection(ctx, language, shown, view),
+      moversSection(ctx, language, shown, view),
+    ].filter(Boolean).join('\n') || `<p>${esc(text(language, 'common.noCurrentData'))}</p>`;
+  } else if (tabId === 'top5') {
+    // The heading is the app's own home page heading.
+    h1 = text(language, 'topTab.bestInEurope');
+    intro = text(language, 'static.intro.home');
+    content = homeSections(ctx, language);
   } else {
     const label = text(language, `categories.${tabId}.label`);
-    const rows = listOf(ctx, tabId, view).slice(0, tabId === 'clubs' && league ? TOP_CLUBS : TOP_N);
-    const title = text(language, 'categoryView.title', { category: label });
-    h1 = league ? name : title;
-    heading = league ? (tabId === 'clubs' ? text(language, 'categoryView.leagueTable', { league: name }) : title) : null;
+    const rows = listOf(ctx, tabId, view).slice(0, TOP_N);
+    h1 = text(language, 'categoryView.title', { category: label });
     intro = tabId === 'clubs'
       ? text(language, 'static.intro.clubs', { count: rows.length, inCompetition: where })
       : text(language, 'static.intro.players', { count: rows.length, category: lower(language, label), inCompetition: where });
-    content = rows.length ? rankTable(ctx, language, tabId, rows, heading ?? h1) : `<p>${esc(text(language, 'common.noCurrentData'))}</p>`;
-    // Under the five rows, the app's closed table: a player list's top 20, a competition's every club. Same entries, same order, closed.
-    if (tabId === 'clubs' && league) {
-      const all = fileOrderList(ctx, tabId, view, Infinity);
-      const v = clubsView(all.length, false);
-      if (v.button) content += `\n${closedDisclosure(text(language, v.labelKey, { count: all.length }), 'clubs-table', clubsTableHtml(ctx, language, all, heading ?? h1))}`;
-    } else if (tabId !== 'clubs') {
+    content = rows.length ? rankTable(ctx, language, tabId, rows, h1) : `<p>${esc(text(language, 'common.noCurrentData'))}</p>`;
+    // Under the five rows, the app's closed table of the top 20.
+    if (tabId !== 'clubs') {
       const all = fileOrderList(ctx, tabId, view, TOP_LIST);
       const v = topListView(all.length, false);
       if (v.button) content += `\n${closedDisclosure(text(language, v.labelKey, { count: v.labelCount }), 'top-list', topListTable(ctx, language, tabId, all, text(language, 'topList.caption', { category: label, count: all.length })))}`;
@@ -360,7 +414,7 @@ function listPage(ctx, language, league, tabId) {
   return {
     id: `list:${leagueSlug}:${tabId}`, kind: 'list', language, path: publicPath(path, language), innerPath: path,
     h1, title: info.title, description: info.description, canonical: info.canonical, alternates: info.alternates,
-    main: `<h1>${esc(h1)}</h1>\n${heading ? `<h2>${esc(heading)}</h2>\n` : ''}<p class="sp-lead">${esc(intro)}</p>\n${content}\n${listLinks(language, league, tabId)}`,
+    main: `<h1>${esc(h1)}</h1>\n<p class="sp-lead">${esc(intro)}</p>\n${content}\n${listLinks(language, league, tabId)}`,
     crumbs, entity: league || tabId !== 'top5' ? null : { type: 'WebSite', name: SITE_NAME, url: info.canonical },
     indexable: true,
   };

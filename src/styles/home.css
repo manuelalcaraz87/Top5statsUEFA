@@ -16,6 +16,14 @@
   @media (min-width: 768px) and (max-width: 1023.98px) { .t5-side { min-height: 760px; } }
   @media (min-width: 1024px) { .t5-stage-empty { min-height: 420px; } }
 
+  /* A competition's clubs: their scores can sit well under 90 and their panel is short, so the podium may stop just above
+     the 90 line, whose label then goes under it. */
+  @media (min-width: 1024px) {
+    [data-clubs-row] .t5-side { padding-block: 10px 6px; }
+    [data-clubs-row] .t5-podium { min-height: calc(var(--floor) + 224px); }
+    [data-clubs-row] .t5-podium-line[data-podium-line='90'] > span { bottom: auto; top: 3px; }
+  }
+
   /* The blocks. --floor is the room under the blocks (the near side of the pitch). */
   .t5-podium { --floor: 40px; position: relative; height: 480px; }
   /* Beside the panel the podium is as tall as its tallest column (never lower than the 90 line with its label). */
@@ -96,6 +104,7 @@
 .t5-why > ul { display: flex; flex-direction: column; gap: 8px; }
 .t5-panel-compact .t5-why > ul > li { display: grid; grid-template-columns: auto minmax(60px, 1fr) auto; column-gap: 8px; align-items: center; }
 .t5-panel-compact .t5-why > ul { gap: 5px; }
+.t5-panel-clubs .t5-why > ul { gap: 0; }
 .t5-panel-compact .t5-why li > div:first-child, .t5-panel-compact .t5-why li > div:first-child > span:first-child { display: contents; }
 .t5-panel-compact .t5-why li > div:first-child > span:first-child > span:first-child { grid-area: 1 / 1 / 2 / 3; }
 .t5-panel-compact .t5-why li > div:first-child > span:first-child > span:last-child { grid-area: 2 / 1; }

@@ -8,7 +8,7 @@ import { loadClubsIndex, loadPlayersIndex, useLoaded } from '../services/playerD
 import { t } from '../text/text.mjs';
 import { NoCurrentData, LoadError } from './NoCurrentData';
 
-const LINK = 'inline-flex min-h-[44px] min-w-[44px] items-center text-gray-100 underline-offset-2 hover:underline sm:min-h-0 sm:min-w-0';
+const LINK = 'inline-flex min-h-[44px] min-w-[44px] items-center text-gray-100 underline-offset-2 hover:underline md:min-h-0 md:min-w-0';
 
 export function DirectoryPage({ kind }: { kind: 'players' | 'allClubs' }) {
   const [attempt, setAttempt] = useState(0);

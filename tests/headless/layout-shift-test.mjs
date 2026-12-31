@@ -57,6 +57,9 @@ const PAGES = {
   'la-liga-clubs': '/la-liga/clubs/',
   'la-liga-defenders': '/la-liga/defenders/',
   'ucl-goalkeepers': '/champions-league/goalkeepers/',
+  'la-liga': '/la-liga/',
+  'epl-strikers': '/premier-league/strikers/',
+  'ucl-clubs': '/champions-league/clubs/',
   player: '/players/raphinha-1496/',
   club: '/clubs/barcelona/',
   goalkeeper: '/players/joan-garcia-182718/',
@@ -113,6 +116,16 @@ if (!rowStates && runs[0].pages.includes('home')) {
   // The home page also on the narrowest phone, where its stacked podium is tallest.
   runs.push({ label: 'home: narrow phone', scenario: 'normal', init, watch: watchMs, pages: ['home'], widths: [320], total: 0.05, late: 0.02 });
   runs.push({ label: 'home: no scores file', scenario: 'normal', init: NO_SCORES, watch: 9000, pages: ['home'], widths: [320, ...runWidths], total: 0.05, late: 0.02 });
+}
+
+// A competition's pages with no scores file (the stage, the club table and the race keep their room, the movers leave none),
+// and with the race's five page files failing.
+if (!rowStates) {
+  const wanted = runs[0].pages.filter(n => ['la-liga', 'la-liga-clubs', 'epl-strikers', 'ucl-clubs'].includes(n));
+  if (wanted.length) {
+    runs.push({ label: 'competition pages: no scores file', scenario: 'normal', init: NO_SCORES, watch: 9000, pages: wanted, widths: [320, ...runWidths], total: 0.05, late: 0.02 });
+    runs.push({ label: 'competition pages: page files fail', scenario: 'normal', init: `const real = window.fetch.bind(window); window.fetch = (url, options) => (/\\/data\\/(players|clubs)\\//.test(String(url.url ?? url)) ? Promise.resolve(new Response('', { status: 500 })) : real(url, options));`, watch: 7000, pages: wanted, widths: [320, ...runWidths], total: 0.05, late: 0.02 });
+  }
 }
 
 // The player, club and compare pages when something is missing: their files fail (the load-error state), or only the smaller

@@ -64,7 +64,8 @@ const read = page => page.eval(`(() => {
       const words = [];
       const walker = document.createTreeWalker(document.querySelector('[data-stage]'), NodeFilter.SHOW_TEXT);
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-        if (!n.textContent.trim() || n.parentElement.closest('.sr-only, [data-podium-line]')) continue;
+        // A block is opaque and painted over the lines, so the rank figure on it is never crossed, whatever the block's height.
+        if (!n.textContent.trim() || n.parentElement.closest('.sr-only, [data-podium-line], [data-podium-height]')) continue;
         const range = document.createRange(); range.selectNodeContents(n);
         for (const r of range.getClientRects()) words.push({ text: n.textContent.trim(), r });
       }
@@ -81,6 +82,49 @@ const read = page => page.eval(`(() => {
       .map(x => (x.e.textContent || x.e.getAttribute('aria-label')).trim().slice(0, 30) + ' ' + Math.round(x.r.width) + 'x' + Math.round(x.r.height)),
   };
 })()`);
+
+// Beside the stage: every one of the five panels, not only the first, is no taller than the stage, and none opens a gap
+// of 40 px or more between the category buttons and the tallest block.
+async function fits(page, tag) {
+  const worst = { panel: 0, stage: 0, gap: 0 };
+  for (const rank of [1, 2, 3, 4, 5]) {
+    await click(page, `[data-podium-block][data-rank="${rank}"]`);
+    await page.settle(150);
+    const fit = await page.eval(`(() => {
+      const stage = document.querySelector('[data-stage]').getBoundingClientRect();
+      const side = document.querySelector('.t5-side'), box = side.getBoundingClientRect(), css = getComputedStyle(side);
+      const panel = document.querySelector('[data-home-panel]').getBoundingClientRect().height
+        + ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'].reduce((sum, k) => sum + parseFloat(css[k]), 0);
+      const buttons = Math.max(...[...document.querySelectorAll('[data-category-key]')].map(b => b.getBoundingClientRect().bottom));
+      const tallest = Math.min(...[...document.querySelectorAll('[data-podium-block]')].map(b => b.getBoundingClientRect().top));
+      return { beside: Math.abs(box.top - stage.top) < 1 && box.left >= stage.right, panel, stage: stage.height, gap: tallest - buttons };
+    })()`);
+    check(fit.beside, `${tag} #${rank}: the panel is beside the stage`);
+    check(fit.panel <= fit.stage + 0.5, `${tag} #${rank}: the panel is no taller than the stage`, `${Math.round(fit.panel)} against ${Math.round(fit.stage)}`);
+    check(fit.gap >= 0 && fit.gap < 40, `${tag} #${rank}: under 40 px empty above the tallest block`, String(Math.round(fit.gap)));
+    for (const k of Object.keys(worst)) worst[k] = Math.max(worst[k], Math.round(fit[k]));
+  }
+  await click(page, '[data-podium-block][data-rank="1"]');
+  await page.settle(150);
+  return worst;
+}
+
+// A competition's club in the panel: its score, Compare and every season figure. Beside the stage the figures are the
+// "Why this score" values plus one line; elsewhere they also have the "Season figures" box.
+async function clubPanel(page, tag, e, language, beside) {
+  const p = (await read(page)).panel;
+  const figure = key => formatStatValue(key, e.stats[key], t(`statsV31.clubs.${key}`, {}, language), (n, d) => formatFixed(language, n, d));
+  check(p.name === e.name && p.score === formatOneDecimal(language, e.score) && p.links.some(h => h.includes(e.addressName)), `${tag}: chosen, the panel has the club's score and Compare`, JSON.stringify([p.name, p.score]));
+  for (const key of cardStatKeys('club', e.stats)) if (key !== 'matchesPlayed') check(p.text.includes(figure(key)), `${tag}: ${key}`, figure(key));
+  const [line, played] = await page.eval(`['[data-panel-club-line]', '[data-panel-played]'].map(s => document.querySelector(s)?.textContent ?? null)`);
+  if (beside) {
+    same(p.stats, [], `${tag}: no season figures box`);
+    same(played, t('homeStage.matchesPlayed', { count: e.stats.matchesPlayed }, language), `${tag}: matches played, in one line`);
+  } else {
+    same(p.stats, cardStatKeys('club', e.stats).map(key => [key, figure(key)]), `${tag}: season figures`);
+    same([line, played], [null, null], `${tag}: no extra line`);
+  }
+}
 
 for (const language of ['en', 'es']) {
   const home = language === 'es' ? '/es/' : '/';
@@ -142,27 +186,7 @@ for (const language of ['en', 'es']) {
       });
       same(got.top, id === 'clubs' ? [] : [{ open: false, rows: Math.min(20, all.length) }], `${tag}: the closed top 20`);
       same(got.these, t('compare.these', { number: 4 }, language), `${tag}: Compare the top 4`);
-      if (beside) {
-        // Every one of the five panels, not only the first: none may be taller than the stage or open a gap over the blocks.
-        for (const rank of [1, 2, 3, 4, 5]) {
-          await click(page, `[data-podium-block][data-rank="${rank}"]`);
-          await page.settle(150);
-          const fit = await page.eval(`(() => {
-            const stage = document.querySelector('[data-stage]').getBoundingClientRect();
-            const side = document.querySelector('.t5-side'), box = side.getBoundingClientRect(), css = getComputedStyle(side);
-            const panel = document.querySelector('[data-home-panel]').getBoundingClientRect().height
-              + ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'].reduce((sum, k) => sum + parseFloat(css[k]), 0);
-            const buttons = Math.max(...[...document.querySelectorAll('[data-category-key]')].map(b => b.getBoundingClientRect().bottom));
-            const tallest = Math.min(...[...document.querySelectorAll('[data-podium-block]')].map(b => b.getBoundingClientRect().top));
-            return { beside: Math.abs(box.top - stage.top) < 1 && box.left >= stage.right, panel, stage: stage.height, gap: tallest - buttons };
-          })()`);
-          check(fit.beside, `${tag} #${rank}: the panel is beside the stage`);
-          check(fit.panel <= fit.stage + 0.5, `${tag} #${rank}: the panel is no taller than the stage`, `${Math.round(fit.panel)} against ${Math.round(fit.stage)}`);
-          check(fit.gap >= 0 && fit.gap < 40, `${tag} #${rank}: under 40 px empty above the tallest block`, String(Math.round(fit.gap)));
-        }
-        await click(page, '[data-podium-block][data-rank="1"]');
-        await page.settle(150);
-      }
+      if (beside) await fits(page, tag);
       check(!got.scrollsSideways, `${tag}: the page does not scroll sideways`);
       if (phone) same(got.small, [], `${tag}: tap areas of 44 px`);
 
@@ -191,6 +215,88 @@ for (const language of ['en', 'es']) {
     check(page.consoleErrors.filter(x => !/Football Data|VITE_API|matches|standings|strength/i.test(x)).length === 0, `${where}: no console errors`, page.consoleErrors.join(' | ').slice(0, 300));
     await page.close();
   }
+}
+
+// The same stage on a competition's pages, for that competition's top five: player pages, a clubs page and the Champions
+// League, in both languages. Same order, same fixed scale and lines, the panel of the chosen entry and the list.
+// A clubs page has no list: its club table opens on the same five, so each club's figures are in its panel.
+const LEAGUE_PAGES = [
+  { path: { en: '/la-liga/strikers/', es: '/es/la-liga/delanteros/' }, league: 'la-liga', view: 'spain', id: 'strikers' },
+  { path: { en: '/premier-league/clubs/', es: '/es/premier-league/clubes/' }, league: 'epl', view: 'england', id: 'clubs' },
+  { path: { en: '/champions-league/clubs/', es: '/es/champions-league/clubes/' }, league: 'ucl', view: 'champions-league', id: 'clubs' },
+  { path: { en: '/serie-a/', es: '/es/serie-a/' }, league: 'serie-a', view: 'italy', id: 'strikers' },
+];
+for (const c of LEAGUE_PAGES) for (const language of ['en', 'es']) for (const width of [320, 390, 768, 1280]) {
+  const phone = width < 768;
+  const num = n => formatOneDecimal(language, n);
+  const page = await openPage(chrome.port, { width, mobile: phone, language: language === 'es' ? 'es-MX' : 'en-US' });
+  await page.goto(site.url + c.path[language]);
+  await page.waitFor(`!!document.querySelector('[data-home-panel]')`, 'the panel');
+  await page.settle(900);
+  const tag = `${c.path[language]} ${width}`;
+  const all = scores.categories[CATEGORY_OF_TAB_ID[c.id]][c.view];
+  const five = [...all].sort((a, b) => a.rank - b.rank).slice(0, 5);
+  const got = await read(page);
+  same(await page.eval(`[...document.querySelectorAll('h1')].map(h => h.textContent.trim())`), [t(`leaguePage.title.${c.league}`, {}, language)], `${tag}: one h1, the competition's`);
+  check(await page.eval(`(() => { const levels = [...document.querySelectorAll('#root h1, #root h2, #root h3, #root h4')].map(h => +h.tagName[1]); return levels.every((n, i) => i === 0 || n <= levels[i - 1] + 1); })()`), `${tag}: no heading level is skipped`);
+  same(got.blocks.map(b => b.rank), phone ? [1, 2, 3, 4, 5] : PODIUM_ORDER, `${tag}: order`);
+  for (const block of got.blocks) {
+    const e = five[block.rank - 1];
+    const me = `${tag} #${block.rank}`;
+    same(block.name, e.name, `${me}: name`);
+    check(block.words.includes(num(e.score)) && !block.cut, `${me}: score, and the name is not cut`, block.words);
+    if (phone) check(Math.abs(block.bar - barPercent(e.score)) < 0.6, `${me}: bar length`, `${block.bar} for ${barPercent(e.score)}`);
+    else check(Math.abs(block.height.h - blockHeight(e.score)) < 1, `${me}: block height`, `${block.height.h} for ${blockHeight(e.score)}`);
+  }
+  if (!phone) {
+    const floor = got.blocks[0].height.bottom;
+    for (const line of got.lines) check(Math.abs(floor - blockHeight(line.value) - line.y) < 2, `${tag}: the ${line.value} line is where a block of ${line.value} ends`);
+    same(got.lines.map(l => l.value).sort(), [50, 90], `${tag}: the two marked lines`);
+    same(got.crossed, [], `${tag}: no line crosses any writing`);
+  }
+  same([got.panel.rank, got.panel.name, got.panel.score], [1, five[0].name, num(five[0].score)], `${tag}: the panel is rank 1's`);
+  same(got.panel.few, five[0].fewMatches === true, `${tag}: the few-matches mark`);
+  same(got.rows.length, phone || c.id === 'clubs' ? 0 : 5, `${tag}: rows in the list`);
+  got.rows.forEach((row, i) => {
+    check(row.text.includes(five[i].name) && row.text.includes(num(five[i].score)), `${tag}: list row ${i + 1}`, row.text);
+    check(row.compare?.includes(five[i].addressName), `${tag}: Compare on row ${i + 1}`, row.compare);
+  });
+  same(got.top, c.id === 'clubs' ? [] : [{ open: false, rows: Math.min(20, all.length) }], `${tag}: the closed top 20`);
+  if (c.id === 'clubs') {
+    check(await page.eval(`!!document.querySelector('[data-club-table] [data-compare-these]') && !document.querySelector('[data-stage] [data-home-actions]')`), `${tag}: "Compare the top 4" is with the club table`);
+    for (const e of five) {
+      await page.eval(`document.querySelector('[data-podium-block][data-rank="${e.rank}"]').click()`);
+      await page.settle(150);
+      await clubPanel(page, `${tag} #${e.rank}`, e, language, width >= 1024);
+    }
+  }
+  check(!got.scrollsSideways, `${tag}: the page does not scroll sideways`);
+  if (phone) same(got.small, [], `${tag}: tap areas of 44 px`);
+  const marked = c.league === 'ucl' && all.some(e => e.fewMatches);
+  if (c.league !== 'ucl') check(await page.eval(`!document.querySelector('[data-few-line]')`), `${tag}: no Champions League line`);
+  else if (marked) same(await page.eval(`document.querySelector('[data-few-line]')?.textContent`), t('leaguePage.fewMatches', {}, language), `${tag}: the few-matches line`);
+  // No live server runs for this test, so requests to it fail; anything else is an error.
+  const errors = page.consoleErrors.filter(x => !/Football Data|VITE_API|ERR_CONNECTION_REFUSED|matches|matchdays|standings|strength/i.test(x));
+  check(errors.length === 0, `${tag}: no console errors`, errors.join(' | ').slice(0, 300));
+  await page.close();
+}
+
+// The six clubs pages beside the stage, in both languages: the home page's two rules.
+const CLUB_PAGES = [['la-liga', 'spain'], ['premier-league', 'england'], ['serie-a', 'italy'], ['bundesliga', 'germany'], ['ligue-1', 'france'], ['champions-league', 'champions-league']];
+for (const [slug, view] of CLUB_PAGES) for (const language of ['en', 'es']) for (const width of [1024, 1280, 1440]) {
+  const path = language === 'es' ? `/es/${slug}/clubes/` : `/${slug}/clubs/`;
+  const page = await openPage(chrome.port, { width, language: language === 'es' ? 'es-MX' : 'en-US' });
+  await page.goto(site.url + path);
+  await page.waitFor(`!!document.querySelector('[data-home-panel]')`, 'the panel');
+  await page.settle(900);
+  const worst = await fits(page, `${path} ${width}`);
+  console.log(`${path} ${width}: panel ${worst.panel}, stage ${worst.stage}, above the tallest block ${worst.gap}`);
+  for (const e of [...scores.categories.club[view]].sort((a, b) => a.rank - b.rank).slice(0, 5)) {
+    await click(page, `[data-podium-block][data-rank="${e.rank}"]`);
+    await page.settle(150);
+    await clubPanel(page, `${path} ${width} #${e.rank}`, e, language, true);
+  }
+  await page.close();
 }
 
 // Keyboard: Tab reaches the blocks, the arrows move between them, Enter chooses, the focus is drawn.
