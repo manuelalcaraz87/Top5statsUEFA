@@ -36,6 +36,8 @@ export function topClubs(data: CategoryData): CategoryData {
   return { ...data, entries: top5Rows(data.entries.filter(e => e.top5Score !== null)).slice(0, TOP_CLUBS).map(row => row.entry) };
 }
 
+const CATEGORY_PAGES: CategoryId[] = ['clubs', 'strikers', 'creators', 'defenders', 'goalkeepers'];
+
 export function HomeRanking({ data, stage }: { data: Record<CategoryId, CategoryData>; stage?: LeagueStage }) {
   const [own, setOwn] = useState<CategoryId>(STAGE_CATEGORIES[0]);
   const id = stage ? stage.id : own;
@@ -134,6 +136,19 @@ export function HomeRanking({ data, stage }: { data: Record<CategoryId, Category
           </aside>
         )}
       </section>
+      {/* A competition's own page: a plain link to each of its five category pages (the buttons above only switch the stage). */}
+      {stage && !stage.page && (
+        <nav aria-label={t('homeStage.categoryPages')} data-category-pages className="mt-3 flex flex-wrap items-center gap-x-4 text-sm text-[#c3cedb]">
+          <span aria-hidden="true">{t('homeStage.categoryPages')}</span>
+          <ul className="flex flex-wrap items-center gap-x-4">
+            {CATEGORY_PAGES.map(key => (
+              <li key={key}>
+                <Link to={addressPath(slug, tabSlug(key))} className="inline-flex items-center py-1 underline underline-offset-4 max-md:min-h-11 max-md:min-w-11">{t(`tabs.${key}`)}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
       {!phone && listed && <HomeList category={category} data={shown} stage={stage} />}
     </div>
   );

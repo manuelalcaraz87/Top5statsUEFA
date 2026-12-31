@@ -971,6 +971,7 @@
     "openPlayer": "Open player page",
     "openClub": "Open club page",
     "categoryPage": "See the {category} page",
+    "categoryPages": "Category pages",
     "panelLabel": "About {name}"
   },
   "leaguePage": {

@@ -990,6 +990,7 @@
     "openPlayer": "Abrir la ficha del jugador",
     "openClub": "Abrir la ficha del club",
     "categoryPage": "Ver la página de {category}",
+    "categoryPages": "Páginas por categoría",
     "panelLabel": "Sobre {name}"
   },
   "leaguePage": {

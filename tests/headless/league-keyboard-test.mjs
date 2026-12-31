@@ -2,6 +2,8 @@
 //   node tests/headless/league-keyboard-test.mjs   (needs Chrome and a site built for the stand-in's address, like layout-shift-test.mjs)
 // Tab reaches the category switch, the podium, the two order buttons, "Show all", the race's controls if it has any and the
 // movers' links, each with a drawn focus ring; arrows, Enter and Space do what a click does.
+// And each competition's own page links all five of its category pages, in the app and in the plain HTML.
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { launch, openPage } from './cdp.mjs';
 import { serveSite } from './layout-shift-lib.mjs';
@@ -29,6 +31,7 @@ const FOCUSED = `(() => {
     : e.hasAttribute('data-podium-block') ? 'podium:' + e.dataset.rank
     : e.closest('[data-club-table] [role=group]') && e.hasAttribute('aria-pressed') ? 'order'
     : e.closest('[data-disclosure="clubs-table"]') ? 'show-all'
+    : e.closest('[data-category-pages]') ? 'page-link:' + e.getAttribute('href')
     : e.closest('[data-race-legend]') ? 'legend'
     : e.closest('[data-race]') ? 'race'
     : e.closest('[data-movers]') && e.tagName === 'A' ? 'mover:' + e.getAttribute('href')
@@ -152,6 +155,36 @@ for (const width of [390, 1280]) {
       check(await again.eval(`location.pathname`) === href.split('?')[0], `${tag}: Enter on the first movers link opens ${href}`, await again.eval(`location.pathname`));
     } else console.log(`note  ${tag}: no movers block today`);
     await again.close();
+  }
+}
+
+// Each competition's own page: five links to its category pages, written out here so a wrong address cannot agree with itself.
+const SLUGS = ['la-liga', 'premier-league', 'serie-a', 'bundesliga', 'ligue-1', 'champions-league'];
+const CATEGORY_WORDS = { '': ['clubs', 'strikers', 'creators', 'defenders', 'goalkeepers'], '/es': ['clubes', 'delanteros', 'creadores', 'defensas', 'porteros'] };
+for (const slug of SLUGS) for (const [prefix, words] of Object.entries(CATEGORY_WORDS)) {
+  const path = `${prefix}/${slug}/`;
+  const wanted = words.map(word => `${prefix}/${slug}/${word}/`);
+  const html = readFileSync(`${root}${path.slice(1)}index.html`, 'utf8');
+  const missing = wanted.filter(href => !html.includes(`<a href="${href}"`));
+  check(missing.length === 0, `${path}: the plain HTML links all five category pages`, missing.join(' '));
+  for (const width of [390, 1280]) {
+    const tag = `${path} at ${width} px`;
+    const page = await open(path, width);
+    const links = await page.eval(`[...document.querySelectorAll('[data-category-pages] a')].map(a => { const r = a.getBoundingClientRect(); return { href: a.getAttribute('href'), shown: a.checkVisibility(), w: r.width, h: r.height }; })`);
+    check(links.map(l => l.href).join() === wanted.join() && links.every(l => l.shown), `${tag}: the app shows five links, to the right addresses`, JSON.stringify(links.map(l => l.href)));
+    if (width < 768) check(links.every(l => l.w >= 43.5 && l.h >= 43.5), `${tag}: each link has a 44 px tap area`, links.map(l => `${Math.round(l.w)}x${Math.round(l.h)}`).join(' '));
+    const stops = (await walk(page)).filter(s => s.what.startsWith('page-link:'));
+    check(stops.length === 5 && stops.every(s => s.ring), `${tag}: Tab reaches all five with a focus ring`, String(stops.length));
+    // Every link opens its page, which has no such row of its own.
+    for (const href of wanted) {
+      await page.eval(`document.querySelector('[data-category-pages] a[href="${href}"]').click()`);
+      await page.settle(500);
+      const now = await page.eval(`({ at: location.pathname, stage: document.querySelector('[data-stage]')?.dataset.category, row: !!document.querySelector('[data-category-pages]') })`);
+      check(now.at === href && now.stage === ['clubs', 'strikers', 'creators', 'defenders', 'goalkeepers'][wanted.indexOf(href)] && !now.row, `${tag}: ${href} opens`, JSON.stringify(now));
+      await page.eval(`history.back()`);
+      await page.waitFor(`location.pathname === ${JSON.stringify(path)} && !!document.querySelector('[data-category-pages]')`, 'the way back');
+    }
+    await page.close();
   }
 }
 
