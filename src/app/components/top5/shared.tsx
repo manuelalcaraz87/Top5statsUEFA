@@ -38,22 +38,23 @@ export function LastUpdated({ time }: { time: Date | null }) {
   const { scores, loading } = useScores(); // re-renders when a newer file arrives
   const through = matchesThroughOf(scores);
   const checked = time ? formatDateTime(pageLanguage(), time) : DASH;
-  if (loading) {
-    // The answer will be two lines of about this width. Until it is there, the same two lines are laid out but not drawn
-    // (with today's date as a stand-in that nobody can see), so the box has its final size and nothing below it moves.
-    const now = new Date();
-    return (
-      <p aria-hidden="true" className="invisible text-xs text-gray-300">
-        <span className="block">{t('scores.includesUpTo', { date: formatWeekdayDateTime(pageLanguage(), now) })}</span>
-        <span className="block">{t('scores.updatedHourly', { time: formatDateTime(pageLanguage(), now) })}</span>
-      </p>
-    );
-  }
+  // The answer will be two lines of about this width. The same two lines are laid out but not drawn (with today's date as
+  // a stand-in that nobody can see): while loading, and under the single line shown when there is no scores file, so the
+  // box keeps its size and nothing below it moves.
+  const now = new Date();
+  const room = (
+    <p aria-hidden="true" className="invisible text-xs text-gray-300 [grid-area:1/1]">
+      <span className="block">{t('scores.includesUpTo', { date: formatWeekdayDateTime(pageLanguage(), now) })}</span>
+      <span className="block">{t('scores.updatedHourly', { time: formatDateTime(pageLanguage(), now) })}</span>
+    </p>
+  );
+  if (loading) return <div className="grid">{room}</div>;
   if (!through) {
     return (
-      <p className="text-xs text-gray-300">
-        {t('scores.lastUpdated', { time: checked })}
-      </p>
+      <div className="grid">
+        {room}
+        <p className="text-xs text-gray-300 [grid-area:1/1]">{t('scores.lastUpdated', { time: checked })}</p>
+      </div>
     );
   }
   return (
@@ -204,7 +205,7 @@ export function HowCalculatedText({ id, inCompetition, list, ingredients, rules 
   const sentences = explanationKeys(id, inCompetition, leagueId, rules).map(key => t(key));
   return (
     <div className="t5-card mt-6 p-4">
-      <h4 className="text-display mb-2 text-sm text-gray-200">{t('explanations.heading')}</h4>
+      <h3 className="text-display mb-2 text-sm text-gray-200">{t('explanations.heading')}</h3>
       {sentences.map(text => (
         <p key={text} className="mb-2 text-sm text-gray-400">{text}</p>
       ))}
@@ -219,12 +220,12 @@ export function HowCalculatedText({ id, inCompetition, list, ingredients, rules 
         </dl>
       )}
       <div className="mt-3 border-t border-[#2a2e35] pt-3">
-        <h5 className="text-display mb-1 text-sm text-gray-200">{t('explanations.opponentsHeading')}</h5>
+        <h4 className="text-display mb-1 text-sm text-gray-200">{t('explanations.opponentsHeading')}</h4>
         <p className="mb-2 text-sm text-gray-400">{t(`explanations.opponents.${id}`)}</p>
         <p className="text-sm text-gray-400">{t('explanations.opponentsNote')}</p>
       </div>
       <div className="mt-3 border-t border-[#2a2e35] pt-3">
-        <h5 className="text-display mb-1 text-sm text-gray-200">{t('explanations.streakHeading')}</h5>
+        <h4 className="text-display mb-1 text-sm text-gray-200">{t('explanations.streakHeading')}</h4>
         <p className="text-sm text-gray-400">{t('explanations.streak')}</p>
       </div>
     </div>

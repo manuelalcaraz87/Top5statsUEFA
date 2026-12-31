@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { compareLink } from '../../data/compare.mjs';
-import { addressPath, entityPageInfo, entityPath, LEAGUE_ADDRESSES, type PageInfo } from '../../data/addresses.mjs';
+import { addressPath, entityPageInfo, entityPath, infoPath, LEAGUE_ADDRESSES, tabSlug } from '../../data/addresses.mjs';
 import {
   TAB_OF_CATEGORY, ROLE_ORDER, chosenView, defaultRole, leagueCodeOfView, matchesOfView, noEntryReason, pageSearch, roleFromParam, rolesOf, seasonStats, viewsOf,
   withDidNotPlay,
@@ -11,19 +11,20 @@ import {
   loadClubMatches, loadClubsIndex, loadPlayer, loadPlayerMatches, loadPlayersIndex, useLoaded,
   type ViewEntry,
 } from '../../services/playerData';
-import { isV31, leagueIdForCompetition, rulesVersionOfPageFile, type ScoreList } from '../../services/scoresService';
-import { setPageHead } from '../../data/pageHead';
+import { badgeText, isV31, leagueIdForCompetition, rulesVersionOfPageFile, type ScoreList } from '../../services/scoresService';
 import { formatDate } from '../../text/format.mjs';
 import { pageLanguage, t, tryText } from '../../text/text.mjs';
 import { LeagueBadge } from '../LeagueBadge';
-import { NoCurrentData, PageLoading } from '../NoCurrentData';
+import { LoadError, NoCurrentData, PageLoading, usePageHead } from '../NoCurrentData';
 import { NotFound } from '../NotFound';
 import { CATEGORIES } from '../top5/top5Data';
-import { withAlpha } from '../top5/categoryColours';
 import { ScoreRing, formatScore } from '../top5/charts';
+import { FewMatchesMark } from '../top5/FewMatchesMark';
+import { StreakBadge } from '../top5/StreakBadge';
 import { HowCalculatedText } from '../top5/shared';
 import { RulesNoteView } from '../RulesNote';
-import { LastMatch, CARD, StatTiles, WhyThisScore, rankText, viewName } from './PageParts';
+import { LastMatch, CARD, Opponents, StatTiles, WhyThisScore, rankLines, rankText, viewName } from './PageParts';
+import { Hero, HeroName, HeroScore, Onward } from './Hero';
 import { MatchesTable } from './MatchesTable';
 import { SeasonChart } from './SeasonChart';
 
@@ -31,33 +32,7 @@ import { SeasonChart } from './SeasonChart';
 // (the index, this player's page file and his match list); it never asks a
 // football data provider for anything, and the match strip is not shown here.
 
-const GOLD = '#f4c95d';
 const GREY = '#6b7280';
-
-/** Sets the head (title, canonical link, language links) for a page that is loaded from data. */
-export function usePageHead(info: PageInfo | null) {
-  useEffect(() => {
-    if (info) setPageHead(info);
-  }, [info?.title, info?.canonical]);
-}
-
-export function LoadError({ onRetry }: { onRetry: () => void }) {
-  return (
-    <main className="t5-wrap py-10">
-      <div role="alert" className="t5-card p-5">
-        <h1 className="text-display t5-title text-white">{t('playerPage.loadError.heading')}</h1>
-        <p className="mt-2 text-sm text-gray-300">{t('playerPage.loadError.body')}</p>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="t5-btn mt-4"
-        >
-          {t('playerPage.loadError.retry')}
-        </button>
-      </div>
-    </main>
-  );
-}
 
 const scoreOf = (e: ViewEntry) => (e.ranked ? e.score : e.lastRanked.score);
 
@@ -144,6 +119,14 @@ export function PlayerPage({ addressName }: { addressName: string }) {
 
   const otherRoles = roles.filter(r => r !== role && player.views[view]?.[r]);
   const otherViews = views.filter(v => v !== view);
+  const rankIn = (v: string) => {
+    const e = player.views[v]?.[category];
+    return e && e.ranked ? e.rank : undefined;
+  };
+  // His league: the domestic view shown, else his first ranked one.
+  const domestic = [view, ...views].find(v => v !== 'overall' && v !== 'champions-league' && rankIn(v) !== undefined);
+  const ranks = ranked ? rankLines(rankIn, domestic, view, (rank, v) => rankText(rank, cat.noun, v)) : [];
+  const badge = rankedNow?.badges?.[0] ? badgeText(rankedNow.badges[0], view as ScoreList) : null;
 
   return (
     <>
@@ -166,90 +149,62 @@ export function PlayerPage({ addressName }: { addressName: string }) {
         </ol>
       </nav>
 
-      {/* Header */}
-      <header className={`${CARD} mb-4`}>
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className="rounded-md px-2 py-0.5 text-xs font-bold text-[#111111]" style={{ backgroundColor: colour }}>{cat.leaderLabel}</span>
-              {leagueCode && <LeagueBadge league={leagueCode} size={26} />}
-            </div>
-            <h1 className="text-display t5-title break-words text-white">{player.name}</h1>
-            <p className="mt-2 flex items-center gap-2">
-              <Link to={entityPath('club', player.club.addressName)} className="t5-name text-gray-200 underline-offset-2 hover:underline">{player.club.name}</Link>
-            </p>
-            <p className="mt-3">
-              <Link
-                to={compareLink({ category: tabId, view, names: [addressName] })}
-                aria-label={t('compare.buttonLabel', { name: player.name })}
-                data-compare-button
-                className="t5-btn-primary"
-              >
-                {t('compare.button')}
-              </Link>
-            </p>
-            {roles.length > 1 && (
-              <div role="group" aria-label={t('playerPage.roles.label')} className="t5-seg mt-4">
-                {ROLE_ORDER.filter(r => roles.includes(r)).map(r => {
-                  const on = r === role;
-                  return (
-                    <button
-                      key={r}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => go(view, r)}
-                    >
-                      {CATEGORIES[TAB_OF_CATEGORY[r]].leaderLabel}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            {views.length > 1 && (
-              <div role="group" aria-label={t('playerPage.competitions.label')} className="mt-4 flex flex-wrap gap-2">
-                {views.map(v => {
-                  const e = player.views[v]?.[category];
-                  const on = v === view;
-                  return (
-                    <button
-                      key={v}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => go(v, role)}
-                      className="t5-pill"
-                    >
-                      {viewName(v)}
-                      {e && <span className="tabular-nums opacity-80">{formatScore(scoreOf(e))}</span>}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-          {source && entry && (
-            <div className="flex items-center gap-4 sm:flex-col sm:items-center sm:gap-2">
-              <ScoreRing
-                score={source.score}
-                colour={!ranked ? GREY : rankedNow!.rank === 1 ? GOLD : colour}
-                gold={!!rankedNow && rankedNow.rank === 1}
-                size={96}
-                label={ranked ? undefined : t('playerPage.lastTopScore')}
-                fewMatches={rankedNow?.fewMatches ? 'player' : undefined}
-              />
-              <div className="min-w-0 text-sm sm:text-center">
-                {rankedNow ? (
-                  <>
-                    <p className="font-semibold text-white">{rankText(rankedNow.rank, cat.noun, view)}</p>
-                    {rankedNow.score > 90 && <p className="mt-1 text-gray-300">{t('playerPage.aboveBest')}</p>}
-                  </>
-                ) : (
-                  !entry.ranked && <p className="font-semibold text-gray-200">{formatDate(lang, `${entry.lastRanked.date}T12:00:00Z`, true)}</p>
-                )}
-              </div>
+      <Hero>
+        <HeroName
+          tag={cat.leaderLabel}
+          colour={colour}
+          name={player.name}
+          ranks={ranks}
+          meta={<>
+            <Link to={entityPath('club', player.club.addressName)} className="t5-name font-semibold text-white underline-offset-2 hover:underline">{player.club.name}</Link>
+            {leagueCode && <LeagueBadge league={leagueCode} size={26} />}
+          </>}
+          foot={source && <Opponents entry={source} colour={colour} />}
+        >
+          {roles.length > 1 && (
+            <div role="group" aria-label={t('playerPage.roles.label')} className="t5-seg mt-4">
+              {ROLE_ORDER.filter(r => roles.includes(r)).map(r => (
+                <button key={r} type="button" aria-pressed={r === role} onClick={() => go(view, r)}>
+                  {CATEGORIES[TAB_OF_CATEGORY[r]].leaderLabel}
+                </button>
+              ))}
             </div>
           )}
-        </div>
-      </header>
+          {views.length > 1 && (
+            <div role="group" aria-label={t('playerPage.competitions.label')} className="mt-4 flex flex-wrap gap-2">
+              {views.map(v => {
+                const e = player.views[v]?.[category];
+                return (
+                  <button key={v} type="button" aria-pressed={v === view} onClick={() => go(v, role)} className="t5-pill">
+                    {viewName(v)}
+                    {e && <span className="tabular-nums opacity-80">{formatScore(scoreOf(e))}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </HeroName>
+        <HeroScore score={source ? source.score : null} lastRanked={entry && !entry.ranked ? entry.lastRanked.date : undefined}>
+          {rankedNow && (rankedNow.score > 90 || badge || rankedNow.fewMatches) && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <StreakBadge badge={badge} colour={colour} />
+              {rankedNow.fewMatches && <FewMatchesMark subject="player" />}
+              {rankedNow.score > 90 && <p className="text-sm text-gray-300">{t('playerPage.aboveBest')}</p>}
+            </div>
+          )}
+          {rankedNow && <LastMatch entry={rankedNow} club={player.club.name} matches={allMatches} />}
+          <p className="mt-4">
+            <Link
+              to={compareLink({ category: tabId, view, names: [addressName] })}
+              aria-label={t('compare.buttonLabel', { name: player.name })}
+              data-compare-button
+              className="t5-btn-primary w-full"
+            >
+              {t('compare.button')}
+            </Link>
+          </p>
+        </HeroScore>
+      </Hero>
 
       {entry && !entry.ranked && (
         <div role="status" className="mb-4 t5-card p-4">
@@ -275,13 +230,9 @@ export function PlayerPage({ addressName }: { addressName: string }) {
         </div>
       )}
 
-      {rankedNow && <LastMatch entry={rankedNow} club={player.club.name} matches={allMatches} />}
-
-      {/* Season stats */}
-      {statKeys.length > 0 && <StatTiles keys={statKeys} label={key => t(v31 ? `statsV31.${tabId}.${key}` : `stats.${tabId}.${key}`)} short={key => (v31 ? tryText(`statsV31Short.${tabId}.${key}`) : tryText(`statsShort.${tabId}.${key}`))} stats={stats} tabId={v31 ? tabId : undefined} />}
-
-      {/* This season + Why this score */}
-      <div className={`mb-4 grid grid-cols-1 gap-4 ${entry ? 'lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]' : ''}`}>
+      {/* Why this score + This season */}
+      <div className={`mb-4 grid grid-cols-1 gap-4 ${source ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]' : ''}`}>
+        {source && <WhyThisScore ingredients={source.ingredients} list={view as ScoreList} colour={colour} noun={cat.noun} tougher v31={v31 ? { tabId, stats: source.stats, ingredientMax: source.ingredientMax } : undefined} />}
         <div className="min-w-0">
           {matchesFile.state === 'error'
             ? <p className={`${CARD} text-sm text-gray-300`}>{t('playerPage.matchesError')}</p>
@@ -297,8 +248,9 @@ export function PlayerPage({ addressName }: { addressName: string }) {
               />
             )}
         </div>
-        {source && <WhyThisScore ingredients={source.ingredients} list={view as ScoreList} colour={colour} noun={cat.noun} opponents={source} v31={v31 ? { tabId, stats: source.stats, ingredientMax: source.ingredientMax } : undefined} />}
       </div>
+
+      {statKeys.length > 0 && <StatTiles keys={statKeys} label={key => t(v31 ? `statsV31.${tabId}.${key}` : `stats.${tabId}.${key}`)} short={key => (v31 ? tryText(`statsV31Short.${tabId}.${key}`) : tryText(`statsShort.${tabId}.${key}`))} stats={stats} tabId={v31 ? tabId : undefined} note={viewCode ? t('playerPage.totals.view', { inCompetition: inView }) : t('playerPage.totals.all')} />}
 
       <div className="mb-4">
         {matchesFile.state === 'loading'
@@ -366,6 +318,12 @@ export function PlayerPage({ addressName }: { addressName: string }) {
           )}
         </div>
       )}
+
+      <Onward links={[
+        { to: entityPath('club', player.club.addressName), label: t('static.player.clubLink', { club: player.club.name }) },
+        { to: addressPath(viewCode ? LEAGUE_ADDRESSES.find(l => l.code === viewCode)!.slug : '', tabSlug(tabId, lang)), label: `${cat.label} ${viewCode ? inView : t('in.europe')}` },
+        { to: infoPath('howItWorks'), label: t('whyPanel.howLink') },
+      ]} />
 
       {source && <HowCalculatedText rules={rulesVersionOfPageFile(player)} id={tabId} inCompetition={view !== 'overall'} list={view as ScoreList} ingredients={source.ingredients.length ? source.ingredients : null} />}
     </main>

@@ -2,7 +2,8 @@
 // listed, in which groups, what each row says, and the line under the groups.
 // Plain JavaScript so Node tests can import it (tests/squad-test.mjs).
 
-import { pageSearch } from './playerPage.mjs';
+import { STAT_KEYS, pageSearch } from './playerPage.mjs';
+import { cardStatKeys } from './statsV31.mjs';
 
 /** The four groups, in the order the page shows them. */
 export const SQUAD_ROLES = ['goalkeeper', 'defender', 'creator', 'striker'];
@@ -60,4 +61,49 @@ export function squadRow(player, view) {
     search: pageSearch(view, null, null),
     creatorSearch: pageSearch(view, 'creator', null),
   };
+}
+
+// ── The squad as one list, with season totals ───────────────────────────────
+
+/**
+ * The squad in the order the list shows it: every player ranked in this view first (goalkeepers, defenders, creators,
+ * strikers, each in the file's order), then everyone else in the same order.
+ */
+export function squadInOrder(entry) {
+  const squad = squadGroups(entry);
+  if (!squad) return [];
+  const all = squad.groups.flatMap(g => g.players);
+  const ranked = p => p.ranked && isNumber(p.score);
+  return [...all.filter(ranked), ...all.filter(p => !ranked(p))];
+}
+
+/**
+ * The key season totals of one squad player in one view, from his own page file: the scored stats a card shows, in the
+ * file's order, without minutes (the row has its own). Null when he is not ranked there as that role.
+ */
+export function squadTotalsOf(playerFile, view, role) {
+  const entry = playerFile?.views?.[view]?.[role];
+  if (!entry || !entry.ranked || !entry.stats) return null;
+  const v31 = /^(\d+)\.(\d+)/.exec(String(playerFile.rulesVersion ?? ''));
+  const newRules = !!v31 && (Number(v31[1]) > 3 || (Number(v31[1]) === 3 && Number(v31[2]) >= 1));
+  const keys = (newRules ? cardStatKeys(role, entry.stats) : (STAT_KEYS[role] ?? []).filter(k => k in entry.stats)).filter(k => k !== 'minutesPlayed');
+  return keys.length ? Object.fromEntries(keys.map(k => [k, entry.stats[k]])) : null;
+}
+
+/** Where the build writes one club's squad totals (scripts/make-pages.mjs). */
+export const squadTotalsFile = addressName => `data-derived/squad-totals/${addressName}.json`;
+
+/**
+ * { v: 1, rulesVersion, views: { overall: { <player address>: { <stat key>: value } }, ... } } for one club file.
+ * `readPlayer(addressName)` gives a player's page file or null.
+ */
+export function deriveSquadTotals(clubFile, readPlayer) {
+  const views = {};
+  for (const [view, entry] of Object.entries(clubFile.views ?? {})) {
+    for (const p of squadInOrder(entry)) {
+      const totals = squadTotalsOf(readPlayer(p.addressName), view, p.role);
+      if (totals) (views[view] ??= {})[p.addressName] = totals;
+    }
+  }
+  return { v: 1, rulesVersion: clubFile.rulesVersion ?? null, views };
 }

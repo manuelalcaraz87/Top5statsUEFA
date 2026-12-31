@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { t } from '../src/app/text/text.mjs';
 import { deriveHowItWorks, HOW_IT_WORKS_FILE } from '../src/app/data/howItWorks.mjs';
 import { COMPARE_INDEX_FILE, COMPARE_TOP_FILE, deriveCompareIndex, deriveCompareTop } from '../src/app/data/compare.mjs';
-import { ENTITY_KINDS, SITE_URL, publicPath } from '../src/app/data/addresses.mjs';
+import { ENTITY_KINDS, SITE_URL, infoPath, publicPath } from '../src/app/data/addresses.mjs';
+import { deriveSquadTotals, squadTotalsFile } from '../src/app/data/squad.mjs';
 import { buildPages, esc, frame } from '../src/app/data/staticPages.mjs';
 import { indexingFromSetting, pristineTemplate, renderPage, robotsTxt, sitemapFiles, sitemapPages } from '../src/app/data/seoFiles.mjs';
 import { readSiteData } from './read-site-data.mjs';
@@ -45,8 +46,29 @@ const data = readSiteData(dist + 'data/');
 // One page per address and language: lists, information and directory pages, clubs, players.
 const pages = buildPages(data);
 const count = { list: 0, info: 0, club: 0, player: 0 };
+// What a page will need is named in its head, so the browser asks for it at once: the heading font (every page), and on
+// player, club and compare pages their own code and what it imports.
+const assets = readdirSync(dist + 'assets');
+const asset = pattern => {
+  const name = assets.find(a => pattern.test(a));
+  if (!name) throw new Error(`dist/assets has no file matching ${pattern}`);
+  return name;
+};
+const base = template.match(/src="([^"]*\/assets\/)index-[^"]+\.js"/)[1];
+const fontLink = `<link rel="preload" as="font" type="font/woff2" crossorigin href="${base}${asset(/^barlow-condensed-latin-700-normal-.*\.woff2$/)}" data-page-preload />`;
+/** The chunk and every chunk it imports, without the app's own entry file (the page has that already). */
+function chunksOf(name, found = new Set()) {
+  if (found.has(name) || /^index-/.test(name)) return found;
+  found.add(name);
+  for (const [, next] of readFileSync(dist + 'assets/' + name, 'utf8').matchAll(/(?:from|import)"\.\/([^"]+\.js)"/g)) chunksOf(next, found);
+  return found;
+}
+const codeLinks = Object.fromEntries(Object.entries({ player: 'PlayerPage', club: 'ClubPage', compare: 'ComparePage' })
+  .map(([kind, chunk]) => [kind, [...chunksOf(asset(new RegExp(`^${chunk}-.*\\.js$`)))].map(name => `<link rel="modulepreload" crossorigin href="${base}${name}" data-page-preload />`)]));
+const comparePaths = [publicPath(infoPath('compare', 'en'), 'en'), publicPath(infoPath('compare', 'es'), 'es')];
 for (const page of pages) {
-  write(page.path, renderPage(template, page, { indexing }));
+  const kind = comparePaths.includes(page.path) ? 'compare' : page.kind;
+  write(page.path, renderPage(template, page, { indexing, preload: [fontLink, ...(codeLinks[kind] ?? [])] }));
   count[page.kind]++;
 }
 
@@ -71,6 +93,20 @@ if (existsSync(scoresFile)) {
   });
   writeFileSync(dist + COMPARE_INDEX_FILE, JSON.stringify(index));
   console.log(`Wrote ${COMPARE_INDEX_FILE} (${index.p.length} players, ${index.c.length} clubs)`);
+}
+
+// The season totals on each club's squad list, gathered from the players' own page files: the club page loads this one
+// small file instead of one file per player.
+{
+  let written = 0;
+  mkdirSync(dist + 'data-derived/squad-totals', { recursive: true });
+  for (const { addressName } of data.clubsIndex.clubs) {
+    const club = data.readClub(addressName);
+    if (!club) continue;
+    writeFileSync(dist + squadTotalsFile(addressName), JSON.stringify(deriveSquadTotals(club, data.readPlayer)));
+    written++;
+  }
+  console.log(`Wrote data-derived/squad-totals/ (${written} clubs)`);
 }
 
 // The sitemap is written only when indexing is on; with the switch off there is no sitemap.xml at all (and an old one left in

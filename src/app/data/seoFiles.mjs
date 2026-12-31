@@ -62,13 +62,14 @@ export function headTags(page, indexing) {
 export function pristineTemplate(html) {
   return html
     .replace(/\s*<script>document\.documentElement\.classList\.add\('js'\)<\/script>/, '')
+    .replace(/\s*<link [^>]*data-page-preload[^>]*>/g, '')
     .replace(/\s*<meta property="og:[^>]*>/g, '').replace(/\s*<meta name="twitter:[^>]*>/g, '')
     .replace(/\s*<!-- SHARE IMAGE[^>]*-->/, '').replace(/\s*<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
     .replace(/<div id="root"><div class="sp" data-static-page>[\s\S]*?<\/footer>\n<\/div><\/div>/, '<div id="root"></div>');
 }
 
 /** Puts a page's language, title, description, head tags and static content into the built index.html. */
-export function renderPage(rawTemplate, page, { indexing }) {
+export function renderPage(rawTemplate, page, { indexing, preload = [] }) {
   const template = pristineTemplate(rawTemplate);
   if (!template.includes('<div id="root"></div>')) throw new Error('dist/index.html has no empty <div id="root"></div>');
   let out = template.replace(/<html lang="[^"]*"/, () => `<html lang="${page.language}"`);
@@ -76,7 +77,7 @@ export function renderPage(rawTemplate, page, { indexing }) {
   out = out.replace(/(<meta name="description" content=")[^"]*/, (_, start) => start + esc(page.description));
   out = out.replace(/\s*<link rel="(?:canonical|alternate)"[^>]*>/g, '').replace(/\s*<meta name="robots"[^>]*>/g, '');
   // The class "js" tells the stylesheet to keep the plain page hidden when scripts run (see src/styles/static-page.css).
-  const lines = [`<script>document.documentElement.classList.add('js')</script>`, ...headTags(page, indexing)];
+  const lines = [`<script>document.documentElement.classList.add('js')</script>`, ...headTags(page, indexing), ...preload];
   out = out.replace('</title>', () => `</title>\n    ${lines.join('\n    ')}`);
   return out.replace('<div id="root"></div>', () => `<div id="root">${frame(page.language, { path: page.innerPath, twin: page.twin, main: page.main })}</div>`);
 }

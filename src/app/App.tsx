@@ -7,12 +7,10 @@ import { SiteHeader } from './components/SiteHeader';
 import { MatchesSection } from './components/MatchesSection';
 import { TopStatsSection } from './components/TopStatsSection';
 import { LeaguePage } from './components/LeaguePage';
-import { PlayerPage } from './components/player/PlayerPage';
-import { ClubPage } from './components/player/ClubPage';
+import { club as clubPage, compare as comparePage, player as playerPage } from './components/lazyPages';
 import { LanguageOffer } from './components/LanguageSwitch';
 import { HowItWorksPage } from './components/HowItWorksPage';
 import { DirectoryPage } from './components/DirectoryPage';
-import { ComparePage } from './components/compare/ComparePage';
 import { HowItWorksLink } from './components/HowItWorksLink';
 import { RulesNote } from './components/RulesNote';
 import { setPageHead } from './data/pageHead';
@@ -115,9 +113,9 @@ export default function App() {
 
       {/* Player and club pages: no match strip and no match requests. Only the site's own data files are read. */}
       {info ? (
-        info.id === 'compare' ? <ComparePage /> : info.id === 'players' || info.id === 'allClubs' ? <DirectoryPage kind={info.id} /> : <HowItWorksPage />
+        info.id === 'compare' ? <comparePage.Page /> : info.id === 'players' || info.id === 'allClubs' ? <DirectoryPage kind={info.id} /> : <HowItWorksPage />
       ) : entity ? (
-        entity.kind === 'player' ? <PlayerPage key={entity.addressName} addressName={entity.addressName} /> : <ClubPage key={entity.addressName} addressName={entity.addressName} />
+        entity.kind === 'player' ? <playerPage.Page key={entity.addressName} addressName={entity.addressName} /> : <clubPage.Page key={entity.addressName} addressName={entity.addressName} />
       ) : !address ? (
         <NotFound />
       ) : (

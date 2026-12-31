@@ -219,6 +219,9 @@ export const FEWER_IS_BETTER = new Set([...LOWER_IS_BETTER, 'minutesPerGoal', 'g
 /** Ingredients (by key) whose real value is a "fewer is better" number. Their ingredient score is still "more is better". */
 export const FEWER_IS_BETTER_INGREDIENTS = new Set(['onPitchConceded90', 'keeperConceded90', 'foulsCards90']);
 
+/** How much someone played is not better or worse: these rows get no better-side mark and no tie sign. */
+export const UNMARKED = new Set(['minutesPlayed', 'matchesPlayed']);
+
 const OLD_CLUB_KEYS = ['points', 'wonDrawnLost', 'goalsScored', 'goalsConceded', 'cleanSheets'];
 
 /**
@@ -234,9 +237,20 @@ export function markBest(values, fewerIsBetter = false) {
 }
 
 /**
+ * Which of two names leads a row of the head-to-head view: 'a', 'b', 'tie' (the two figures read the same) or 'none'
+ * (one has no number to compare). `texts` are the figures as shown.
+ */
+export function duelLead(values, texts, fewerIsBetter = false) {
+  const [a, b] = values;
+  if (typeof a !== 'number' || typeof b !== 'number') return 'none';
+  if (texts[0] === texts[1]) return 'tie';
+  return (fewerIsBetter ? a < b : a > b) ? 'a' : 'b';
+}
+
+/**
  * The rows of the comparison table, one value per column, in this order: the card stats in the file's order, then
  * for each ingredient its real per-90 (per-game) value, then each ingredient's score. A row is
- * { id, section: 'card' | 'value' | 'score', key, fewerIsBetter, values, best }.
+ * { id, section: 'card' | 'value' | 'score', key, fewerIsBetter, marked, values, best }. `marked` is false for UNMARKED.
  * Under rules v3.1 the stat keys come from the files' own stats blocks (keys a card shows, in the file's order, the first column that has
  * one deciding the order); under older rules they are the category's five stats and there are no per-90 rows.
  * `display` turns a file's ingredient score into the 0 to 100 score shown (displayIngredientScore); `v31` is true under rules v3.1.
@@ -244,7 +258,10 @@ export function markBest(values, fewerIsBetter = false) {
 export function compareRows(category, columns, { v31, display = (score) => score }) {
   const have = columns.filter(c => c.state !== 'none');
   const rows = [];
-  const add = (section, key, fewer, values) => rows.push({ id: `${section}:${key}`, section, key, fewerIsBetter: fewer, values, best: markBest(values, fewer) });
+  const add = (section, key, fewer, values) => {
+    const marked = !UNMARKED.has(key);
+    rows.push({ id: `${section}:${key}`, section, key, fewerIsBetter: fewer, marked, values, best: marked ? markBest(values, fewer) : values.map(() => false) });
+  };
   const number = value => (typeof value === 'number' ? value : null);
 
   const fileCategory = category === 'clubs' ? 'club' : CATEGORY_OF_TAB[category];

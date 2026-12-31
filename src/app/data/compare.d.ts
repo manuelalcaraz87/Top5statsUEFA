@@ -43,7 +43,8 @@ export function columnOf(file: any, category: CompareCategory, view: string): Co
 export const FEWER_IS_BETTER: Set<string>;
 export const FEWER_IS_BETTER_INGREDIENTS: Set<string>;
 export function markBest(values: (number | string | null)[], fewerIsBetter?: boolean): boolean[];
-export interface CompareRow { id: string; section: 'card' | 'value' | 'score'; key: string; fewerIsBetter: boolean; values: (number | string | null)[]; best: boolean[] }
+export interface CompareRow { id: string; section: 'card' | 'value' | 'score'; key: string; fewerIsBetter: boolean;
+ marked: boolean; values: (number | string | null)[]; best: boolean[] }
 export function compareRows(category: CompareCategory, columns: CompareColumn[], options: { v31: boolean; display?: (score: number, max?: number) => number }): CompareRow[];
 export function sharedIngredients(columns: CompareColumn[]): Ingredient[];
 export interface SeriesStyle { colour: string; dash: string; marker: 'circle' | 'square' | 'triangle' | 'diamond' }
@@ -63,3 +64,5 @@ export function decodeCompareIndex(json: unknown): { players: DecodedPlayer[]; c
 export function playerFits(entry: DecodedPlayer, category: CompareCategory, view: string): boolean;
 export function clubFits(entry: DecodedClub, view: string): boolean;
 export function rolesInView(entry: DecodedPlayer, view: string): string[];
+export type DuelLead = 'a' | 'b' | 'tie' | 'none';
+export function duelLead(values: (number | string | null)[], texts: string[], fewerIsBetter?: boolean): DuelLead;

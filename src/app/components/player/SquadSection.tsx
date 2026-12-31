@@ -1,16 +1,19 @@
 import { Link } from 'react-router';
 import { entityPath } from '../../data/addresses.mjs';
 import { TAB_OF_CATEGORY, leagueCodeOfView } from '../../data/playerPage.mjs';
-import { squadGroups, squadRow, unscoredCount, RANKED_SHARE } from '../../data/squad.mjs';
-import type { SquadPlayer, SquadRow } from '../../data/squad.mjs';
+import { squadGroups, squadInOrder, squadRow, unscoredCount, RANKED_SHARE } from '../../data/squad.mjs';
+import type { SquadPlayer, SquadRow, SquadTotals } from '../../data/squad.mjs';
+import { statLabel, statValueText } from '../../services/statText';
 import { formatDate, formatGrouped } from '../../text/format.mjs';
-import { pageLanguage, t } from '../../text/text.mjs';
+import { pageLanguage, t, tryText } from '../../text/text.mjs';
+import { CARD } from './PageParts';
 import { formatScore } from '../top5/charts';
 import { CATEGORIES } from '../top5/top5Data';
 
-// The club page's Squad section: every player of the club in this view, in four
-// groups, one row each. Everything it needs comes from the club's own page file
-// (the view's "squad" and "unscoredPlayers"); a file without them shows nothing.
+// The club page's Squad section: every player of the club in this view, one row
+// each in one list, the ranked ones first. The rows come from the club's own page
+// file (the view's "squad" and "unscoredPlayers"); a file without them shows
+// nothing. The season totals come from the file the build writes for the club.
 
 const GOLD = '#f4c95d';
 const GREY_BAR = '#6b7280';
@@ -37,69 +40,90 @@ function ShareBar({ share, colour }: { share: number; colour: string }) {
   );
 }
 
-function Row({ player, row, view, colour }: { player: SquadPlayer; row: SquadRow; view: string; colour: string }) {
+function Row({ player, row, view, totals, v31 }: { player: SquadPlayer; row: SquadRow; view: string; totals?: SquadTotals; v31: boolean }) {
   const lang = pageLanguage();
   const ranked = row.state === 'ranked';
-  const text = ranked ? 'text-gray-100' : 'text-gray-400';
+  const tabId = TAB_OF_CATEGORY[player.role];
+  const cat = CATEGORIES[tabId as keyof typeof CATEGORIES];
+  const label = (key: string) => (v31 ? statLabel(tabId, key, true) : tryText(`statsShort.${tabId}.${key}`) ?? t(`stats.${tabId}.${key}`));
   return (
-    <li className={`grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-0.5 border-t border-[#2a2e35] py-1.5 first:border-t-0 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1.4fr)_5rem_minmax(0,11rem)_7.5rem] ${text}`}>
-      <Link
-        to={{ pathname: entityPath('player', player.addressName), search: row.search }}
-        className={`${LINK} col-span-2 min-w-0 break-words font-semibold sm:col-span-1 ${ranked ? 'text-white' : 'text-gray-300'}`}
-      >
-        {player.name}
-      </Link>
-      <p className="col-span-2 flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 sm:col-span-1">
-        <span className="min-w-[3.25rem] text-lg font-bold tabular-nums" aria-label={t('clubPage.squad.score')} style={{ color: ranked && row.rank === 1 ? GOLD : undefined }}>
-          {formatScore(row.score)}
-        </span>
-        <span className="text-sm xl:min-w-0 xl:flex-[1_1_10rem]">
+    <li
+      className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t border-[#2a2e35] py-2.5 first:border-t-0 lg:grid-cols-[minmax(0,1.5fr)_4rem_minmax(0,2fr)_minmax(0,12rem)] ${ranked ? 'text-gray-100' : 'text-gray-400'}`}
+      data-squad-row={row.state}
+    >
+      <div className="min-w-0">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+          <Link
+            to={{ pathname: entityPath('player', player.addressName), search: row.search }}
+            className={`${LINK} min-w-0 break-words font-semibold ${ranked ? 'text-white' : 'text-gray-300'}`}
+          >
+            {player.name}
+          </Link>
+          <span className="rounded border px-1.5 text-[11px] font-bold uppercase tracking-wide" style={{ color: cat.colour, borderColor: cat.colour }}>{cat.leaderLabel}</span>
+        </div>
+        <p className="text-[13px]">
           {ranked && row.rank !== null ? rankLine(row.rank, view) : t('clubPage.squad.notRanked')}
           {row.state === 'unranked' && row.lastRankedDate && (
-            <span className="block text-xs text-gray-400 sm:inline sm:before:content-['_·_']">
-              {t('clubPage.squad.lastRanked', { date: formatDate(lang, row.lastRankedDate, true) })}
-            </span>
+            <span className="text-gray-400"> · {t('clubPage.squad.lastRanked', { date: formatDate(lang, row.lastRankedDate, true) })}</span>
           )}
-        </span>
-      </p>
-      <span className="text-sm tabular-nums">{t('clubPage.squad.minutes', { minutes: formatGrouped(lang, row.minutes) })}</span>
-      <ShareBar share={row.share} colour={ranked ? colour : GREY_BAR} />
-      {row.creatorScore !== null ? (
-        <Link
-          to={{ pathname: entityPath('player', player.addressName), search: row.creatorSearch }}
-          aria-label={t('clubPage.squad.creatorLabel', { name: player.name, score: formatScore(row.creatorScore) })}
-          className={`${LINK} col-span-2 min-w-[44px] justify-self-start text-sm text-gray-200 sm:col-span-1 sm:justify-self-end`}
-        >
-          {t('clubPage.squad.creator', { score: formatScore(row.creatorScore) })}
-        </Link>
-      ) : <span className="hidden sm:block" />}
+        </p>
+      </div>
+      <span className="text-display text-right text-[26px] leading-none tabular-nums" aria-label={t('clubPage.squad.score')} style={{ color: ranked ? (row.rank === 1 ? GOLD : '#f1f5f9') : undefined }}>
+        {formatScore(row.score)}
+      </span>
+      <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-0.5 lg:col-span-1">
+        {totals && (
+          <dl className="contents" data-squad-totals>
+            {Object.entries(totals).map(([key, value]) => (
+              <div key={key} className="flex items-baseline gap-1.5 text-[13px]">
+                <dt className="text-[#a9b5c6]">{label(key)}</dt>
+                <dd className="order-first font-semibold tabular-nums text-white">{v31 ? statValueText(tabId, key, value, true) : value ?? '–'}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {row.creatorScore !== null && (
+          <Link
+            to={{ pathname: entityPath('player', player.addressName), search: row.creatorSearch }}
+            aria-label={t('clubPage.squad.creatorLabel', { name: player.name, score: formatScore(row.creatorScore) })}
+            className={`${LINK} min-w-[44px] text-[13px] text-gray-200 underline`}
+          >
+            {t('clubPage.squad.creator', { score: formatScore(row.creatorScore) })}
+          </Link>
+        )}
+      </div>
+      <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-x-3 lg:col-span-1 lg:block">
+        <span className="block text-[13px] tabular-nums">{t('clubPage.squad.minutes', { minutes: formatGrouped(lang, row.minutes) })}</span>
+        <div className="min-w-[10rem] flex-1">
+          <ShareBar share={row.share} colour={ranked ? cat.colour : GREY_BAR} />
+        </div>
+      </div>
     </li>
   );
 }
 
-export function SquadSection({ entry, view }: { entry: { squad?: SquadPlayer[]; unscoredPlayers?: number }; view: string }) {
+export function SquadSection({ entry, view, totals, v31 }: {
+  entry: { squad?: SquadPlayer[]; unscoredPlayers?: number };
+  view: string;
+  /** Season totals by player address, for the ranked players of this view. */
+  totals: Record<string, SquadTotals>;
+  v31: boolean;
+}) {
   const squad = squadGroups(entry);
   if (!squad) return null; // an old file without a squad: nothing, no error
   const unscored = unscoredCount(entry);
   return (
-    <section className="mb-4" aria-labelledby="squad-heading">
-      <h2 id="squad-heading" className="text-display mb-3 flex flex-wrap items-baseline gap-x-3 t5-h2 text-white">
+    <section className={`${CARD} mb-4`} aria-labelledby="squad-heading">
+      <h2 id="squad-heading" className="text-display mb-1 flex flex-wrap items-baseline gap-x-3 t5-h2 text-white">
         {t('clubPage.squad.heading')}
         <span className="text-sm font-normal normal-case tracking-normal text-gray-300">{t('clubPage.squad.players', { count: squad.count })}</span>
       </h2>
-      <div className="space-y-3">
-        {squad.groups.map(({ role, players }) => {
-          const cat = CATEGORIES[TAB_OF_CATEGORY[role] as keyof typeof CATEGORIES];
-          return (
-            <div key={role} className="t5-card border-t-4 px-4 pb-2 pt-3" style={{ borderTopColor: cat.colour }}>
-              <h3 className="text-xs font-bold uppercase tracking-widest" style={{ color: cat.colour }}>{cat.label}</h3>
-              <ul>
-                {players.map(p => <Row key={p.id} player={p} row={squadRow(p, view)} view={view} colour={cat.colour} />)}
-              </ul>
-            </div>
-          );
+      <ul>
+        {squadInOrder(entry).map(p => {
+          const row = squadRow(p, view);
+          return <Row key={p.id} player={p} row={row} view={view} totals={row.state === 'ranked' ? totals[p.addressName] : undefined} v31={v31} />;
         })}
-      </div>
+      </ul>
       <p className="mt-3 text-sm text-gray-300">
         {t('clubPage.squad.rule')}
         {unscored > 0 && ` ${t('clubPage.squad.unscored', { count: unscored })}`}

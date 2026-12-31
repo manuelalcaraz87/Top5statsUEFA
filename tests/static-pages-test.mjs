@@ -205,6 +205,32 @@ for (const language of LANGUAGES) {
   }
 }
 
+// ── The club page's Champions League line, and the note on tougher opponents ──────────────────────
+for (const language of LANGUAGES) {
+  const list = data.scores.categories.club;
+  const wrong = [];
+  let withRecord = 0;
+  for (const { addressName } of data.clubsIndex.clubs) {
+    const file = data.readClub(addressName);
+    if (!file) continue;
+    const html = mainOf(pageFile(publicPath(entityPath('club', addressName, language), language)));
+    const got = /<p class="sp-cl">([^<]*)<\/p>/.exec(html)?.[1];
+    // Expected from the scores file, which is where the home page's panel reads it.
+    const cl = list['champions-league'].find(e => e.name === file.name);
+    const adj = list.overall.find(e => e.name === file.name)?.championsLeagueAdjustment;
+    let want;
+    if (cl?.stats?.wonDrawnLost) {
+      withRecord++;
+      const tail = typeof adj === 'number' ? ` ${t(adj >= 0 ? 'clubExtras.scoreUp' : 'clubExtras.scoreDown', { value: formatFixed(language, Math.abs(adj), 1) }, language)}` : '';
+      want = `${t('clubExtras.championsLeague', {}, language)} ${t('clubExtras.record', { record: cl.stats.wonDrawnLost, points: cl.stats.points }, language)}${tail}`;
+    }
+    if ((got === undefined ? undefined : decode(got)) !== want) wrong.push(`${addressName}: "${got}" instead of "${want}"`);
+  }
+  check(`${language}: the Champions League record line of each of the ${withRecord} clubs that has one, and of no other`, withRecord > 0 && wrong.length === 0, wrong.slice(0, 3).join('; '));
+  const player = mainOf(pageFile(publicPath(entityPath('player', data.playersIndex.players.find(p => p.currentlyRanked).addressName, language), language)));
+  check(`${language}: a player page says that tougher opponents and leagues count for more`, player.includes(t('whyPanel.tougher', {}, language)));
+}
+
 // ── How it works, compare, directories ──────────────────────────────────────────────────────────
 for (const language of LANGUAGES) {
   const how = mainOf(pageFile(publicPath(infoPath('howItWorks', language), language)));
@@ -376,6 +402,29 @@ for (const language of LANGUAGES) {
   check('the built file matches the state the build was made in', /<meta name="robots" content="(noindex, nofollow|index, follow)"/.test(built));
   console.log('\n--- head of /players/lamine-yamal-386828/ with the switch OFF ---');
   console.log(off.slice(off.indexOf('<title>'), off.indexOf('</head>')).replace(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g, (m, j) => `<script type="application/ld+json">${j.length > 160 ? j.slice(0, 160) + '…' : j}</script>`));
+}
+
+// ── Redesign: the league rank, the squad totals, the ways on, and what each page asks for early ──────────────
+for (const language of LANGUAGES) {
+  const path = publicPath(entityPath('player', 'raphinha-1496', language), language);
+  if (byPath.has(path)) {
+    const html = pageFile(path);
+    const file = data.readPlayer('raphinha-1496');
+    const spain = file.views.spain?.striker;
+    if (spain?.ranked) check(`${path}: the rank line also gives the league rank`, new RegExp(`sp-rankline">[^<]* · [^<]*\\b${spain.rank}\\b[^<]*La Liga`).test(html));
+    check(`${path}: links on to the category list and How it works`, mainOf(html).includes(`href="${publicPath(addressPath('', tabSlug('strikers', language)), language)}"`) && mainOf(html).includes(`href="${publicPath(infoPath('howItWorks', language), language)}"`));
+    check(`${path}: asks early for the heading font and the player page's code, not the club's`, /rel="preload" as="font"[^>]*barlow-condensed-latin-700/.test(html) && /rel="modulepreload"[^>]*PlayerPage-/.test(html) && !/ClubPage-/.test(html));
+  }
+  const clubPath = publicPath(entityPath('club', 'barcelona', language), language);
+  if (byPath.has(clubPath)) {
+    const html = pageFile(clubPath);
+    const goals = data.readPlayer('raphinha-1496')?.views.overall?.striker?.stats?.goals;
+    const item = [...mainOf(html).matchAll(/<li>[\s\S]*?<\/li>/g)].map(m => strip(m[0])).find(x => x.startsWith('Raphinha – ') && x.includes(';'));
+    check(`${clubPath}: the squad list states each ranked player's season totals`, !!item && item.includes(` ${goals}`), item ?? 'no line with totals');
+    check(`${clubPath}: links on to How it works and asks early for the club page's code`, mainOf(html).includes(`href="${publicPath(infoPath('howItWorks', language), language)}"`) && /rel="modulepreload"[^>]*ClubPage-/.test(html));
+  }
+  const home = pageFile(publicPath('/', language));
+  check(`${publicPath('/', language)}: the home page asks early for no other page's code`, !/(PlayerPage|ClubPage|ComparePage)-/.test(home));
 }
 
 if (failures) { console.log(`\n${failures} check(s) failed.`); process.exit(1); }

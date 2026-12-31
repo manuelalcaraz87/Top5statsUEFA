@@ -50,3 +50,4 @@ export function monthStarts(start: number, end: number): number[];
 export function darken(hex: string, factor: number): string;
 export function chosenView(param: string | null, views: string[]): string;
 export function seasonStats(file: any, role: Category, view: string, viewMatches: ChartMatch[], v31: boolean): { entry: any; source: any; keys: string[]; stats: Record<string, any> };
+export function rankViewsOf(of: (view: string) => number | undefined, league: string | undefined, view: string): { view: string; rank: number }[];

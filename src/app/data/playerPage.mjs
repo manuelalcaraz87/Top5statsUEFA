@@ -368,3 +368,12 @@ export function darken(hex, factor) {
   const channel = shift => Math.round(((n >> shift) & 255) * factor).toString(16).padStart(2, '0');
   return `#${channel(16)}${channel(8)}${channel(0)}`;
 }
+
+/**
+ * The ranks under a name on a player's or club's page: in Europe, in the league and (when that is the competition shown)
+ * in the Champions League, as { view, rank }. `of(view)` gives the rank in a view, or nothing.
+ */
+export function rankViewsOf(of, league, view) {
+  const wanted = ['overall', league, view === 'champions-league' ? view : undefined, view];
+  return wanted.filter((v, i, all) => !!v && all.indexOf(v) === i).flatMap(v => (of(v) === undefined ? [] : [{ view: v, rank: of(v) }]));
+}

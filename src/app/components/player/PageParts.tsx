@@ -1,4 +1,4 @@
-import { leagueCodeOfView } from '../../data/playerPage.mjs';
+import { leagueCodeOfView, rankViewsOf } from '../../data/playerPage.mjs';
 import type { ScoreChange } from '../../services/scoresService';
 import { opponentsFacedOf, type Ingredient, type ScoreList } from '../../services/scoresService';
 import { formatDayMonth, formatOneDecimal } from '../../text/format.mjs';
@@ -28,6 +28,22 @@ export function rankText(rank: number, roleNoun: string, view: string): string {
   return t('playerPage.rank.league', { rank, role: roleNoun, inCompetition: t(`in.${code}`) });
 }
 
+/**
+ * The ranks under a name: in Europe, in the league and (when that is the competition shown) in the Champions League.
+ * `of(view)` gives the rank in a view, or nothing. The first one says what the rank is among, the rest only where.
+ */
+export function rankLines(of: (view: string) => number | undefined, league: string | undefined, view: string, first: (rank: number, view: string) => string): string[] {
+  return rankViewsOf(of, league, view).map(({ rank, view: v }, i) => (i === 0 ? first(rank, v) : shortRankText(rank, v)));
+}
+
+/** "No. 2 in La Liga". */
+function shortRankText(rank: number, view: string): string {
+  const code = leagueCodeOfView(view);
+  if (!code) return t('clubPage.squad.rank.europe', { rank, inCompetition: t('in.europe') });
+  if (code === 'ucl') return t('clubPage.squad.rank.championsLeague', { rank });
+  return t('clubPage.squad.rank.league', { rank, inCompetition: t(`in.${code}`) });
+}
+
 /** The same line for a club. It has its own sentences because Spanish says "N.º 1 entre los clubes de Europa". */
 export function clubRankText(rank: number, view: string): string {
   return t(`clubPage.rank.${leagueCodeOfView(view) ?? 'europe'}`, { rank });
@@ -35,31 +51,34 @@ export function clubRankText(rank: number, view: string): string {
 
 /**
  * The season stats, one tile each. Under rules v3.1 (`tabId` given) there are as many tiles as the file's block gives,
- * each written by its key; otherwise the five stats of older files, as before.
+ * each written by its key; otherwise the five stats of older files, as before. `note` says what the figures are.
  */
-export function StatTiles({ keys, label, short, stats, tabId }: { keys: string[]; label: (key: string) => string; /** The phone form of a label (Spanish only; see PhoneLabel). */ short?: (key: string) => string | null; stats: Record<string, string | number | null>; tabId?: string }) {
+export function StatTiles({ keys, label, short, stats, tabId, note }: { keys: string[]; label: (key: string) => string; /** The phone form of a label (Spanish only; see PhoneLabel). */ short?: (key: string) => string | null; stats: Record<string, string | number | null>; tabId?: string; note?: string }) {
   return (
-    <section aria-labelledby="stats-heading" className="mb-4">
-      <h2 id="stats-heading" className="sr-only">{t('playerPage.stats.heading')}</h2>
-      <dl className={`grid grid-cols-2 gap-3 sm:grid-cols-3 ${tabId && keys.length >= 6 ? 'lg:grid-cols-6' : 'lg:grid-cols-5'}`}>
+    <section className={`${CARD} mb-4`} aria-labelledby="stats-heading">
+      <h2 id="stats-heading" className="text-display mb-3 t5-h2 text-white">{t('playerPage.stats.heading')}</h2>
+      <dl className={`grid grid-cols-2 gap-2.5 sm:grid-cols-3 ${keys.length >= 6 ? 'lg:grid-cols-6' : 'lg:grid-cols-5'}`}>
         {keys.map(key => (
-          <div key={key} className={`${CARD} min-w-0`}>
-            <dt className="text-[11px] leading-tight text-gray-400"><PhoneLabel full={label(key)} short={short?.(key)} /></dt>
-            <dd className="mt-1 text-2xl font-bold tabular-nums text-white">{tabId ? statValueText(tabId, key, stats[key] ?? null, true) : formatStatGrouped(stats[key] ?? null)}</dd>
+          // The label comes first for a screen reader; the number is drawn above it.
+          <div key={key} className="t5-tile flex min-w-0 flex-col-reverse justify-end px-3.5 py-3">
+            <dt className="mt-1 text-[13px] leading-tight text-[#a9b5c6]"><PhoneLabel full={label(key)} short={short?.(key)} /></dt>
+            <dd className="text-display text-[34px] leading-none text-white">{tabId ? statValueText(tabId, key, stats[key] ?? null, true) : formatStatGrouped(stats[key] ?? null)}</dd>
           </div>
         ))}
       </dl>
+      {note && <p className="mt-2.5 text-xs text-[#a9b5c6]">{note}</p>}
     </section>
   );
 }
 
-/** "Why this score": the ingredient bars, then (clubs) the Champions League adjustment, then "Opponents faced". */
-export function WhyThisScore({ ingredients, list, colour, noun, opponents, adjustment, v31 }: {
+/** "Why this score": the ingredient bars, then (clubs) the Champions League adjustment. */
+export function WhyThisScore({ ingredients, list, colour, noun, adjustment, v31, tougher }: {
   ingredients: Ingredient[];
   list: ScoreList;
   colour: string;
   noun: string;
-  opponents: { opponentsFaced?: string; opponentsFacedCode?: string };
+  /** A player's page: say that tougher opponents and leagues count for more. */
+  tougher?: boolean;
   /** Champions League points added or taken away; leave out for a page that has none. */
   adjustment?: number | null;
   /** Rules v3.1 only: the entry's stats block, its scale and its category, for the real values and the scale. */
@@ -88,12 +107,19 @@ export function WhyThisScore({ ingredients, list, colour, noun, opponents, adjus
       <p className="mt-3 text-xs text-gray-400">
         {t(hasAdjustment ? 'whyPanel.noteWithAdjustment' : 'whyPanel.note', { noun })}
       </p>
+      {tougher && <p className="mt-2 text-xs text-gray-400" data-tougher-note>{t('whyPanel.tougher')}</p>}
       <p className="mt-3 text-sm text-gray-300"><HowItWorksLink /></p>
-      <div className="mt-4 border-t border-[#2a2e35] pt-3">
-        <p className="mb-1 text-[11px] text-gray-400">{t('common.opponentsFaced')}<OpponentsInfo largeTarget /></p>
-        <OpponentsMeter level={opponentsFacedOf(opponents)} colour={colour} />
-      </div>
     </section>
+  );
+}
+
+/** "Opponents faced", with its explanation, in the score card. */
+export function Opponents({ entry, colour }: { entry: { opponentsFaced?: string; opponentsFacedCode?: string }; colour: string }) {
+  return (
+    <div className="mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+      <p className="text-[13px] text-[#a9b5c6]">{t('common.opponentsFaced')}<OpponentsInfo largeTarget /></p>
+      <OpponentsMeter level={opponentsFacedOf(entry)} colour={colour} />
+    </div>
   );
 }
 
@@ -129,11 +155,12 @@ export function LastMatch({ entry, club, matches }: {
     }
   }
   return (
-    <section className={`${CARD} mb-4`} aria-label={t('playerPage.lastMatch.label')}>
-      <p className="text-sm font-semibold text-white">
+    <div role="group" className="t5-well mt-4 px-4 py-3" aria-label={t('playerPage.lastMatch.label')} data-last-match>
+      <p className="text-[13px] text-[#a9b5c6]">{t('playerPage.lastMatch.label')}</p>
+      <p className="mt-0.5 text-sm font-semibold text-white">
         {t(params.competition ? 'playerPage.lastMatch.line' : 'playerPage.lastMatch.lineNoCompetition', params)}
       </p>
       <p className="mt-1 text-sm text-gray-300">{parts.join(t('playerPage.lastMatch.separator'))}</p>
-    </section>
+    </div>
   );
 }

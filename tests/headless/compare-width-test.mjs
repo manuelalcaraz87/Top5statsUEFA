@@ -1,5 +1,6 @@
 // The compare page must never be wider than the screen: the document is exactly as wide as the viewport at 320 and 390 px,
-// with two, three and four names chosen, in both languages (the wide table scrolls inside its own box).
+// with two (head to head), three and four names
+// chosen, in both languages (the wide table of three or four scrolls inside its own box).
 // Needs Chrome and a built site with data:   node tests/headless/compare-width-test.mjs   (after the build and scripts/make-pages.mjs)
 import http from 'node:http';
 import { createReadStream, existsSync, statSync } from 'node:fs';
@@ -28,7 +29,7 @@ for (const language of ['en', 'es']) {
     for (const count of [2, 3, 4]) {
       const page = await openPage(chrome.port, { width, mobile: true });
       await page.goto(`${base}${language === 'es' ? '/es/comparar/' : '/compare/'}?t=strikers&c=overall&p=${names.slice(0, count).join(',')}`);
-      await page.waitFor(`!!document.querySelector('[data-compare-table]')`, 'the table');
+      await page.waitFor(`!!document.querySelector('[data-compare-table], [data-compare-duel]')`, 'the comparison');
       await page.settle(1500);
       // The page is as wide as the screen asked for: the document, its body, and the layout viewport (a wider page makes a phone widen its viewport).
       const m = await page.eval(`({ viewport: innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth })`);

@@ -49,7 +49,7 @@ export function HomeRanking({ data }: { data: Record<CategoryId, CategoryData> }
             <h1 className="text-display t5-title text-white">{t('topTab.bestInEurope')}</h1>
             <p className="mt-2 text-sm text-[#c3cedb]">{t('topTab.leadersBlurb')}</p>
             <div className="mt-1 min-h-8"><LastUpdated time={lastUpdated} /></div>
-            <div role="group" aria-label={t('homeStage.categories')} className="mt-4 flex flex-wrap gap-2">
+            <div role="group" aria-label={t('homeStage.categories')} className="mt-4 flex flex-wrap gap-x-1.5 gap-y-2 sm:gap-2">
               {STAGE_CATEGORIES.map(key => (
                 <button
                   key={key}
