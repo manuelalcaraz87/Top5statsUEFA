@@ -29,7 +29,7 @@ html, body { background-color: var(--t5-page); }
 
 /* A player's or club's name (or a breadcrumb) as a link: on a phone it is tall and wide enough to tap.
    Not in a layer, so a utility such as min-w-0 cannot shrink it. */
-@media (max-width: 699.98px) { .t5-name { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; } }
+@media (max-width: 767.98px) { .t5-name { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; } }
 
 @layer components {
   /* The frame: every page's content sits in the same column. */

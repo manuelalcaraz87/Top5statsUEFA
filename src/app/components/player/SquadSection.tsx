@@ -58,7 +58,7 @@ function Row({ player, row, view, totals, v31, folded }: { player: SquadPlayer; 
         <div className="flex min-w-0 flex-wrap items-center gap-x-2">
           <Link
             to={{ pathname: entityPath('player', player.addressName), search: row.search }}
-            className={`${LINK} min-w-0 break-words font-semibold ${ranked ? 'text-white' : 'text-gray-300'}`}
+            className={`${LINK} min-w-0 break-words font-semibold max-md:min-w-[44px] ${ranked ? 'text-white' : 'text-gray-300'}`}
           >
             {player.name}
           </Link>

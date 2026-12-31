@@ -8,7 +8,8 @@
 // The home page shows one category at a time: its category buttons are pressed one after the other and, like the closed tables,
 // what they show counts as part of the page. Its stat cells are compared too.
 // The home page is read a second time on a phone (390 px), where there is no list of cards: each of the five rows is tapped
-// and its panel read, so every entry's season totals must still be there to see.
+// and its panel read, so every entry's season totals must still be there to see. A competition's clubs have no such list at
+// any width, so there each club is chosen and its panel read in the same way.
 import http from 'node:http';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
@@ -137,7 +138,8 @@ async function appText(path, width = 1280) {
         await page.eval(`document.querySelector('[data-category-key="${key}"]').click()`);
         await page.settle(300);
       }
-      if (width < 768) {
+      const noList = await page.eval(`document.querySelector('[data-stage]')?.dataset.category === 'clubs' && !document.querySelector('[data-home-list]')`);
+      if (width < 768 || noList) {
         const ranks = await page.eval(`[...document.querySelectorAll('[data-podium-block]')].map(b => b.dataset.rank)`);
         for (const rank of ranks) {
           // The row draws its rank as a figure; it is written here the way the list of a wider screen words it.

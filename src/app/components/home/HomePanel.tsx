@@ -1,7 +1,7 @@
 // The panel of the chosen podium entry: why the score is what it is (each part on 0 to 100, 50 typical), the season
 // totals, and the ways on. Every number is the entry's own, from the scores file.
 // Beside the stage (`compact`) it must be no taller than the stage, so it is packed tighter and leaves the season totals
-// to the list underneath, which shows the same ones.
+// to the list underneath, which shows the same ones. A competition's clubs have no such list, so their panel keeps them.
 import { Link } from 'react-router';
 import { compareLink } from '../../data/compare.mjs';
 import { leagueIdForList, listFromEntryKey } from '../../services/scoresService';
@@ -34,6 +34,8 @@ export function HomePanel({ category, entries, index, compact }: { category: Cat
   const { columns, rows, v31 } = statColumns(category, entries);
   const values = entry.statKeys ? whyValues(category.id, ingredients, list, entry.statBlock) : undefined;
   const max = entry.statKeys ? entry.ingredientMax : undefined;
+  // A competition's clubs have no list under the stage: the panel is where their season totals are.
+  const totals = !compact || (club && league !== null);
   const adjusted = typeof entry.clAdjustment === 'number';
   const kind = club ? 'club' : 'player';
   return (
@@ -64,7 +66,7 @@ export function HomePanel({ category, entries, index, compact }: { category: Cat
           <p className="text-[13px] text-[#a9b5c6]">{t('common.opponentsFaced')}<OpponentsInfo /></p>
           <OpponentsMeter level={entry.opponentsFaced} colour={category.colour} />
         </div>
-        {club && <div className={`empty:hidden ${compact ? 'mt-1' : 'mt-2'}`}><ClubExtras entry={entry} lastFiveLabel={t('clubExtras.lastFiveLeague')} /></div>}
+        {club && <div className={`empty:hidden ${compact ? 'mt-1' : 'mt-2'}`}><ClubExtras entry={entry} lastFiveLabel={t(league === 'ucl' ? 'clubExtras.lastFiveChampions' : 'clubExtras.lastFiveLeague')} /></div>}
       </div>
 
       <div className={`flex justify-between gap-3 text-[13px] text-[#a9b5c6] ${compact ? 'mb-1 mt-2.5' : 'mb-2 mt-4'}`}>
@@ -82,10 +84,10 @@ export function HomePanel({ category, entries, index, compact }: { category: Cat
         </p>
       )}
 
-      {!compact && (
+      {totals && (
         <>
-        <h3 className="mt-4 border-t border-[#2a2e35] pt-3 text-[13px] text-[#a9b5c6]">{t(club ? 'homeStage.totalsClubs' : 'homeStage.totals')}</h3>
-          <dl className="mt-2 grid grid-cols-3 gap-x-3 gap-y-2">
+        <h3 className={`border-t border-[#2a2e35] text-[13px] text-[#a9b5c6] ${compact ? 'mt-2 pt-1.5' : 'mt-4 pt-3'}`}>{t(club ? 'homeStage.totalsClubs' : 'homeStage.totals')}</h3>
+          <dl className={compact ? 'mt-1 grid grid-cols-3 gap-x-3 gap-y-1' : 'mt-2 grid grid-cols-3 gap-x-3 gap-y-2'}>
             {columns.map((column, i) => (
               <div key={column.key} className="flex min-w-0 flex-col" data-panel-stat={column.key}>
                 <dt className="grow text-[11px] leading-tight text-[#94a3b8]">{column.label}</dt>

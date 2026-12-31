@@ -992,7 +992,8 @@
   },
   "movers": {
     "heading": "Movers",
-    "note": "Biggest rank changes in the top 20 among those who played in the matches up to {date}: the rank just before that match against the rank now. Data corrections do not count.",
+    "note": "Biggest moves in the top 20 after the latest round (matches {from} to {to}). Only those who played are shown.",
+    "noteDay": "Biggest moves in the top 20 after the latest round (matches of {date}). Only those who played are shown.",
     "rises": "Up",
     "falls": "Down",
     "from": "from number {before} to number {rank}"

@@ -1011,7 +1011,8 @@
   },
   "movers": {
     "heading": "Cambios de puesto",
-    "note": "Los mayores cambios en los 20 primeros entre quienes jugaron en los partidos hasta el {date}: el puesto justo antes de ese partido frente al de ahora. Las correcciones de datos no cuentan.",
+    "note": "Mayores cambios entre los 20 primeros tras la última jornada (partidos del {from} al {to}). Solo salen quienes jugaron.",
+    "noteDay": "Mayores cambios entre los 20 primeros tras la última jornada (partidos del {date}). Solo salen quienes jugaron.",
     "rises": "Suben",
     "falls": "Bajan",
     "from": "del puesto {before} al {rank}"

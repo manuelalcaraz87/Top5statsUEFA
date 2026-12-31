@@ -18,7 +18,8 @@ import { clubsAlphabetical, playersByClub } from './directory.mjs';
 import { TOP_LIST, TOP_N, topListView } from './listSize.mjs';
 import { TOP_CLUBS, clubsView } from './clubTable.mjs';
 import { STAGE_CATEGORIES } from './podium.mjs';
-import { RACE_TOP, moversFromFile, raceHistory, raceRows } from './leagueExtras.mjs';
+import { RACE_TOP, raceHistory, raceRows } from './leagueExtras.mjs';
+import { deriveMovers, moversNote } from './movers.mjs';
 
 // How many entries a list page holds is what the app shows when the page is first opened: TOP_N (src/app/data/listSize.mjs, the
 // number top5Data.ts reads), and TOP_CLUBS (clubTable.mjs) for the clubs of a competition.
@@ -336,14 +337,17 @@ function raceSection(ctx, language, tabId, view) {
 
 /** The movers, or nothing at all. */
 function moversSection(ctx, language, tabId, view) {
-  const movers = moversFromFile(ctx.scores, CATEGORY_OF_TAB_ID[tabId], view);
+  ctx.movers ??= deriveMovers(ctx);
+  const round = ctx.movers.views[view];
+  const movers = round?.categories[CATEGORY_OF_TAB_ID[tabId]];
   if (!movers) return '';
   const isClub = tabId === 'clubs';
-  const side = (rows, key) => (rows.length ? `<h3>${esc(text(language, key))}</h3><ul>${rows.map(({ entry, rank, before }) => {
-    const name = entry.addressName ? link(publicPath(entityPath(isClub ? 'club' : 'player', entry.addressName, language), language), entry.name) : esc(entry.name);
-    return `<li>${name}${isClub ? '' : ` (${esc(entry.club)})`}: ${esc(text(language, 'movers.from', { before, rank }))}</li>`;
+  const side = (rows, key) => (rows.length ? `<h3>${esc(text(language, key))}</h3><ul>${rows.map(entry => {
+    const name = link(publicPath(entityPath(isClub ? 'club' : 'player', entry.addressName, language), language), entry.name);
+    return `<li>${name}${isClub ? '' : ` (${esc(entry.club)})`}: ${esc(text(language, 'movers.from', { before: entry.before, rank: entry.rank }))}</li>`;
   }).join('')}</ul>` : '');
-  return `<section><h2>${esc(text(language, 'movers.heading'))}</h2><p>${esc(text(language, 'movers.note', { date: formatDayMonth(language, movers.through) }))}</p>${side(movers.rises, 'movers.rises')}${side(movers.falls, 'movers.falls')}</section>`;
+  const note = moversNote(language, round, (key, values) => text(language, key, values));
+  return `<section><h2>${esc(text(language, 'movers.heading'))}</h2><p>${esc(note)}</p>${side(movers.rises, 'movers.rises')}${side(movers.falls, 'movers.falls')}</section>`;
 }
 
 function listLinks(language, league, tabId) {

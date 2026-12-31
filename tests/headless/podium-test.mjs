@@ -196,6 +196,7 @@ for (const language of ['en', 'es']) {
 
 // The same stage on a competition's pages, for that competition's top five: player pages, a clubs page and the Champions
 // League, in both languages. Same order, same fixed scale and lines, the panel of the chosen entry and the list.
+// A clubs page has no list: its club table opens on the same five, so each club's figures are in its panel.
 const LEAGUE_PAGES = [
   { path: { en: '/la-liga/strikers/', es: '/es/la-liga/delanteros/' }, league: 'la-liga', view: 'spain', id: 'strikers' },
   { path: { en: '/premier-league/clubs/', es: '/es/premier-league/clubes/' }, league: 'epl', view: 'england', id: 'clubs' },
@@ -232,12 +233,21 @@ for (const c of LEAGUE_PAGES) for (const language of ['en', 'es']) for (const wi
   }
   same([got.panel.rank, got.panel.name, got.panel.score], [1, five[0].name, num(five[0].score)], `${tag}: the panel is rank 1's`);
   same(got.panel.few, five[0].fewMatches === true, `${tag}: the few-matches mark`);
-  same(got.rows.length, phone ? 0 : 5, `${tag}: rows in the list`);
+  same(got.rows.length, phone || c.id === 'clubs' ? 0 : 5, `${tag}: rows in the list`);
   got.rows.forEach((row, i) => {
     check(row.text.includes(five[i].name) && row.text.includes(num(five[i].score)), `${tag}: list row ${i + 1}`, row.text);
     check(row.compare?.includes(five[i].addressName), `${tag}: Compare on row ${i + 1}`, row.compare);
   });
   same(got.top, c.id === 'clubs' ? [] : [{ open: false, rows: Math.min(20, all.length) }], `${tag}: the closed top 20`);
+  if (c.id === 'clubs') {
+    check(await page.eval(`!!document.querySelector('[data-club-table] [data-compare-these]') && !document.querySelector('[data-stage] [data-home-actions]')`), `${tag}: "Compare the top 4" is with the club table`);
+    for (const e of five) {
+      await page.eval(`document.querySelector('[data-podium-block][data-rank="${e.rank}"]').click()`);
+      await page.settle(150);
+      const p = (await read(page)).panel;
+      check(p.name === e.name && p.score === num(e.score) && p.stats.length === 6 && p.stats.every(([, v]) => v) && p.links.some(h => h.includes('=' + e.addressName) || h.includes(e.addressName)), `${tag} #${e.rank}: chosen, the panel has the club's score, six season figures and Compare`, JSON.stringify([p.name, p.score, p.stats]));
+    }
+  }
   check(!got.scrollsSideways, `${tag}: the page does not scroll sideways`);
   if (phone) same(got.small, [], `${tag}: tap areas of 44 px`);
   const marked = c.league === 'ucl' && all.some(e => e.fewMatches);

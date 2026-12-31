@@ -6,6 +6,9 @@
   .t5-side { flex: 1 1 330px; min-width: 0; padding: 24px; }
   @media (min-width: 1024px) { .t5-stage { flex-basis: 560px; } .t5-side { flex-basis: 360px; padding: 16px 18px 12px; } }
   .t5-stage-floor { margin-top: auto; }
+  /* A competition's clubs: their panel also holds the season totals, so it is taller than the stage. The room of the tallest
+     one (any league, either language) is held from the start, so nothing moves when the scores arrive. */
+  @media (min-width: 1024px) { [data-stage-row][data-clubs-row] { min-height: 800px; } }
   /* Room held before the data arrives, and kept when there is none: what the podium (or, on a phone, the five stacked
      entries with the first one's panel and the controls under them) takes, so nothing below moves. */
   .t5-stage-empty { display: flex; align-items: center; justify-content: center; min-height: 480px; }

@@ -23,7 +23,7 @@ const leagues = ['la-liga', 'epl', 'serie-a', 'bundesliga', 'ligue-1', 'ucl'].ma
   accentColor: '#94a3b8',
 }));
 
-const FOOTER_LINK = 'inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2 hover:text-white sm:min-h-0';
+const FOOTER_LINK = 'inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2 hover:text-white md:min-h-0';
 
 function SiteFooter({ showLink = false }: { showLink?: boolean }) {
   return (

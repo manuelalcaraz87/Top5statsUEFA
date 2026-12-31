@@ -1,6 +1,7 @@
 // The home page's ranking (design-reference/home-and-leagues.html): the podium stage with its category buttons, the
 // panel of the chosen entry beside it and the top-five list below. On a phone the panel opens under the chosen entry and
-// the list's controls follow the five rows.
+// the list's controls follow the five rows. A competition's clubs have no list here: the club table below opens on the
+// same five, and takes the list's controls (LeaguePage).
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { addressPath, LEAGUE_ADDRESSES, tabSlug } from '../../data/addresses.mjs';
@@ -31,7 +32,7 @@ export interface LeagueStage {
  * The top five of a league's clubs by Top5 Score: the league page's club rows are in table order. Without the scores file
  * those rows come from the live table alone and have no score, so there is no top five to show.
  */
-function topClubs(data: CategoryData): CategoryData {
+export function topClubs(data: CategoryData): CategoryData {
   return { ...data, entries: top5Rows(data.entries.filter(e => e.top5Score !== null)).slice(0, TOP_CLUBS).map(row => row.entry) };
 }
 
@@ -47,6 +48,7 @@ export function HomeRanking({ data, stage }: { data: Record<CategoryId, Category
   const category = id === 'clubs' && !league ? homeClubsCategory() : CATEGORIES[id];
   const shown = id === 'clubs' && league ? topClubs(data.clubs) : data[id];
   const { entries, loading, lastUpdated } = shown;
+  const listed = !(league && id === 'clubs');
   const index = chosen < entries.length ? chosen : 0;
   const slug = LEAGUE_ADDRESSES.find(l => l.code === league?.id)?.slug ?? '';
   // Champions League: one line says what the mark means, when the file marks anyone. Its room is held while the file is on its
@@ -75,7 +77,7 @@ export function HomeRanking({ data, stage }: { data: Record<CategoryId, Category
 
   return (
     <div style={{ '--cat': category.colour } as CSSProperties}>
-      <section className="flex flex-wrap items-stretch gap-5" data-stage-row>
+      <section className="flex flex-wrap items-stretch gap-5" data-stage-row data-clubs-row={listed ? undefined : true}>
         <div className="t5-card t5-card-stage t5-stage" style={{ '--glow': withAlpha(category.colour, 0.24) } as CSSProperties} data-stage data-category={id}>
           <div className="px-3.5 pt-5 sm:px-7 sm:pt-7">
             <h1 className="text-display t5-title text-white">{league ? t(`leaguePage.title.${league.id}`) : t('topTab.bestInEurope')}</h1>
@@ -121,7 +123,7 @@ export function HomeRanking({ data, stage }: { data: Record<CategoryId, Category
               : phone ? (
                 <>
                   <PodiumStack {...props} panel={panel} />
-                  <div className="border-t border-[#2a2e35] px-3.5 pb-4 pt-1"><HomeActions category={category} data={shown} stage={stage} /></div>
+                  {listed && <div className="border-t border-[#2a2e35] px-3.5 pb-4 pt-1"><HomeActions category={category} data={shown} stage={stage} /></div>}
                 </>
               ) : <PodiumBlocks {...props} />}
           </div>
@@ -132,7 +134,7 @@ export function HomeRanking({ data, stage }: { data: Record<CategoryId, Category
           </aside>
         )}
       </section>
-      {!phone && <HomeList category={category} data={shown} stage={stage} />}
+      {!phone && listed && <HomeList category={category} data={shown} stage={stage} />}
     </div>
   );
 }

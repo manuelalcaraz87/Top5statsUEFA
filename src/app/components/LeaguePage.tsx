@@ -3,13 +3,14 @@ import { LEAGUES } from '../data/leagueData';
 import { STAGE_CATEGORIES } from '../data/podium.mjs';
 import { listForLeague } from '../services/scoresService';
 import { t } from '../text/text.mjs';
-import { HomeRanking } from './home/HomeRanking';
+import { HomeActions } from './home/HomeList';
+import { HomeRanking, topClubs } from './home/HomeRanking';
 import { Movers } from './league/Movers';
 import { RaceCard } from './league/RaceCard';
 import type { TabId } from './TopStatsSection';
 import { ClubTableSection } from './league/ClubTableSection';
 import { HowCalculated } from './top5/shared';
-import { useTop5Data, type CategoryId } from './top5/top5Data';
+import { CATEGORIES, useTop5Data, type CategoryId } from './top5/top5Data';
 
 // A competition's page (the five leagues and the Champions League) and its category pages, all from the scores of that
 // competition's own view: the title card with the category switch, the podium and panel of the home page for its top
@@ -33,13 +34,20 @@ function LeagueContent({ league, tab }: { league: League; tab: TabId }) {
   const id = page ? tab : chosen;
   const view = listForLeague(league.id);
   const entries = data[id].entries;
+  const stage = { league, id, page, onCategory: setChosen };
 
   return (
     <div className="t5-wrap py-6">
-      <HomeRanking data={data} stage={{ league, id, page, onCategory: setChosen }} />
+      <HomeRanking data={data} stage={stage} />
 
       {/* Every club of the competition: under the competition's page and its clubs page. */}
-      {(!page || id === 'clubs') && <ClubTableSection data={data.clubs} league={league} />}
+      {(!page || id === 'clubs') && (
+        <ClubTableSection
+          data={data.clubs}
+          league={league}
+          actions={id === 'clubs' ? <HomeActions category={CATEGORIES.clubs} data={topClubs(data.clubs)} stage={stage} /> : undefined}
+        />
+      )}
 
       {entries.length > 0 && (
         <div className="mt-5 flex flex-wrap items-start gap-5">

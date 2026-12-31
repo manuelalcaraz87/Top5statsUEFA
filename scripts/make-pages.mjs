@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { fileURLToPath } from 'node:url';
 import { t } from '../src/app/text/text.mjs';
 import { deriveHowItWorks, HOW_IT_WORKS_FILE } from '../src/app/data/howItWorks.mjs';
+import { MOVERS_FILE, deriveMovers } from '../src/app/data/movers.mjs';
 import { COMPARE_INDEX_FILE, COMPARE_TOP_FILE, deriveCompareIndex, deriveCompareTop } from '../src/app/data/compare.mjs';
 import { ENTITY_KINDS, SITE_URL, infoPath, publicPath } from '../src/app/data/addresses.mjs';
 import { deriveSquadTotals, squadTotalsFile } from '../src/app/data/squad.mjs';
@@ -93,6 +94,15 @@ if (existsSync(scoresFile)) {
   });
   writeFileSync(dist + COMPARE_INDEX_FILE, JSON.stringify(index));
   console.log(`Wrote ${COMPARE_INDEX_FILE} (${index.p.length} players, ${index.c.length} clubs)`);
+}
+
+// The movers block of each competition's page (data/movers.mjs): worked out here, from the page files' score histories
+// and match logs, so the app loads one small file instead of hundreds.
+{
+  const movers = deriveMovers(data);
+  mkdirSync(dist + 'data-derived', { recursive: true });
+  writeFileSync(dist + MOVERS_FILE, JSON.stringify(movers));
+  console.log(`Wrote ${MOVERS_FILE} (${Object.values(movers.views).reduce((n, v) => n + Object.keys(v.categories).length, 0)} blocks)`);
 }
 
 // The season totals on each club's squad list, gathered from the players' own page files: the club page loads this one

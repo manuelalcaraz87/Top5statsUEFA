@@ -182,8 +182,7 @@ for (const language of ['en', 'es']) {
     const fileNames = clubs.map(c => c.name);
     check(o.rows.map(r => r.name).join('|') === fileNames.join('|'), `${path}: Top5 Score order: every club is named as in the file, including "Manchester City" and "Manchester United"`);
     check([...p.rows.map(r => r.name)].sort().join('|') === [...fileNames].sort().join('|'), `${path}: Points order: every club is named as in the file`);
-    const cards = await page.eval(`[...document.querySelectorAll('[data-home-list-row]')].map(li => { const a = li.querySelector('a'); return [a?.textContent.trim(), a?.getAttribute('href')]; })`);
-    check(cards.length === 5 && cards.every((c, i) => c[0] === clubs[i].name && c[1] === publicPath(entityPath('club', clubs[i].addressName, language), language)), `${path}: the five rows under the podium carry the file's names and club addresses (${cards.map(c => c[0]).join(', ')})`);
+    check(await page.eval(`!document.querySelector('[data-home-list-row]') && !!document.querySelector('[data-club-table] [data-compare-these]')`), `${path}: no second list of the top five, and "Compare the top 4" is with the table`);
     const links = await page.eval(`[...document.querySelectorAll('[data-club-table] tbody tr')].map(tr => tr.cells[1].querySelector('a')?.getAttribute('href'))`);
     check(links.every((h, i) => h === publicPath(entityPath('club', clubs[i].addressName, language), language)), `${path}: every club in the table links to its page by the file's address`);
   });
