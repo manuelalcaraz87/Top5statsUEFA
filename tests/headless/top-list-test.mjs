@@ -162,29 +162,29 @@ for (const language of ['en', 'es']) {
 for (const language of ['en', 'es']) {
   const path = pathOf(language, 'epl', 'clubs');
   await open(path, 1280, async page => {
-    const info = () => page.eval(`(() => { const d = document.querySelector('[data-disclosure="clubs-table"]'); if (!d) return null; const b = d.querySelector('[data-disclosure-button]');
-      return { label: b.textContent.trim(), expanded: b.getAttribute('aria-expanded'), open: d.open, rows: [...d.querySelectorAll('tbody tr')].map(tr => ({ first: tr.cells[0].querySelector('.text-display').textContent.trim(), name: (tr.cells[1].querySelector('p') ?? tr.cells[1]).textContent.trim() })),
+    const info = () => page.eval(`(() => { const d = document.querySelector('[data-club-table]'); if (!d) return null; const b = d.querySelector('[data-disclosure="clubs-table"] [data-disclosure-button]');
+      return { label: b.textContent.trim(), expanded: b.getAttribute('aria-expanded'), visible: [...d.querySelectorAll('tbody tr')].filter(tr => tr.checkVisibility()).length, rows: [...d.querySelectorAll('tbody tr')].map(tr => ({ first: tr.cells[0].querySelector('.text-display').textContent.trim(), name: (tr.cells[1].querySelector('p') ?? tr.cells[1]).textContent.trim() })),
         pressed: [...d.querySelectorAll('[aria-pressed="true"]')].map(x => x.textContent.trim()) }; })()`);
     const closed = await info();
     const clubs = original.categories.club['england'];
-    check(closed && closed.expanded === 'false' && !closed.open && closed.rows.length === clubs.length, `${path}: the club table is in the page while closed (${closed?.rows.length} clubs), button "${closed?.label}"`);
+    check(closed && closed.expanded === 'false' && closed.visible === 5 && closed.rows.length === clubs.length, `${path}: closed, the club table shows five and all ${closed?.rows.length} clubs are in the page, button "${closed?.label}"`);
     check(closed.label === t('clubsTable.showAll', { count: clubs.length }, language), `${path}: the button reads "${t('clubsTable.showAll', { count: clubs.length }, language)}"`);
     await page.eval(`document.querySelector('[data-disclosure="clubs-table"] [data-disclosure-button]').click()`); await page.settle(300);
     const o = await info();
-    check(o.open && o.expanded === 'true' && o.label === t('clubsTable.showTop', {}, language), `${path}: open reads "${t('clubsTable.showTop', {}, language)}", aria-expanded true`);
+    check(o.visible === clubs.length && o.expanded === 'true' && o.label === t('clubsTable.showTop', {}, language), `${path}: open reads "${t('clubsTable.showTop', {}, language)}", aria-expanded true`);
     check(o.pressed.includes(t('common.topScore', {}, language)) && o.rows.map(r => r.first).join() === clubs.map(c => c.rank).join(), `${path}: Top5 Score order: ranks are the file's ${clubs.length} ranks in the file's order`);
-    await page.eval(`[...document.querySelectorAll('[data-disclosure="clubs-table"] [aria-pressed]')].find(b => b.getAttribute('aria-pressed') === 'false').click()`); await page.settle(300);
+    await page.eval(`[...document.querySelectorAll('[data-club-table] [aria-pressed]')].find(b => b.getAttribute('aria-pressed') === 'false').click()`); await page.settle(300);
     const p = await info();
     check(p.pressed.includes(t('table.orderPoints', {}, language)) && p.rows.map(r => r.first).join() === clubs.map((_, i) => i + 1).join(), `${path}: Points order: the first column is the league position 1 to ${clubs.length}`);
-    await page.eval(`[...document.querySelectorAll('[data-disclosure="clubs-table"] [aria-pressed]')].find(b => b.getAttribute('aria-pressed') === 'false').click()`); await page.settle(300);
+    await page.eval(`[...document.querySelectorAll('[data-club-table] [aria-pressed]')].find(b => b.getAttribute('aria-pressed') === 'false').click()`); await page.settle(300);
     check((await info()).rows.map(r => r.first).join() === clubs.map(c => c.rank).join(), `${path}: back to Top5 Score order`);
     // Names come from the file, never from the live feed (which says "Man City" and "Man United" here).
     const fileNames = clubs.map(c => c.name);
     check(o.rows.map(r => r.name).join('|') === fileNames.join('|'), `${path}: Top5 Score order: every club is named as in the file, including "Manchester City" and "Manchester United"`);
     check([...p.rows.map(r => r.name)].sort().join('|') === [...fileNames].sort().join('|'), `${path}: Points order: every club is named as in the file`);
-    const cards = await page.eval(`[...document.querySelectorAll('ol.space-y-3 > li')].map(li => { const a = li.querySelector('a'); return [a?.textContent.trim(), a?.getAttribute('href')]; })`);
-    check(cards.length === 5 && cards.every((c, i) => c[0] === clubs[i].name && c[1] === publicPath(entityPath('club', clubs[i].addressName, language), language)), `${path}: the five cards carry the file's names and club addresses (${cards.map(c => c[0]).join(', ')})`);
-    const links = await page.eval(`[...document.querySelectorAll('[data-disclosure="clubs-table"] tbody tr')].map(tr => tr.cells[1].querySelector('a')?.getAttribute('href'))`);
+    const cards = await page.eval(`[...document.querySelectorAll('[data-home-list-row]')].map(li => { const a = li.querySelector('a'); return [a?.textContent.trim(), a?.getAttribute('href')]; })`);
+    check(cards.length === 5 && cards.every((c, i) => c[0] === clubs[i].name && c[1] === publicPath(entityPath('club', clubs[i].addressName, language), language)), `${path}: the five rows under the podium carry the file's names and club addresses (${cards.map(c => c[0]).join(', ')})`);
+    const links = await page.eval(`[...document.querySelectorAll('[data-club-table] tbody tr')].map(tr => tr.cells[1].querySelector('a')?.getAttribute('href'))`);
     check(links.every((h, i) => h === publicPath(entityPath('club', clubs[i].addressName, language), language)), `${path}: every club in the table links to its page by the file's address`);
   });
 }
@@ -239,7 +239,7 @@ for (const width of [320, 390]) {
       await page.eval(`document.querySelector('[data-disclosure="clubs-table"] [data-disclosure-button]').click()`); await page.settle(300);
       for (const order of ['score', 'points']) {
         const want = order === 'score' ? t('common.topScore', {}, language) : t('table.orderPoints', {}, language);
-        await page.eval(`(() => { const b = [...document.querySelectorAll('[data-disclosure="clubs-table"] [aria-pressed]')].find(b => b.textContent.trim() === ${JSON.stringify(want)}); if (b.getAttribute('aria-pressed') === 'false') b.click(); })()`); await page.settle(300);
+        await page.eval(`(() => { const b = [...document.querySelectorAll('[data-club-table] [aria-pressed]')].find(b => b.textContent.trim() === ${JSON.stringify(want)}); if (b.getAttribute('aria-pressed') === 'false') b.click(); })()`); await page.settle(300);
         const box = await page.eval(`(() => {
           const box = document.querySelector('[data-club-table-box]');
           const r = box.getBoundingClientRect();
@@ -286,7 +286,7 @@ for (const language of ['en', 'es']) {
         let rows = '';
         if (tabId === 'clubs') {
           const clubs = original.categories.club.england;
-          const got = await page.eval(`[...document.querySelectorAll('[data-disclosure="clubs-table"] tbody tr')].map(tr => [tr.cells[0].querySelector('.text-display').textContent.trim(), (tr.cells[1].querySelector('p') ?? tr.cells[1]).textContent.trim(), (tr.cells[2].textContent.trim().match(/^[\\d.,]+/) ?? [''])[0]])`);
+          const got = await page.eval(`[...document.querySelectorAll('[data-club-table] tbody tr')].map(tr => [tr.cells[0].querySelector('.text-display').textContent.trim(), (tr.cells[1].querySelector('p') ?? tr.cells[1]).textContent.trim(), (tr.cells[3].textContent.trim().match(/^[\\d.,]+/) ?? [''])[0]])`);
           rows = got.length === clubs.length && clubs.every((c, i) => got[i][0] === String(c.rank) && got[i][1] === c.name && got[i][2] === formatOneDecimal(language, c.score)) ? '' : `club ranks, names or scores differ from the file (${got.length} vs ${clubs.length})`;
         } else {
           const r = await rowsEqual(page, language, leagueCode, tabId);

@@ -47,12 +47,16 @@ check('the page count is what the addresses and the data say', pages.length === 
 for (const language of LANGUAGES) {
   for (const [league, tabId] of [[null, 'strikers'], [LEAGUE_ADDRESSES[0], 'clubs'], [LEAGUE_ADDRESSES[2], 'creators'], [LEAGUE_ADDRESSES[5], 'goalkeepers'], [null, 'clubs'], [LEAGUE_ADDRESSES[1], 'defenders']]) {
     const path = publicPath(addressPath(league?.slug ?? '', tabSlug(tabId, language)), language);
-    const html = shownOf(mainOf(pageFile(path)));
+    const page = shownOf(mainOf(pageFile(path)));
+    // A competition's page has more tables under the list (club table, season race): the list is the first. A streak badge sits in the name's cell.
+    const html = league ? page.replace(/ <span class="sp-badge">[^<]*<\/span>/g, '') : page;
+    const first = league ? /<table[\s\S]*?<\/table>/.exec(html)[0] : html;
     const view = league ? VIEW_OF[league.code] : 'overall';
     const expected = [...data.scores.categories[FILE_CATEGORY[tabId]][view]].sort((a, b) => a.rank - b.rank).slice(0, tabId === 'clubs' && league ? TOP_CLUBS : TOP_N);
-    const rows = rowsOf(html).slice(1);
+    const rows = rowsOf(first).slice(1);
+    const scoreCell = row => (league ? row[tabId === 'clubs' ? 2 : 3] : row[row.length - 1]);
     check(`${path}: ${expected.length} rows in the file's order, with the file's rank, name and score`,
-      rows.length === expected.length && expected.every((e, i) => rows[i][0] === String(e.rank) && rows[i][1] === e.name && rows[i][rows[i].length - 1] === fmt(e.score)), `${rows.length} rows`);
+      rows.length === expected.length && expected.every((e, i) => rows[i][0] === String(e.rank) && rows[i][1] === e.name && scoreCell(rows[i]).startsWith(fmt(e.score))), `${rows.length} rows`);
     if (tabId !== 'clubs') check(`${path}: each row names the player's club`, expected.every((e, i) => rows[i][2] === e.club));
     check(`${path}: holds only what the app shows at first (${expected.length} of ${TOP_N} entries), and its heading says Top 5`, expected.length === Math.min(TOP_N, data.scores.categories[FILE_CATEGORY[tabId]][view].length) && html.includes(`Top ${TOP_N}`));
     check(`${path}: one h1`, (html.match(/<h1>/g) ?? []).length === 1);
@@ -105,7 +109,7 @@ for (const language of LANGUAGES) {
         const rows = rowsOf(inner).slice(1);
         check(`${path}: the disclosure has all ${expected.length} entries, in the file's order, with the file's rank, name and score`,
           rows.length === expected.length && expected.every((e, i) => rows[i][0] === String(e.rank) && rows[i][1] === e.name && rows[i][tabId === 'clubs' ? 2 : 3].startsWith(fmt(e.score))), `${rows.length} rows`);
-        if (tabId !== 'clubs') check(`${path}: each row names the player's club, and its first five rows are the five shown`, expected.every((e, i) => rows[i][2] === e.club) && same(rows.slice(0, TOP_N).map(r => r[1]), rowsOf(shownOf(html)).slice(1).map(r => r[1])));
+        if (tabId !== 'clubs') check(`${path}: each row names the player's club, and its first five rows are the five shown`, expected.every((e, i) => rows[i][2] === e.club) && same(rows.slice(0, TOP_N).map(r => r[1]), rowsOf(/<table[\s\S]*?<\/table>/.exec(shownOf(html).replace(/ <span class="sp-badge">[^<]*<\/span>/g, ''))[0]).slice(1).map(r => r[1])));
         const marked = [...inner.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].slice(1).map(m => /sp-few/.test(m[1]));
         check(`${path}: the "${t('fewMatches.mark', {}, language)}" mark is where the file sets it`, same(marked, expected.map(e => e.fewMatches === true)));
         check(`${path}: every name in the disclosure is a link to its page`, expected.every(e => inner.includes(`href="${publicPath(entityPath(tabId === 'clubs' ? 'club' : 'player', e.addressName, language), language)}"`)));

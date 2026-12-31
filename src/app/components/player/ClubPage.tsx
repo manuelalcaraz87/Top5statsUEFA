@@ -202,33 +202,37 @@ export function ClubPage({ addressName }: { addressName: string }) {
       {/* The club's best in each role */}
       <section className="mb-4" aria-labelledby="best-heading">
         <h2 id="best-heading" className="text-display mb-3 t5-h2 text-white">{t('clubPage.best.heading', { club: club.name })}</h2>
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3 xl:grid-cols-4">
           {ROLES.map(role => {
             const tabId = TAB_OF_CATEGORY[role];
             const roleCat = CATEGORIES[tabId];
             const leader = entry.leaders[role];
             return (
-              <li key={role} className="flex">
+              <li key={role} className="flex" data-best={role}>
                 {leader ? (
                   <Link
                     to={{ pathname: entityPath('player', leader.addressName), search: roleLinkSearch(tabId) }}
-                    className="flex w-full flex-col t5-card border-t-4 p-4 transition-colors hover:brightness-110"
-                    style={{ borderTopColor: roleCat.colour }}
+                    className="flex w-full flex-col t5-card border-t-4 p-4 transition-colors hover:brightness-110 max-md:border-l-4 max-md:border-t max-md:px-3 max-md:py-2"
+                    style={{ borderTopColor: roleCat.colour, borderLeftColor: roleCat.colour }}
                   >
-                    <span className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-widest" style={{ color: roleCat.colour }}>
+                    <span className="mb-2 max-md:mb-0.5 flex items-center gap-2 text-xs font-bold uppercase tracking-widest" style={{ color: roleCat.colour }}>
                       <span aria-hidden="true" className="h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: roleCat.colour }} />
                       {roleCat.leaderLabel}
                     </span>
-                    <span className="flex items-center gap-4">
-                      <ScoreRing score={leader.score} colour={roleCat.colour} gold={leader.rank === 1} size={64} />
+                    <span className="flex items-center gap-4 max-md:gap-3">
+                      <span className="max-md:hidden"><ScoreRing score={leader.score} colour={roleCat.colour} gold={leader.rank === 1} size={64} /></span>
                       <span className="min-w-0">
                         <span className="block break-words font-semibold text-white underline-offset-2 hover:underline">{leader.name}</span>
                         <span className="mt-0.5 block text-xs text-gray-300">{rankText(leader.rank, roleCat.noun, view)}</span>
                       </span>
+                      <span className={`text-display ml-auto shrink-0 text-3xl tabular-nums md:hidden ${leader.rank === 1 ? 'text-[#f4c95d]' : 'text-white'}`} data-best-score>
+                        <span className="sr-only">{t('common.topScore')} </span>
+                        {formatScore(leader.score)}
+                      </span>
                     </span>
-                    <dl className="mt-3 space-y-1 border-t border-[#2a2e35] pt-3">
+                    <dl className="mt-3 space-y-1 border-t border-[#2a2e35] pt-3 max-md:mt-1.5 max-md:flex max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-0 max-md:space-y-0 max-md:pt-1.5">
                       {(v31 ? cardStatKeys(role, leader.stats) : STAT_KEYS[role]).map(key => (
-                        <div key={key} className="flex items-baseline justify-between gap-2 text-sm">
+                        <div key={key} className="flex items-baseline justify-between gap-2 text-sm max-md:justify-start max-md:gap-1 max-md:text-xs">
                           <dt className="text-gray-300">{v31 ? statLabel(tabId, key, true) : <PhoneLabel full={t(`stats.${tabId}.${key}`)} short={tryText(`statsShort.${tabId}.${key}`)} />}</dt>
                           <dd className="shrink-0 tabular-nums text-gray-100">{v31 ? statValueText(tabId, key, leader.stats[key]) : leader.stats[key] ?? '–'}</dd>
                         </div>
@@ -236,7 +240,7 @@ export function ClubPage({ addressName }: { addressName: string }) {
                     </dl>
                   </Link>
                 ) : (
-                  <div className="flex w-full flex-col t5-card border-t-4 p-4" style={{ borderTopColor: roleCat.colour }}>
+                  <div className="flex w-full flex-col t5-card border-t-4 p-4 max-md:border-l-4 max-md:border-t max-md:px-3 max-md:py-2" style={{ borderTopColor: roleCat.colour, borderLeftColor: roleCat.colour }}>
                     <span className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-widest" style={{ color: roleCat.colour }}>
                       <span aria-hidden="true" className="h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: roleCat.colour }} />
                       {roleCat.leaderLabel}

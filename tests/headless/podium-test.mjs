@@ -64,7 +64,8 @@ const read = page => page.eval(`(() => {
       const words = [];
       const walker = document.createTreeWalker(document.querySelector('[data-stage]'), NodeFilter.SHOW_TEXT);
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-        if (!n.textContent.trim() || n.parentElement.closest('.sr-only, [data-podium-line]')) continue;
+        // A block is opaque and painted over the lines, so the rank figure on it is never crossed, whatever the block's height.
+        if (!n.textContent.trim() || n.parentElement.closest('.sr-only, [data-podium-line], [data-podium-height]')) continue;
         const range = document.createRange(); range.selectNodeContents(n);
         for (const r of range.getClientRects()) words.push({ text: n.textContent.trim(), r });
       }
@@ -191,6 +192,61 @@ for (const language of ['en', 'es']) {
     check(page.consoleErrors.filter(x => !/Football Data|VITE_API|matches|standings|strength/i.test(x)).length === 0, `${where}: no console errors`, page.consoleErrors.join(' | ').slice(0, 300));
     await page.close();
   }
+}
+
+// The same stage on a competition's pages, for that competition's top five: player pages, a clubs page and the Champions
+// League, in both languages. Same order, same fixed scale and lines, the panel of the chosen entry and the list.
+const LEAGUE_PAGES = [
+  { path: { en: '/la-liga/strikers/', es: '/es/la-liga/delanteros/' }, league: 'la-liga', view: 'spain', id: 'strikers' },
+  { path: { en: '/premier-league/clubs/', es: '/es/premier-league/clubes/' }, league: 'epl', view: 'england', id: 'clubs' },
+  { path: { en: '/champions-league/clubs/', es: '/es/champions-league/clubes/' }, league: 'ucl', view: 'champions-league', id: 'clubs' },
+  { path: { en: '/serie-a/', es: '/es/serie-a/' }, league: 'serie-a', view: 'italy', id: 'strikers' },
+];
+for (const c of LEAGUE_PAGES) for (const language of ['en', 'es']) for (const width of [320, 390, 768, 1280]) {
+  const phone = width < 768;
+  const num = n => formatOneDecimal(language, n);
+  const page = await openPage(chrome.port, { width, mobile: phone, language: language === 'es' ? 'es-MX' : 'en-US' });
+  await page.goto(site.url + c.path[language]);
+  await page.waitFor(`!!document.querySelector('[data-home-panel]')`, 'the panel');
+  await page.settle(900);
+  const tag = `${c.path[language]} ${width}`;
+  const all = scores.categories[CATEGORY_OF_TAB_ID[c.id]][c.view];
+  const five = [...all].sort((a, b) => a.rank - b.rank).slice(0, 5);
+  const got = await read(page);
+  same(await page.eval(`[...document.querySelectorAll('h1')].map(h => h.textContent.trim())`), [t(`leaguePage.title.${c.league}`, {}, language)], `${tag}: one h1, the competition's`);
+  check(await page.eval(`(() => { const levels = [...document.querySelectorAll('#root h1, #root h2, #root h3, #root h4')].map(h => +h.tagName[1]); return levels.every((n, i) => i === 0 || n <= levels[i - 1] + 1); })()`), `${tag}: no heading level is skipped`);
+  same(got.blocks.map(b => b.rank), phone ? [1, 2, 3, 4, 5] : PODIUM_ORDER, `${tag}: order`);
+  for (const block of got.blocks) {
+    const e = five[block.rank - 1];
+    const me = `${tag} #${block.rank}`;
+    same(block.name, e.name, `${me}: name`);
+    check(block.words.includes(num(e.score)) && !block.cut, `${me}: score, and the name is not cut`, block.words);
+    if (phone) check(Math.abs(block.bar - barPercent(e.score)) < 0.6, `${me}: bar length`, `${block.bar} for ${barPercent(e.score)}`);
+    else check(Math.abs(block.height.h - blockHeight(e.score)) < 1, `${me}: block height`, `${block.height.h} for ${blockHeight(e.score)}`);
+  }
+  if (!phone) {
+    const floor = got.blocks[0].height.bottom;
+    for (const line of got.lines) check(Math.abs(floor - blockHeight(line.value) - line.y) < 2, `${tag}: the ${line.value} line is where a block of ${line.value} ends`);
+    same(got.lines.map(l => l.value).sort(), [50, 90], `${tag}: the two marked lines`);
+    same(got.crossed, [], `${tag}: no line crosses any writing`);
+  }
+  same([got.panel.rank, got.panel.name, got.panel.score], [1, five[0].name, num(five[0].score)], `${tag}: the panel is rank 1's`);
+  same(got.panel.few, five[0].fewMatches === true, `${tag}: the few-matches mark`);
+  same(got.rows.length, phone ? 0 : 5, `${tag}: rows in the list`);
+  got.rows.forEach((row, i) => {
+    check(row.text.includes(five[i].name) && row.text.includes(num(five[i].score)), `${tag}: list row ${i + 1}`, row.text);
+    check(row.compare?.includes(five[i].addressName), `${tag}: Compare on row ${i + 1}`, row.compare);
+  });
+  same(got.top, c.id === 'clubs' ? [] : [{ open: false, rows: Math.min(20, all.length) }], `${tag}: the closed top 20`);
+  check(!got.scrollsSideways, `${tag}: the page does not scroll sideways`);
+  if (phone) same(got.small, [], `${tag}: tap areas of 44 px`);
+  const marked = c.league === 'ucl' && all.some(e => e.fewMatches);
+  if (c.league !== 'ucl') check(await page.eval(`!document.querySelector('[data-few-line]')`), `${tag}: no Champions League line`);
+  else if (marked) same(await page.eval(`document.querySelector('[data-few-line]')?.textContent`), t('leaguePage.fewMatches', {}, language), `${tag}: the few-matches line`);
+  // No live server runs for this test, so requests to it fail; anything else is an error.
+  const errors = page.consoleErrors.filter(x => !/Football Data|VITE_API|ERR_CONNECTION_REFUSED|matches|matchdays|standings|strength/i.test(x));
+  check(errors.length === 0, `${tag}: no console errors`, errors.join(' | ').slice(0, 300));
+  await page.close();
 }
 
 // Keyboard: Tab reaches the blocks, the arrows move between them, Enter chooses, the focus is drawn.

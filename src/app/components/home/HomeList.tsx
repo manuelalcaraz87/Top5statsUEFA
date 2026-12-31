@@ -2,19 +2,24 @@
 // Compare; then the controls below. A phone shows only those controls, under its five stacked rows: each row's season
 // totals and Compare are in the panel it opens.
 import { Link } from 'react-router';
-import { addressPath, tabSlug } from '../../data/addresses.mjs';
+import { addressPath, LEAGUE_ADDRESSES, tabSlug } from '../../data/addresses.mjs';
 import { compareLink } from '../../data/compare.mjs';
 import { EntityLink } from '../EntityLink';
 import { NoCurrentData } from '../NoCurrentData';
 import { formatScore } from '../top5/charts';
+import { OpponentsMeter } from '../top5/charts';
+import { ClubExtras } from '../top5/ClubExtras';
 import { FewMatchesMark } from '../top5/FewMatchesMark';
+import { StreakBadge } from '../top5/StreakBadge';
+import { listFromEntryKey } from '../../services/scoresService';
+import type { LeagueStage } from './HomeRanking';
 import { COMPARE_LINK } from '../top5/RankedCards';
 import { RankMarker, formatCell } from '../top5/shared';
 import { TopList } from '../top5/TopList';
 import { statColumns, type Category, type CategoryData } from '../top5/top5Data';
 import { t } from '../../text/text.mjs';
 
-export function HomeList({ category, data }: { category: Category; data: CategoryData }) {
+export function HomeList({ category, data, stage }: { category: Category; data: CategoryData; stage?: LeagueStage }) {
   const { entries, loading, fullEntries } = data;
   const club = category.id === 'clubs';
   const { columns, rows, v31 } = statColumns(category, entries);
@@ -53,6 +58,19 @@ export function HomeList({ category, data }: { category: Category; data: Categor
                       <span className="block text-[13px] text-[#a9b5c6]"><EntityLink kind="club" addressName={entry.clubAddressName} className="break-words">{entry.club}</EntityLink></span>
                     )}
                     {entry.fewMatches && <FewMatchesMark subject={club ? 'club' : 'player'} />}
+                    {/* A competition's page shows these for all five at once; the home page shows them in the panel. */}
+                    {stage && (
+                      <span className="mt-1 flex flex-col items-start gap-1" data-list-extras>
+                        <StreakBadge badge={entry.badge} colour={category.colour} />
+                        {entry.opponentsFaced && (
+                          <span className="flex flex-wrap items-center gap-x-2 text-[12px] text-[#a9b5c6]">
+                            {t('common.opponentsFaced')}
+                            <OpponentsMeter level={entry.opponentsFaced} colour={category.colour} />
+                          </span>
+                        )}
+                        {club && <ClubExtras entry={entry} lastFiveLabel={t(stage.league.id === 'ucl' ? 'clubExtras.lastFiveChampions' : 'clubExtras.lastFiveLeague')} />}
+                      </span>
+                    )}
                   </span>
                   <span className={`text-display text-2xl ${rank === 1 ? 'text-[#f4c95d]' : 'text-[#f1f5f9]'}`}>
                     <span className="sr-only">{t('common.topScore')} </span>
@@ -68,7 +86,7 @@ export function HomeList({ category, data }: { category: Category; data: Categor
                   </dl>
                   <span className="t5-list-compare">
                     {entry.addressName && (
-                      <Link to={compareLink({ category: category.id, view: 'overall', names: [entry.addressName] })} aria-label={t('compare.buttonLabel', { name: entry.name })} data-compare-button className={COMPARE_LINK}>
+                      <Link to={compareLink({ category: category.id, view: listFromEntryKey(entry.key) ?? 'overall', names: [entry.addressName] })} aria-label={t('compare.buttonLabel', { name: entry.name })} data-compare-button className={COMPARE_LINK}>
                         {t('compare.button')}
                       </Link>
                     )}
@@ -80,27 +98,32 @@ export function HomeList({ category, data }: { category: Category; data: Categor
         </div>
       )}
 
-      <HomeActions category={category} data={data} />
+      <HomeActions category={category} data={data} stage={stage} />
     </section>
   );
 }
 
 /** "Show top 20" (players), "Compare the top 4" and the way to the category's page. */
-export function HomeActions({ category, data }: { category: Category; data: CategoryData }) {
+export function HomeActions({ category, data, stage }: { category: Category; data: CategoryData; stage?: LeagueStage }) {
   const { entries, fullEntries } = data;
   const comparable = entries.filter(e => e.addressName).slice(0, 4);
+  const view = (entries[0] && listFromEntryKey(entries[0].key)) || 'overall';
+  const slug = LEAGUE_ADDRESSES.find(l => l.code === stage?.league.id)?.slug ?? '';
   return (
     <div data-home-actions>
-      {fullEntries && <TopList key={category.id} category={category} entries={fullEntries} compareView="overall" />}
+      {fullEntries && <TopList key={category.id} category={category} entries={fullEntries} compareView={view} />}
       <div className="mt-3 flex flex-wrap gap-2.5">
         {comparable.length >= 2 && (
-          <Link to={compareLink({ category: category.id, view: 'overall', names: comparable.map(e => e.addressName as string) })} aria-label={t('compare.theseLabel', { number: comparable.length })} data-compare-these className="t5-btn flex-[1_1_200px]">
+          <Link to={compareLink({ category: category.id, view, names: comparable.map(e => e.addressName as string) })} aria-label={t('compare.theseLabel', { number: comparable.length })} data-compare-these className="t5-btn flex-[1_1_200px]">
             {t('compare.these', { number: comparable.length })}
           </Link>
         )}
-        <Link to={addressPath('', tabSlug(category.id))} data-category-page className="t5-btn flex-[1_1_200px]">
-          {t('homeStage.categoryPage', { category: category.label.toLowerCase() })}
-        </Link>
+        {/* On a category's own page there is nowhere further to go. */}
+        {!stage?.page && (
+          <Link to={addressPath(slug, tabSlug(category.id))} data-category-page className="t5-btn flex-[1_1_200px]">
+            {t('homeStage.categoryPage', { category: category.label.toLowerCase() })}
+          </Link>
+        )}
       </div>
     </div>
   );

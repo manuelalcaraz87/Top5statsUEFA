@@ -71,7 +71,9 @@ function listsOf(html) {
 }
 function factsOf(fullHtml) {
   // What the page shows at first; the closed tables are compared as whole lists (listsOf).
-  const html = fullHtml.replace(/<details[\s\S]*?<\/details>/g, '');
+  // A streak badge sits in its row's name cell: its words are a fact of their own.
+  const badges = [...fullHtml.matchAll(/ <span class="sp-badge">([^<]*)<\/span>/g)].map(m => m[1]);
+  const html = fullHtml.replace(/<details[\s\S]*?<\/details>/g, '').replace(/ <span class="sp-badge">[^<]*<\/span>/g, '');
   const main = /<main class="sp-main">([\s\S]*?)<\/main>/.exec(html)?.[1] ?? '';
   const facts = [];
   const add = (kind, value, extra = {}) => { if (value !== '' && value !== '–') facts.push({ kind, value, ...extra }); };
@@ -84,6 +86,7 @@ function factsOf(fullHtml) {
     if (m[2]) add('rank', m[2], { name: plain(m[3]) });
     if (m[4] && !/^[\d.,]+$/.test(m[4])) add('name', plain(m[4]));
   }
+  for (const badge of badges) add('name', plain(badge));
   // The home page's top fives: the season stats of every row.
   if (fullHtml.includes('data-disclosure="top-list"') && html.includes('class="sp-num"')) for (const m of main.matchAll(/<td class="sp-num">([^<]*)<\/td>/g)) add('cell', plain(m[1]));
   // The stat tiles: label and value together, as the app lists them.
@@ -116,13 +119,17 @@ const chrome = await launch(9891);
 async function appText(path, width = 1280) {
   const page = await openPage(chrome.port, { width, height: 900, mobile: width < 600 });
   try {
+    // The season race waits until it is near the screen, which a tab that is not in front never reports: without the
+    // observer the app loads it at once (RaceCard.tsx).
+    await page.send('Page.addScriptToEvaluateOnNewDocument', { source: 'delete window.IntersectionObserver;' });
     await page.goto(base + path);
     await page.waitFor(`!document.querySelector('[data-static-page]') && !!document.querySelector('#root > *')`, 'the app to start');
     // Wait until the app's own "Loading…" lines are gone from the page's main part (up to 12 s).
     await page.waitFor(`!/Loading…|Cargando…/.test((document.querySelector('main') ?? document.body).innerText)`, 'the page data').catch(() => {});
     await page.settle(1500);
     // Closed disclosures: read the lists in them from the page as it stands, then open them so the page's text includes them.
-    const keys = await page.eval(`[...document.querySelectorAll('[data-category-key]')].map(b => b.dataset.categoryKey)`);
+    // On a competition's category page the category switch is links to the other pages: only buttons are pressed.
+    const keys = await page.eval(`[...document.querySelectorAll('button[data-category-key]')].map(b => b.dataset.categoryKey)`);
     let text = '';
     const lists = [];
     for (const key of keys.length ? keys : [null]) {
@@ -140,32 +147,49 @@ async function appText(path, width = 1280) {
           text += `\n${word} ${rank}\n${row}\n` + await page.eval('document.body.innerText');
         }
       }
+      // Wait for the season race's table.
+      if (await page.eval(`!!document.querySelector('[data-race] [data-race-legend] li')`)) {
+        await page.waitFor(`!!document.querySelector('[data-race-table], [data-race-error]')`, 'the season race');
+      }
       const read = await readShown(page);
       text += '\n' + read.text;
       lists.push(...read.lists);
     }
-    return { text, lists };
+    // A competition's club table is on the page under every category: count it once.
+    const seen = new Set();
+    return { text, lists: lists.filter(l => l.name !== 'clubs-table' || (!seen.has(l.name) && seen.add(l.name))) };
   } finally { await page.close(); }
 }
 /** The text and the closed tables of what the page shows now. */
 async function readShown(page) {
     const lists = await page.eval(`[...document.querySelectorAll('details[data-disclosure]')].map(d => {
-      const isClubs = d.dataset.disclosure === 'clubs-table';
       return {
         name: d.dataset.disclosure, open: d.open, label: d.querySelector('summary').textContent.trim(), expanded: d.querySelector('summary').getAttribute('aria-expanded'),
         rows: [...d.querySelectorAll('tbody tr')].map(tr => {
           const c = [...tr.cells];
           const mark = c.map(x => x.querySelector('[data-few-matches]') ? x : null).find(Boolean);
           const words = x => { const k = x.cloneNode(true); k.querySelectorAll('.sr-only,[data-few-matches],[role=img]').forEach(e => e.remove()); return k.textContent.replace(/\\s+/g, ' ').trim(); };
-          return { cells: isClubs ? [words(c[0]), words(c[1].querySelector('p') ?? c[1]), words(c[2])] : c.slice(0, -1).map(words), few: !!mark, links: [...tr.querySelectorAll('a')].map(a => a.getAttribute('href')) };
+          return { cells: c.slice(0, -1).map(words), few: !!mark, links: [...tr.querySelectorAll('a')].map(a => a.getAttribute('href')) };
         }),
       };
     })`);
+    // The club table is not a <details>: its rows are all in the page, five shown, and its button shows the rest.
+    const clubs = await page.eval(`(() => {
+      const d = document.querySelector('[data-disclosure="clubs-table"]'); if (!d) return null;
+      const b = d.querySelector('[data-disclosure-button]');
+      const words = x => { const k = x.cloneNode(true); k.querySelectorAll('.sr-only,[data-few-matches],[role=img]').forEach(e => e.remove()); return k.textContent.replace(/\\s+/g, ' ').trim(); };
+      return { name: 'clubs-table', open: b.getAttribute('aria-expanded') === 'true', label: b.textContent.trim(), expanded: b.getAttribute('aria-expanded'),
+        // rank, club, Top5 Score (the column between is the other rank, a live number)
+        rows: [...document.querySelectorAll('[data-club-table] tbody tr')].map(tr => ({ cells: [words(tr.cells[0]), words(tr.cells[1].querySelector('p') ?? tr.cells[1]), words(tr.cells[3])], few: !!tr.querySelector('[data-few-matches]'), links: [] })) };
+    })()`);
+    if (clubs) lists.push(clubs);
     await page.eval(`document.querySelectorAll('details:not([open])').forEach(d => d.setAttribute('open', ''))`);
+    await page.eval(`document.querySelector('[data-disclosure="clubs-table"] [data-disclosure-button][aria-expanded="false"]')?.click()`);
     await page.settle(300);
     const text = await page.eval('document.body.innerText');
     // Closed again, so the next category starts as the page does.
     await page.eval(`document.querySelectorAll('details[open]').forEach(d => d.removeAttribute('open'))`);
+    await page.eval(`document.querySelector('[data-disclosure="clubs-table"] [data-disclosure-button][aria-expanded="true"]')?.click()`);
     return { text, lists };
 }
 const tokenIn = (text, token) => new RegExp(`(^|[^\\p{L}\\p{N}.,])${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{N}])`, 'u').test(text);
@@ -207,8 +231,8 @@ async function worker() {
     const plainLists = listsOf(readFileSync(file, 'utf8'));
     if (plainLists.length !== lists.length) bad.push({ kind: 'lists', value: `${plainLists.length} closed tables in the plain page, ${lists.length} in the app` });
     for (const [nth, want] of plainLists.entries()) {
-      // The home page has one closed table per category, in the same order in the plain page and the app.
-      const got = lists[nth]?.name === want.name ? lists[nth] : lists.find(l => l.name === want.name);
+      // A page with several categories has one closed table per category, in the same order in the plain page and the app.
+      const got = lists.filter(l => l.name === want.name)[plainLists.slice(0, nth).filter(l => l.name === want.name).length];
       if (!got) { bad.push({ kind: 'list', value: want.name }); continue; }
       facts.push({ kind: 'list' });
       if (got.open || got.expanded !== 'false') bad.push({ kind: 'list', value: `${want.name}: the app's disclosure is not a closed one at first` });

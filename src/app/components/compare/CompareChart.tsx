@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { monthStarts, stepSeries } from '../../data/playerPage.mjs';
 import type { SeriesStyle } from '../../data/compare.mjs';
 import { formatDayMonthUtc, formatMonth, formatOneDecimal } from '../../text/format.mjs';
@@ -35,7 +35,7 @@ function useWidth() {
   return [ref, width] as const;
 }
 
-export function CompareChart({ series, roleNoun }: { series: ChartSeries[]; roleNoun: string }) {
+export function CompareChart({ series, roleNoun, textVersion }: { series: ChartSeries[]; roleNoun: string; /** Replaces the short text version under the drawing. */ textVersion?: ReactNode }) {
   const [ref, width] = useWidth();
   const lang = pageLanguage();
   // Every line runs to the same last day, so a name that stopped being ranked earlier still gets its dotted gap to the right edge.
@@ -120,7 +120,7 @@ export function CompareChart({ series, roleNoun }: { series: ChartSeries[]; role
         )}
       </div>
       <p className="mt-2 text-xs text-gray-400">{t('comparePage.chart.note')}</p>
-      <ul className="sr-only">
+      {textVersion ?? <ul className="sr-only">
         {steps.map(({ s, steps: st }) => {
           const hi = st.points.reduce((a, p) => (p.score > a.score ? p : a));
           const lo = st.points.reduce((a, p) => (p.score < a.score ? p : a));
@@ -131,7 +131,7 @@ export function CompareChart({ series, roleNoun }: { series: ChartSeries[]; role
             </li>
           );
         })}
-      </ul>
+      </ul>}
     </div>
   );
 }

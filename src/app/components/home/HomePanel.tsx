@@ -4,7 +4,7 @@
 // to the list underneath, which shows the same ones.
 import { Link } from 'react-router';
 import { compareLink } from '../../data/compare.mjs';
-import { listFromEntryKey } from '../../services/scoresService';
+import { leagueIdForList, listFromEntryKey } from '../../services/scoresService';
 import { whyValues } from '../../services/statText';
 import { EntityLink } from '../EntityLink';
 import { HowItWorksLink } from '../HowItWorksLink';
@@ -23,6 +23,13 @@ export function HomePanel({ category, entries, index, compact }: { category: Cat
   const rank = entry.fileRank ?? index + 1;
   const club = category.id === 'clubs';
   const list = listFromEntryKey(entry.key);
+  // The competition the list is about; null on the home page.
+  const league = list ? leagueIdForList(list) : null;
+  const rankSentence = club
+    ? t(`clubPage.rank.${league ?? 'europe'}`, { rank })
+    : !league ? t('playerPage.rank.europe', { rank, role: category.noun, inCompetition: t('in.europe') })
+      : league === 'ucl' ? t('playerPage.rank.championsLeague', { rank, role: category.noun })
+        : t('playerPage.rank.league', { rank, role: category.noun, inCompetition: t(`in.${league}`) });
   const ingredients = entry.ingredients ?? [];
   const { columns, rows, v31 } = statColumns(category, entries);
   const values = entry.statKeys ? whyValues(category.id, ingredients, list, entry.statBlock) : undefined;
@@ -39,7 +46,7 @@ export function HomePanel({ category, entries, index, compact }: { category: Cat
             <LeagueBadge league={entry.league} />
           </p>
           <p className="text-sm text-[#a9b5c6]">
-            {club ? t('clubPage.rank.europe', { rank }) : t('playerPage.rank.europe', { rank, role: category.noun, inCompetition: t('in.europe') })}
+            {rankSentence}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2 empty:hidden">
             <StreakBadge badge={entry.badge} colour={category.colour} />
@@ -99,7 +106,7 @@ export function HomePanel({ category, entries, index, compact }: { category: Cat
               {t(club ? 'homeStage.openClub' : 'homeStage.openPlayer')}
             </EntityLink>
             <Link
-              to={compareLink({ category: category.id, view: 'overall', names: [entry.addressName] })}
+              to={compareLink({ category: category.id, view: list ?? 'overall', names: [entry.addressName] })}
               aria-label={t('compare.buttonLabel', { name: entry.name })}
               data-panel-compare
               className="t5-btn flex-[1_1_0]"

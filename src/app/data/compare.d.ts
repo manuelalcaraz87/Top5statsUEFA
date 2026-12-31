@@ -47,7 +47,7 @@ export interface CompareRow { id: string; section: 'card' | 'value' | 'score'; k
  marked: boolean; values: (number | string | null)[]; best: boolean[] }
 export function compareRows(category: CompareCategory, columns: CompareColumn[], options: { v31: boolean; display?: (score: number, max?: number) => number }): CompareRow[];
 export function sharedIngredients(columns: CompareColumn[]): Ingredient[];
-export interface SeriesStyle { colour: string; dash: string; marker: 'circle' | 'square' | 'triangle' | 'diamond' }
+export interface SeriesStyle { colour: string; dash: string; marker: 'circle' | 'square' | 'triangle' | 'diamond' | 'triangle-down' }
 export const SERIES_STYLES: SeriesStyle[];
 
 export const COMPARE_TOP_FILE: string;

@@ -147,7 +147,8 @@ check('the per-90 goals conceded row also marks the lowest, while its ingredient
 check('the spider axes are the ingredients every name shares, in the first one\'s order', same(sharedIngredients([cA, cB, cNone]).map(i => i.key), ['strikerGoals90', 'assists90', 'shotsOn90']) &&
   same(sharedIngredients([cA, { ...cB, ingredients: cB.ingredients.slice(0, 2) }]).map(i => i.key), ['strikerGoals90', 'assists90']) && sharedIngredients([cNone]).length === 0);
 check('a column with no data is not counted in any row', rows.every(r => r.values[2] === null && r.best[2] === false));
-check('four distinct colours, line styles and marker shapes', SERIES_STYLES.length === 4 && new Set(SERIES_STYLES.map(s => s.colour)).size === 4 && new Set(SERIES_STYLES.map(s => s.dash)).size === 4 && new Set(SERIES_STYLES.map(s => s.marker)).size === 4);
+// Compare draws up to four names; the season race on a competition's page draws five.
+check('five distinct colours, line styles and marker shapes', SERIES_STYLES.length === 5 && new Set(SERIES_STYLES.map(s => s.colour)).size === 5 && new Set(SERIES_STYLES.map(s => s.dash)).size === 5 && new Set(SERIES_STYLES.map(s => s.marker)).size === 5);
 const contrast = hex => {
   const lin = c => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   const n = parseInt(hex.slice(1), 16);

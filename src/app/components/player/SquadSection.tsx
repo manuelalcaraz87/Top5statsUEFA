@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { entityPath } from '../../data/addresses.mjs';
 import { TAB_OF_CATEGORY, leagueCodeOfView } from '../../data/playerPage.mjs';
@@ -17,6 +18,8 @@ import { CATEGORIES } from '../top5/top5Data';
 
 const GOLD = '#f4c95d';
 const GREY_BAR = '#6b7280';
+/** A phone shows this many rows until "Show all"; every row is in the page. */
+const PHONE_ROWS = 8;
 const LINK = 'inline-flex min-h-[44px] items-center rounded-md underline-offset-2 hover:underline';
 
 function rankLine(rank: number, view: string): string {
@@ -40,7 +43,7 @@ function ShareBar({ share, colour }: { share: number; colour: string }) {
   );
 }
 
-function Row({ player, row, view, totals, v31 }: { player: SquadPlayer; row: SquadRow; view: string; totals?: SquadTotals; v31: boolean }) {
+function Row({ player, row, view, totals, v31, folded }: { player: SquadPlayer; row: SquadRow; view: string; totals?: SquadTotals; v31: boolean; folded: boolean }) {
   const lang = pageLanguage();
   const ranked = row.state === 'ranked';
   const tabId = TAB_OF_CATEGORY[player.role];
@@ -48,7 +51,7 @@ function Row({ player, row, view, totals, v31 }: { player: SquadPlayer; row: Squ
   const label = (key: string) => (v31 ? statLabel(tabId, key, true) : tryText(`statsShort.${tabId}.${key}`) ?? t(`stats.${tabId}.${key}`));
   return (
     <li
-      className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t border-[#2a2e35] py-2.5 first:border-t-0 lg:grid-cols-[minmax(0,1.5fr)_4rem_minmax(0,2fr)_minmax(0,12rem)] ${ranked ? 'text-gray-100' : 'text-gray-400'}`}
+      className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t border-[#2a2e35] py-2.5 first:border-t-0 lg:grid-cols-[minmax(0,1.5fr)_4rem_minmax(0,2fr)_minmax(0,12rem)] ${ranked ? 'text-gray-100' : 'text-gray-400'} ${folded ? 'max-md:hidden' : ''}`}
       data-squad-row={row.state}
     >
       <div className="min-w-0">
@@ -109,6 +112,16 @@ export function SquadSection({ entry, view, totals, v31 }: {
   totals: Record<string, SquadTotals>;
   v31: boolean;
 }) {
+  const [open, setOpen] = useState(false);
+  // Opening and closing leave the button where it was.
+  const button = useRef<HTMLButtonElement>(null);
+  const top = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (top.current === null || !button.current) return;
+    const moved = button.current.getBoundingClientRect().top - top.current;
+    top.current = null;
+    if (Math.abs(moved) >= 1) window.scrollBy({ top: moved, behavior: 'instant' });
+  }, [open]);
   const squad = squadGroups(entry);
   if (!squad) return null; // an old file without a squad: nothing, no error
   const unscored = unscoredCount(entry);
@@ -118,12 +131,25 @@ export function SquadSection({ entry, view, totals, v31 }: {
         {t('clubPage.squad.heading')}
         <span className="text-sm font-normal normal-case tracking-normal text-gray-300">{t('clubPage.squad.players', { count: squad.count })}</span>
       </h2>
-      <ul>
-        {squadInOrder(entry).map(p => {
+      <ul id="squad-list">
+        {squadInOrder(entry).map((p, at) => {
           const row = squadRow(p, view);
-          return <Row key={p.id} player={p} row={row} view={view} totals={row.state === 'ranked' ? totals[p.addressName] : undefined} v31={v31} />;
+          return <Row key={p.id} player={p} row={row} view={view} totals={row.state === 'ranked' ? totals[p.addressName] : undefined} v31={v31} folded={!open && at >= PHONE_ROWS} />;
         })}
       </ul>
+      {squad.count > PHONE_ROWS && (
+        <button
+          ref={button}
+          type="button"
+          aria-expanded={open}
+          aria-controls="squad-list"
+          data-squad-more
+          className="t5-btn mt-2 w-full md:hidden"
+          onClick={() => { top.current = button.current?.getBoundingClientRect().top ?? null; setOpen(o => !o); }}
+        >
+          {open ? t('clubPage.squad.showFirst', { count: PHONE_ROWS }) : t('clubPage.squad.showAll', { count: squad.count })}
+        </button>
+      )}
       <p className="mt-3 text-sm text-gray-300">
         {t('clubPage.squad.rule')}
         {unscored > 0 && ` ${t('clubPage.squad.unscored', { count: unscored })}`}

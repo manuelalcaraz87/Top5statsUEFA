@@ -2,53 +2,17 @@ import type { CSSProperties } from 'react';
 import { NoCurrentData } from '../NoCurrentData';
 import { RankedCards } from './RankedCards';
 import { TopList } from './TopList';
-import { Disclosure } from './Disclosure';
-import { CategoryTable, HowCalculated, LastUpdated } from './shared';
+import { HowCalculated, LastUpdated } from './shared';
 import { withAlpha } from './categoryColours';
 import { homeClubsCategory, type Category, type CategoryData } from './top5Data';
-import { listForLeague } from '../../services/scoresService';
 import { t } from '../../text/text.mjs';
-import { TOP_CLUBS, clubsView, top5Rows } from '../../data/clubTable.mjs';
 
-/**
- * Clubs tab of a competition page: the top five clubs as ranked cards (with the
- * "Why this club scores" panel), then one button that opens and closes the full
- * sortable table in place. Closed at first. With five clubs or fewer there are
- * only the cards and no button.
- */
-function LeagueClubs({ category, data, lastFiveLabel, compareView }: { category: Category; data: CategoryData; lastFiveLabel: string; compareView: string }) {
-  const all = data.entries;
-  const view = clubsView(all.length, false);
-  const top = top5Rows(all).slice(0, TOP_CLUBS).map(row => row.entry);
-  return (
-    <div>
-      <RankedCards category={category} entries={top} lastFiveLabel={lastFiveLabel} compareView={compareView} />
-      {/* The table is always in the page, closed; it is not made only when the button is pressed. */}
-      {view.button && (
-        <Disclosure name="clubs-table" label={open => t(clubsView(all.length, open).labelKey, { count: all.length })}>
-          <CategoryTable category={category} data={data} />
-        </Disclosure>
-      )}
-    </div>
-  );
-}
-
-// One category tab: the colour-tinted header band, then the ranked cards with
-// their charts (or, for the Clubs table on a league page, the compact table),
-// then "How this score is calculated".
-export function CategoryView({ category: baseCategory, data, title }: {
-  category: Category;
-  data: CategoryData;
-  /** Heading in the band; defaults to "Top 5" and the category. */
-  title?: string;
-}) {
-  const { entries, loading, lastUpdated, league } = data;
-  // On the home page the five club stats are league numbers, so they are labelled that way.
-  const category = baseCategory.id === 'clubs' && !league ? homeClubsCategory() : baseCategory;
-  const Heading = league ? 'h2' : 'h1';
-  const showTable = Boolean(league) && category.id === 'clubs';
-  // The competition the list is about, for the Compare links ("overall" on the home page).
-  const compareView = listForLeague(league?.id);
+// One category page of the home page (all five leagues): the colour-tinted header band, then the ranked cards with
+// their charts, then "How this score is calculated". A competition's pages are components/LeaguePage.tsx.
+export function CategoryView({ category: baseCategory, data }: { category: Category; data: CategoryData }) {
+  const { entries, loading, lastUpdated } = data;
+  // The five club stats are league numbers here, so they are labelled that way.
+  const category = baseCategory.id === 'clubs' ? homeClubsCategory() : baseCategory;
   return (
     <div>
       <div
@@ -59,8 +23,7 @@ export function CategoryView({ category: baseCategory, data, title }: {
           <p className="text-xs font-bold uppercase tracking-widest" style={{ color: category.colour }}>
             {category.label}
           </p>
-          {/* The home page has no other heading; a competition's page already has its own h1 (the competition's name). */}
-          <Heading className="text-display t5-title text-white">{title ?? t('categoryView.title', { category: category.label })}</Heading>
+          <h1 className="text-display t5-title text-white">{t('categoryView.title', { category: category.label })}</h1>
         </div>
         <LastUpdated time={lastUpdated} />
       </div>
@@ -72,22 +35,14 @@ export function CategoryView({ category: baseCategory, data, title }: {
         <div className={loading ? 'min-h-[3200px] sm:min-h-[2400px] lg:min-h-[1600px]' : undefined}>
           <NoCurrentData loading={loading} announce />
         </div>
-      ) : showTable ? (
-        <LeagueClubs category={category} data={data} lastFiveLabel={league?.id === 'ucl' ? t('clubExtras.lastFiveChampions') : t('clubExtras.lastFiveLeague')} compareView={compareView} />
       ) : (
         <>
-          <RankedCards category={category} entries={entries} lastFiveLabel={league?.id === 'ucl' ? t('clubExtras.lastFiveChampions') : t('clubExtras.lastFiveLeague')} compareView={compareView} />
-          {data.fullEntries && <TopList category={category} entries={data.fullEntries} compareView={compareView} />}
+          <RankedCards category={category} entries={entries} />
+          {data.fullEntries && <TopList category={category} entries={data.fullEntries} compareView="overall" />}
         </>
       )}
 
-      {league && category.id !== 'clubs' && entries.length > 0 && (
-        <p className="mt-3 text-xs text-gray-400">
-          {t('categoryView.playerScoreNote')}
-        </p>
-      )}
-
-      <HowCalculated id={category.id} inCompetition={Boolean(league)} leagueId={league?.id} />
+      <HowCalculated id={category.id} inCompetition={false} />
     </div>
   );
 }

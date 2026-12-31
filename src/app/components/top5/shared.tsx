@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { EntityLink } from '../EntityLink';
 import { PhoneLabel } from '../PhoneLabel';
 import { LeagueBadge } from '../LeagueBadge';
@@ -10,7 +10,7 @@ import {
 import type { Ingredient, RulesVersion, ScoreList, ScoresFile } from '../../services/scoresService';
 import type { Category, CategoryData, CategoryId, StatColumn, StatValue, Top5Entry } from './top5Data';
 import { statValueText } from '../../services/statText';
-import { DEFAULT_ORDER, orderRows, rankColumns, top5Rows, type ClubOrder } from '../../data/clubTable.mjs';
+import { DEFAULT_ORDER, TOP_CLUBS, clubsView, orderRows, rankColumns, top5Rows, type ClubOrder } from '../../data/clubTable.mjs';
 import { formatDateTime, formatGrouped, formatNumber, formatWeekdayDateTime } from '../../text/format.mjs';
 import { hasText, pageLanguage, t, tryText } from '../../text/text.mjs';
 
@@ -232,7 +232,6 @@ export function HowCalculatedText({ id, inCompetition, list, ingredients, rules 
   );
 }
 
-/** The league / competition table (Clubs tab on a league page): a compact table with a small score chip. */
 /**
  * An entry's change of rank as the marker writes it (text) and says it (sentence); null when there is none to show:
  * no change information, the rank did not move, or the number shown is not the file's own rank.
@@ -316,7 +315,7 @@ const STICKY_CELL = 'sticky bg-[#16181d] group-hover:bg-[#1c1f25]';
 const EDGE = 'shadow-[1px_0_0_#2a2c33]';
 
 /**
- * The full Clubs table of a competition page, in one of two orders: Top5 Score
+ * The full Clubs table of a competition page (its first five rows until "Show all"), in one of two orders: Top5 Score
  * (the start) or the league table (points, goal difference, goals scored).
  * The first column shows the place in the chosen order: the Top5 rank (with its
  * change marker) under Top5 Score, the league position under Points. The "other
@@ -326,6 +325,17 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
   const { entries, tableAsOf, checkingLive } = data;
   const [order, setOrder] = useState<ClubOrder>(DEFAULT_ORDER);
   const rows = useMemo(() => orderRows(top5Rows(entries), order), [entries, order]);
+  // The first five rows of the chosen order; every row is in the page. Opening and closing leave the button where it was.
+  const [open, setOpen] = useState(false);
+  const view = clubsView(rows.length, open);
+  const button = useRef<HTMLButtonElement>(null);
+  const top = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (top.current === null || !button.current) return;
+    const moved = button.current.getBoundingClientRect().top - top.current;
+    top.current = null;
+    if (Math.abs(moved) >= 1) window.scrollBy({ top: moved, behavior: 'instant' });
+  }, [open]);
   return (
     <div>
       <OrderControl order={order} onChoose={setOrder} />
@@ -336,7 +346,7 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
         data-club-table-box
         className="t5-table-box"
       >
-        <table className="w-full min-w-[1000px]">
+        <table id="club-table" className="w-full min-w-[1000px]">
           <thead>
             <tr className="border-b border-[#2a2e35] text-xs text-gray-400">
               <th className={`${STICKY_HEAD} left-0 ${RANK_WIDTH} px-2 py-3 text-left font-normal`}>
@@ -344,9 +354,9 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
                 <span className="sr-only">{t(order === 'points' ? 'table.tablePosition' : 'table.top5Rank')}</span>
               </th>
               <th className={`${STICKY_HEAD} ${NAME_AT} ${NAME_WIDTH} ${EDGE} px-3 py-3 text-left font-normal`}>{t('table.name')}</th>
+              <th className="px-2 pb-3 text-center font-normal">{t(order === 'points' ? 'table.top5Rank' : 'table.position')}</th>
               <th className="px-2 pb-3 text-center font-normal">{t('common.topScore')}</th>
               <th className="px-2 pb-3 text-center font-normal">{t('common.opponentsFaced')}<OpponentsInfo /></th>
-              <th className="px-2 pb-3 text-center font-normal">{t(order === 'points' ? 'table.top5Rank' : 'table.position')}</th>
               <th className="px-2 pb-3 text-center font-normal">{t('table.matches')}</th>
               {category.statLabels.map(label => (
                 <th key={label} className="px-2 pb-3 text-center font-normal">{label}</th>
@@ -354,11 +364,11 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
             </tr>
           </thead>
           <tbody>
-            {rows.map(row => {
+            {rows.map((row, at) => {
               const { entry, rank } = row;
               const cols = rankColumns(row, order);
               return (
-              <tr key={entry.key} className="group border-b border-[#2a2e35] transition-colors hover:bg-white/5">
+              <tr key={entry.key} hidden={!open && at >= TOP_CLUBS} data-club-row className="group border-b border-[#2a2e35] transition-colors hover:bg-white/5">
                 <td className={`${STICKY_CELL} left-0 z-20 ${RANK_WIDTH} px-2 py-3`}>
                   <span className="relative inline-block">
                     <span
@@ -386,11 +396,11 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
                     </div>
                   </div>
                 </td>
+                <td className="px-2 py-3 text-center text-sm tabular-nums text-gray-200">{formatStat(cols.other)}</td>
                 <td className="px-2 py-3 text-center"><ScoreChip score={entry.top5Score} colour={category.colour} gold={rank === 1} fewMatches={entry.fewMatches ? (category.id === 'clubs' ? 'club' : 'player') : undefined} /></td>
                 <td className="px-2 py-3 text-center">
                   <OpponentsMeter level={entry.opponentsFaced} colour={category.colour} align="center" />
                 </td>
-                <td className="px-2 py-3 text-center text-sm tabular-nums text-gray-200">{formatStat(cols.other)}</td>
                 <td className="px-2 py-3 text-center text-sm tabular-nums text-gray-200">{formatStat(entry.played ?? null)}</td>
                 {(entry.table ?? entry.stats).map((value, i) => (
                   <td key={i} className="px-2 py-3 text-center text-sm tabular-nums text-gray-200">
@@ -403,6 +413,22 @@ export function CategoryTable({ category, data }: { category: Category; data: Ca
           </tbody>
         </table>
       </div>
+
+      {view.button && (
+        <div data-disclosure="clubs-table" className="mt-3">
+          <button
+            ref={button}
+            type="button"
+            aria-expanded={view.expanded}
+            aria-controls="club-table"
+            data-disclosure-button
+            className="t5-btn w-full"
+            onClick={() => { top.current = button.current?.getBoundingClientRect().top ?? null; setOpen(o => !o); }}
+          >
+            {t(view.labelKey, { count: rows.length })}
+          </button>
+        </div>
+      )}
 
       {tableAsOf && (
         <p className="mt-3 text-xs text-gray-400">

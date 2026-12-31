@@ -12,6 +12,7 @@ export function markerPath(shape: SeriesStyle['marker'], cx: number, cy: number,
   switch (shape) {
     case 'square': return `M${cx - r} ${cy - r}h${2 * r}v${2 * r}h${-2 * r}z`;
     case 'triangle': return `M${cx} ${cy - r * 1.15}L${cx + r * 1.1} ${cy + r * 0.85}L${cx - r * 1.1} ${cy + r * 0.85}z`;
+    case 'triangle-down': return `M${cx} ${cy + r * 1.15}L${cx + r * 1.1} ${cy - r * 0.85}L${cx - r * 1.1} ${cy - r * 0.85}z`;
     case 'diamond': return `M${cx} ${cy - r * 1.25}L${cx + r * 1.25} ${cy}L${cx} ${cy + r * 1.25}L${cx - r * 1.25} ${cy}z`;
     default: return `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
   }

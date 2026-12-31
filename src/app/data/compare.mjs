@@ -302,7 +302,8 @@ export function sharedIngredients(columns) {
 
 // ── How each name is drawn ──────────────────────────────────────────────────
 // Colour, line style and marker shape together, so the graph and the chart read without colour.
-// All four colours reach at least 7:1 against the cards (#16181d) and the page (#0d0d0d), and none is the gold
+// Compare draws up to four names; the fifth style is for a competition's season race, which draws five.
+// All five colours reach at least 7:1 against the cards (#16181d) and the page (#0d0d0d), and none is the gold
 // or the crimson the site keeps for other things.
 
 export const SERIES_STYLES = [
@@ -310,6 +311,7 @@ export const SERIES_STYLES = [
   { colour: '#fb923c', dash: '7 4', marker: 'square' },
   { colour: '#34d399', dash: '2 3', marker: 'triangle' },
   { colour: '#c4a1ff', dash: '10 3 2 3', marker: 'diamond' },
+  { colour: '#f9a8d4', dash: '14 4', marker: 'triangle-down' },
 ];
 
 // ── The two small files made at build time ──────────────────────────────────

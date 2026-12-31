@@ -56,8 +56,6 @@
       "players": "Los {count} mejores {category} {inCompetition}, ordenados por Top5 Score, un número de 0 a 100. Abre un nombre para ver sus estadísticas y de qué se compone su calificación."
     },
     "list": {
-      "leaders": "Líderes: {category}",
-      "seeAll": "Ver la lista completa: {category}",
       "otherLists": "Otras listas",
       "otherCompetitions": "Otras competiciones",
       "allEurope": "Toda Europa"
@@ -393,7 +391,6 @@
     "saves": "Atajadas"
   },
   "topTab": {
-    "currentLeaders": "Líderes actuales",
     "bestInEurope": "Los mejores de Europa hoy",
     "leadersBlurb": "Líderes por Top5 Score en las cinco ligas y la Champions League."
   },
@@ -743,7 +740,9 @@
       "unscored": {
         "one": "{count} jugador más ha jugado esta temporada, pero no lo suficiente para tener calificación.",
         "other": "{count} jugadores más han jugado esta temporada, pero no lo suficiente para tener calificación."
-      }
+      },
+      "showAll": "Ver los {count} jugadores",
+      "showFirst": "Ver solo los primeros {count}"
     },
     "matches": {
       "competition": "Torneo",
@@ -990,5 +989,31 @@
     "openClub": "Abrir la ficha del club",
     "categoryPage": "Ver la página de {category}",
     "panelLabel": "Sobre {name}"
+  },
+  "leaguePage": {
+    "title": {
+      "la-liga": "Lo mejor de La Liga hoy",
+      "epl": "Lo mejor de la Premier League hoy",
+      "serie-a": "Lo mejor de la Serie A hoy",
+      "bundesliga": "Lo mejor de la Bundesliga hoy",
+      "ligue-1": "Lo mejor de la Ligue 1 hoy",
+      "ucl": "Lo mejor de la Champions League hoy"
+    },
+    "fewMatches": "“Pocos partidos” señala a un club con menos de 8 partidos de la Champions League esta temporada, y a sus jugadores."
+  },
+  "race": {
+    "heading": "La carrera de la temporada",
+    "note": "El Top5 Score a lo largo de la temporada de los 5 primeros en {category}.",
+    "tableCaption": "Top5 Score por fecha de los 5 primeros en {category}",
+    "date": "Fecha",
+    "notRanked": "Sin clasificación",
+    "loadError": "No se pudieron cargar las líneas de la temporada."
+  },
+  "movers": {
+    "heading": "Cambios de puesto",
+    "note": "Los mayores cambios en los 20 primeros entre quienes jugaron en los partidos hasta el {date}: el puesto justo antes de ese partido frente al de ahora. Las correcciones de datos no cuentan.",
+    "rises": "Suben",
+    "falls": "Bajan",
+    "from": "del puesto {before} al {rank}"
   }
 }

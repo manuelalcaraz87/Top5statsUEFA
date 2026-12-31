@@ -38,7 +38,7 @@ try {
   const shared = await load('/src/app/components/top5/shared.tsx');
   const top5 = await load('/src/app/components/top5/top5Data.ts');
   const rankedCardsModule = await load('/src/app/components/top5/RankedCards.tsx');
-  const top5Tab = await load('/src/app/components/top5/Top5Tab.tsx');
+  const homeList = await load('/src/app/components/home/HomeList.tsx');
   const rankedCards = rankedCardsModule;
   const charts = await load('/src/app/components/top5/charts.tsx');
   const matchPanel = await load('/src/app/components/MatchPanel.tsx');
@@ -234,6 +234,7 @@ try {
   // Names are drawn as plain text here (no addresses), so no router is needed.
   const entry31 = (cat, list = 'overall', i = 0) => ({ ...top5.entryFromFile(ID_OF[cat], fileEntry(cat, list, i), list, null, '3.1'), addressName: null, clubAddressName: null });
   const { CARD_KEYS } = await load('/src/app/data/statsV31.mjs');
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const dtdd = html => [...html.matchAll(/<dt[^>]*>(.*?)<\/dt><dd[^>]*>(.*?)<\/dd>/g)].map(m => [flat(m[1]).replace(/^\||\|$/g, ''), flat(m[2]).replace(/^\||\|$/g, '')]);
   const drawCards = (language, id, entries) => inLanguage(language, () => render(h(rankedCards.RankedCards, { category: top5.CATEGORIES[id], entries })));
   const leaderData = () => Object.fromEntries(Object.values(ID_OF).map(id => [id, { entries: [entry31(Object.keys(ID_OF).find(c => ID_OF[c] === id))], loading: false, lastUpdated: null }]));
@@ -283,9 +284,12 @@ try {
     return !['minutesPerGoal', 'tackles', 'interceptions', 'teamCleanSheets', 'goalsConcededPerMatch'].some(k => keys.includes(k));
   }));
   for (const language of ['en', 'es']) {
-    const rows = dtdd(inLanguage(language, () => render(h(top5Tab.Top5Tab, { data: leaderData() }))));
-    check(`v3.1 leader cards (${language}) show every card stat of the five categories with the file's values`,
-      Object.values(CARDS).every(spec => spec.values.every(v => rows.some(r => r[1] === v))) && rows.length === Object.values(CARDS).reduce((n, s) => n + s.values.length, 0), String(rows.length));
+    // A competition's page lists its top five of each category with every card stat beside each name.
+    for (const [cat, spec] of Object.entries(CARDS)) {
+      const rows = dtdd(inLanguage(language, () => render(h(homeList.HomeList, { category: top5.CATEGORIES[ID_OF[cat]], data: leaderData()[ID_OF[cat]] }))));
+      check(`v3.1 ${cat} list (${language}) shows every card stat with the file's values`,
+        same(rows.map(r => r[1]), spec.values), JSON.stringify(rows));
+    }
   }
 
   // ── "Why this score": the real value beside each ingredient ─────────────────
