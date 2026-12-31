@@ -868,6 +868,7 @@
       "result": "Result",
       "minutes": "Min",
       "didNotPlay": "Did not play",
+      "short": {"result": "Result", "minutes": "Min", "goals": "Goals", "shotsOnTarget": "On target", "assists": "Assists", "keyPasses": "Key passes", "dribbles": "Drib.", "passAccuracy": "Pass %", "tackles": "Tackles", "interceptions": "Interc.", "duelsWonPct": "Duels %", "blocks": "Blocks", "teamCleanSheets": "Clean sheets", "saves": "Saves", "savePct": "Save %", "goalsConceded": "Conc.", "cleanSheets": "Clean sheets"},
       "home": "Home",
       "away": "Away",
       "showFewer": "Show only the latest {count}",

@@ -48,6 +48,10 @@ html, body { background-color: var(--t5-page); }
   /* A box that holds a wide table and scrolls sideways inside itself. */
   .t5-table-box { position: relative; overflow-x: auto; background: var(--t5-inner); border: 1px solid var(--t5-line); border-radius: 14px; }
 
+  /* The fade over the right edge of a table that has more to scroll to. */
+  .t5-fade { position: relative; }
+  .t5-fade[data-more]::after { content: ''; position: absolute; top: 1px; bottom: 1px; right: 1px; width: 18px; border-radius: 0 13px 13px 0; background: linear-gradient(to right, transparent, rgb(148 163 184 / 0.32)); pointer-events: none; }
+
   /* Condensed uppercase headings (with .text-display, which carries the font). */
   .t5-title { font-size: clamp(34px, 4.6vw, 58px); line-height: 0.98; text-wrap: balance; }
   .t5-h2 { font-size: 24px; line-height: 1.1; }
@@ -97,4 +101,33 @@ html, body { background-color: var(--t5-page); }
   /* A row that scrolls sideways without a scroll bar. */
   .t5-scroll { overflow-x: auto; scrollbar-width: none; }
   .t5-scroll::-webkit-scrollbar { display: none; }
+}
+
+/* A match list on a phone. Not in a layer, so it wins over the cells' utility classes.
+   A club's fits. A player's keeps the date and opponent fixed and divides the rest of the
+   box into whole columns: --shown of them, never more than there are (--total). */
+@media (max-width: 767.98px) {
+  .t5-matches table { table-layout: fixed; min-width: 0; }
+  .t5-matches th, .t5-matches td { padding-inline: 4px; }
+  .t5-matches thead th { font-size: 11px; line-height: 1.25; vertical-align: bottom; }
+  .t5-matches .t5-match-who { padding-inline: 8px; font-size: 13px; }
+  .t5-matches .t5-match-col, .t5-matches tbody td { text-align: center; }
+  .t5-matches tbody .t5-match-who { text-align: left; }
+  .t5-matches-club .t5-match-result { width: 64px; }
+  .t5-matches-club .t5-match-points { width: 52px; }
+
+  .t5-matches-player { container-type: inline-size; scroll-snap-type: x mandatory; scroll-padding-left: 136px; }
+  .t5-matches-player table { --shown: 2; --column: calc((100cqw - 136px) / min(var(--shown), var(--total))); width: calc(136px + var(--total) * var(--column)); }
+  .t5-matches-player .t5-match-who { position: sticky; left: 0; z-index: 1; width: 136px; box-shadow: 1px 0 0 var(--t5-line); }
+  .t5-matches-player th.t5-match-who, .t5-matches-player td.t5-match-who:not([class*='bg-']) { background-color: var(--t5-inner); }
+  .t5-matches-player thead .t5-match-col { width: var(--column); scroll-snap-align: start; }
+  /* "Did not play" spans the columns after the result: keep its words in the ones on screen. */
+  .t5-matches-player .t5-match-dnp { display: block; width: calc((min(var(--shown), var(--total)) - 1) * var(--column) - 8px); }
+  @container (min-width: 304px) { .t5-matches-player table { --shown: 3; } }
+  @container (min-width: 360px) { .t5-matches-player table { --shown: 4; } }
+  @container (min-width: 416px) { .t5-matches-player table { --shown: 5; } }
+  @container (min-width: 472px) { .t5-matches-player table { --shown: 6; } }
+  @container (min-width: 528px) { .t5-matches-player table { --shown: 7; } }
+  @container (min-width: 584px) { .t5-matches-player table { --shown: 8; } }
+  @container (min-width: 640px) { .t5-matches-player table { --shown: 9; } }
 }

@@ -205,7 +205,7 @@ export function HowCalculatedText({ id, inCompetition, list, ingredients, rules 
   const sentences = explanationKeys(id, inCompetition, leagueId, rules).map(key => t(key));
   return (
     <div className="t5-card mt-6 p-4">
-      <h4 className="text-display mb-2 text-sm text-gray-200">{t('explanations.heading')}</h4>
+      <h3 className="text-display mb-2 text-sm text-gray-200">{t('explanations.heading')}</h3>
       {sentences.map(text => (
         <p key={text} className="mb-2 text-sm text-gray-400">{text}</p>
       ))}
@@ -220,12 +220,12 @@ export function HowCalculatedText({ id, inCompetition, list, ingredients, rules 
         </dl>
       )}
       <div className="mt-3 border-t border-[#2a2e35] pt-3">
-        <h5 className="text-display mb-1 text-sm text-gray-200">{t('explanations.opponentsHeading')}</h5>
+        <h4 className="text-display mb-1 text-sm text-gray-200">{t('explanations.opponentsHeading')}</h4>
         <p className="mb-2 text-sm text-gray-400">{t(`explanations.opponents.${id}`)}</p>
         <p className="text-sm text-gray-400">{t('explanations.opponentsNote')}</p>
       </div>
       <div className="mt-3 border-t border-[#2a2e35] pt-3">
-        <h5 className="text-display mb-1 text-sm text-gray-200">{t('explanations.streakHeading')}</h5>
+        <h4 className="text-display mb-1 text-sm text-gray-200">{t('explanations.streakHeading')}</h4>
         <p className="text-sm text-gray-400">{t('explanations.streak')}</p>
       </div>
     </div>

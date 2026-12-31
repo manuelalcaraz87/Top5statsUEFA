@@ -881,6 +881,7 @@
       "result": "Resultado",
       "minutes": "Min",
       "didNotPlay": "No jugó",
+      "short": {"result": "Res.", "minutes": "Min", "goals": "Goles", "shotsOnTarget": "A gol", "assists": "Asist.", "keyPasses": "Pases clave", "dribbles": "Reg.", "passAccuracy": "% pase", "tackles": "Entr.", "interceptions": "Interc.", "duelsWonPct": "% duelos", "blocks": "Bloq.", "teamCleanSheets": "En cero", "saves": "Ataj.", "savePct": "% ataj.", "goalsConceded": "Recib.", "cleanSheets": "En cero"},
       "home": "Local",
       "away": "Visitante",
       "showFewer": {
