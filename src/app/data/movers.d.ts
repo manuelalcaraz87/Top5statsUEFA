@@ -1,21 +1,23 @@
 import type { ScoreCategory, ScoreList } from '../services/scoresService';
 
 export const MOVERS_FILE: string;
-export const MOVERS_TOP: number;
 export const MOVERS_PER_SIDE: number;
-export const ROUND_DAYS: number;
-export const MOVERS_CATEGORIES: ScoreCategory[];
-export const MOVERS_VIEWS: ScoreList[];
-export interface Mover { name: string; addressName: string; club: string | null; rank: number; before: number }
-export interface Movers { rises: Mover[]; falls: Mover[] }
-export interface MoversRound { from: string; to: string; categories: Partial<Record<ScoreCategory, Movers>> }
-export interface MoversFile { v: 1; generatedAt: string; views: Partial<Record<ScoreList, MoversRound>> }
-export function roundWindow(kickoffs: string[]): { from: string; to: string } | null;
-export function scoreOn(history: [string, number | null][] | undefined, day: string): number | null;
-export function moversOf(
-  entries: { name: string; addressName: string; club?: string; rank: number }[],
-  before: Map<string, number>,
-  played: (entry: { addressName: string }) => boolean,
-): Movers | null;
-export function deriveMovers(data: unknown): MoversFile;
-export function moversNote(language: string, round: { from: string; to: string }, textOf: (key: string, values: Record<string, string>) => string): string;
+/** `before` is null for an entry that is new to the ranking. */
+export interface Mover { name: string; addressName: string; club: string | null; rank: number; before: number | null }
+export interface MoversBlock { from: string; to: string; rises: Mover[]; falls: Mover[]; added: Mover[] }
+export interface MoversFile {
+  generatedAt: string;
+  views: Partial<Record<ScoreList, {
+    from: string | null;
+    to: string | null;
+    lists: Partial<Record<ScoreCategory, { rank: number; id: number | null; rankBefore: number | null }[]>>;
+  }>>;
+}
+export function moversBlock(
+  file: MoversFile | null | undefined,
+  generatedAt: string | undefined,
+  view: ScoreList,
+  category: ScoreCategory,
+  index: Map<number, { name: string; addressName: string; club?: string }>,
+): MoversBlock | null;
+export function moversNote(language: string, window: { from: string; to: string }, textOf: (key: string, values: Record<string, string>) => string): string;

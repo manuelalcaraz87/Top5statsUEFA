@@ -19,7 +19,7 @@ import { TOP_LIST, TOP_N, topListView } from './listSize.mjs';
 import { TOP_CLUBS, clubsView } from './clubTable.mjs';
 import { STAGE_CATEGORIES } from './podium.mjs';
 import { RACE_TOP, raceHistory, raceRows } from './leagueExtras.mjs';
-import { deriveMovers, moversNote } from './movers.mjs';
+import { moversBlock, moversNote } from './movers.mjs';
 
 // How many entries a list page holds is what the app shows when the page is first opened: TOP_N (src/app/data/listSize.mjs, the
 // number top5Data.ts reads), and TOP_CLUBS (clubTable.mjs) for the clubs of a competition.
@@ -169,7 +169,7 @@ ${main}
 // ── The data the pages are built from ──────────────────────────────────────────────────────────
 
 /**
- * data: { scores, playersIndex, clubsIndex, readPlayer(addressName), readClub(addressName) }, the published files as objects.
+ * data: { scores, playersIndex, clubsIndex, movers, readPlayer(addressName), readClub(addressName) }, the published files as objects.
  * Returns what the page builders below need to look things up.
  */
 function context(data) {
@@ -335,19 +335,19 @@ function raceSection(ctx, language, tabId, view) {
   return `<section><h2>${esc(text(language, 'race.heading'))}</h2><p>${esc(text(language, 'race.note', { category: noun }))}</p><div class="sp-scroll"><table class="sp-table"><caption>${esc(text(language, 'race.tableCaption', { category: noun }))}</caption><thead><tr>${head}</tr></thead><tbody>${body.join('')}</tbody></table></div></section>`;
 }
 
-/** The movers, or nothing at all. */
+/** The movers, or nothing at all: the same block as the app (movers.mjs). */
 function moversSection(ctx, language, tabId, view) {
-  ctx.movers ??= deriveMovers(ctx);
-  const round = ctx.movers.views[view];
-  const movers = round?.categories[CATEGORY_OF_TAB_ID[tabId]];
-  if (!movers) return '';
   const isClub = tabId === 'clubs';
+  const index = new Map((isClub ? ctx.clubsIndex.clubs : ctx.playersIndex.players).map(e => [e.id, e]));
+  const movers = moversBlock(ctx.movers, ctx.scores.generatedAt, view, CATEGORY_OF_TAB_ID[tabId], index);
+  if (!movers) return '';
   const side = (rows, key) => (rows.length ? `<h3>${esc(text(language, key))}</h3><ul>${rows.map(entry => {
     const name = link(publicPath(entityPath(isClub ? 'club' : 'player', entry.addressName, language), language), entry.name);
-    return `<li>${name}${isClub ? '' : ` (${esc(entry.club)})`}: ${esc(text(language, 'movers.from', { before: entry.before, rank: entry.rank }))}</li>`;
+    const move = entry.before === null ? text(language, 'movers.at', { rank: entry.rank }) : text(language, 'movers.from', { before: entry.before, rank: entry.rank });
+    return `<li>${name}${isClub ? '' : ` (${esc(entry.club)})`}: ${esc(move)}</li>`;
   }).join('')}</ul>` : '');
-  const note = moversNote(language, round, (key, values) => text(language, key, values));
-  return `<section><h2>${esc(text(language, 'movers.heading'))}</h2><p>${esc(note)}</p>${side(movers.rises, 'movers.rises')}${side(movers.falls, 'movers.falls')}</section>`;
+  const note = moversNote(language, movers, (key, values) => text(language, key, values));
+  return `<section><h2>${esc(text(language, 'movers.heading'))}</h2><p>${esc(note)}</p>${side(movers.rises, 'movers.rises')}${side(movers.falls, 'movers.falls')}${side(movers.added, 'movers.new')}</section>`;
 }
 
 function listLinks(language, league, tabId) {

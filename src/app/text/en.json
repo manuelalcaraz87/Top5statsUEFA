@@ -995,10 +995,12 @@
   },
   "movers": {
     "heading": "Movers",
-    "note": "Biggest moves in the top 20 after the latest round (matches {from} to {to}). Only those who played are shown.",
-    "noteDay": "Biggest moves in the top 20 after the latest round (matches of {date}). Only those who played are shown.",
+    "note": "Rank changes from the matches of {from} – {to}",
+    "noteDay": "Rank changes from the matches of {date}",
     "rises": "Up",
     "falls": "Down",
-    "from": "from number {before} to number {rank}"
+    "from": "from number {before} to number {rank}",
+    "new": "New",
+    "at": "number {rank}"
   }
 }
